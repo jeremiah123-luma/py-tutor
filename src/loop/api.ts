@@ -9,6 +9,8 @@ export interface TutorMeta {
   fix: string[];
   highlightLines: number[];
   next: 'stay' | 'advance' | 'retry';
+  /** The student told the tutor something in py-tutor itself is broken: a card opens to send it as feedback. */
+  feedback?: boolean;
 }
 
 export interface TutorAsk {
@@ -36,6 +38,9 @@ export interface Account {
   passkeys: number;
   /** The connected Google account's email, if any. */
   google?: string | null;
+  /** When the account was made, and the last "What's new" it was shown. */
+  createdAt?: number;
+  news?: string | null;
 }
 
 export interface Usage {
@@ -70,8 +75,30 @@ async function failed(r: Response, what: string): Promise<never> {
     throw new CapError(j.usage);
   }
   if (r.status === 401) window.dispatchEvent(new Event('py-tutor:locked'));
-  throw new Error(r.status === 401 ? 'locked' : `${what} ${r.status}`);
+  if (r.status === 401) throw new Error('locked');
+  const j = (await r.json().catch(() => ({}))) as { error?: string };
+  throw new ServerError(what, r.status, j.error);
 }
+
+/** The server answered, but not with what was asked for (it was busy, or something broke on our side). */
+export class ServerError extends Error {
+  status: number;
+  /** The server's own words for it, when it had any. */
+  said?: string;
+  constructor(what: string, status: number, said?: string) {
+    super(`${what} ${status}`);
+    this.status = status;
+    this.said = said;
+  }
+}
+
+// The last thing that went wrong on this device, so a feedback report can say what it was without the student
+// having to describe it.
+let lastError = '';
+export function noteError(what: string) {
+  lastError = `${new Date().toISOString()} ${what}`.slice(0, 380);
+}
+export const lastErrorNote = () => lastError;
 
 async function postJSON<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
@@ -93,7 +120,7 @@ function timeout(ms: number): AbortSignal | undefined {
   }
 }
 
-export async function me(): Promise<{ user: Account; usage: Usage } | null> {
+export async function me(): Promise<{ user: Account; usage: Usage; feedbackNew?: number } | null> {
   try {
     const r = await fetch('/api/me', { signal: timeout(8000) });
     if (!r.ok) return null;
@@ -105,6 +132,54 @@ export async function me(): Promise<{ user: Account; usage: Usage } | null> {
 }
 export const signUp = (b: { name: string; username: string; password: string; code?: string }) => postJSON<{ user: Account }>('/api/auth/signup', b);
 export const signIn = (b: { username: string; password: string }) => postJSON<{ user: Account }>('/api/auth/login', b);
+/** "What's new" was shown: remember it on the account so no other device shows it again. */
+export const newsSeen = (id: string) => postJSON<{ user: Account }>('/api/news/seen', { id });
+
+// ---------- feedback ----------
+export type FeedbackKind = 'bug' | 'idea' | 'other';
+export type FeedbackStatus = 'new' | 'seen' | 'done';
+export interface FeedbackContext {
+  where?: { screen?: string; concept?: string; subskill?: string; step?: string };
+  details?: { code?: string; turns?: { role: 'tutor' | 'learner'; text: string }[] };
+}
+export interface FeedbackSend extends FeedbackContext {
+  kind: FeedbackKind;
+  text: string;
+  source: 'page' | 'tutor' | 'error';
+  image?: { mediaType: string; data: string };
+}
+export interface MyFeedback {
+  id: string;
+  at: number;
+  kind: FeedbackKind;
+  text: string;
+  status: FeedbackStatus;
+}
+export interface FeedbackItem extends MyFeedback, FeedbackContext {
+  userId: string;
+  name: string;
+  username: string;
+  source: 'page' | 'tutor' | 'error';
+  device?: { ua?: string; screen?: string; lastError?: string };
+  hasShot?: boolean;
+}
+export const sendFeedback = (b: FeedbackSend) =>
+  postJSON<{ ok: true; id: string }>('/api/feedback', {
+    ...b,
+    device: { ua: navigator.userAgent, screen: `${window.innerWidth}x${window.innerHeight}`, lastError: lastErrorNote() || undefined },
+  });
+export async function myFeedback(): Promise<MyFeedback[]> {
+  const r = await fetch('/api/feedback/mine');
+  if (!r.ok) throw new Error(`feedback ${r.status}`);
+  return ((await r.json()) as { items: MyFeedback[] }).items;
+}
+export async function adminFeedback(): Promise<FeedbackItem[]> {
+  const r = await fetch('/api/admin/feedback');
+  if (!r.ok) throw new Error(`feedback ${r.status}`);
+  return ((await r.json()) as { items: FeedbackItem[] }).items;
+}
+export const setFeedbackStatus = (id: string, status: FeedbackStatus | 'delete') => postJSON(`/api/admin/feedback/${id}`, { status });
+
 export const signOut = () => postJSON('/api/auth/logout').catch(() => undefined);
 /**
  * Deletes the signed-in account. It stops working everywhere at once; until `restoreUntil` it can be brought back
@@ -183,6 +258,7 @@ export function parseMeta(raw: string): TutorMeta {
       fix: Array.isArray(m.fix) ? m.fix : [],
       highlightLines: Array.isArray(m.highlightLines) ? m.highlightLines.filter((n: unknown) => typeof n === 'number') : [],
       next: m.next ?? 'stay',
+      feedback: m.feedback === true,
     };
   } catch {
     return EMPTY_META;
@@ -195,12 +271,21 @@ export async function askTutor(
   onText: (delta: string) => void,
   signal?: AbortSignal,
 ): Promise<{ text: string; meta: TutorMeta }> {
-  const r = await fetch('/api/tutor', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(req),
-    signal,
-  });
+  const body = JSON.stringify(req);
+  const send = () => fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal });
+  // One quiet second try when the request never got through or the server stumbled (a dropped connection, a busy
+  // moment, a restart during an update). Nothing has been shown or charged yet, so asking again is safe.
+  let r: Response;
+  try {
+    r = await send();
+    if (r.status === 429 || r.status >= 500) throw new ServerError('tutor', r.status);
+  } catch (e) {
+    if ((e as Error).name === 'AbortError' || signal?.aborted) throw e;
+    noteError(`tutor: first try failed (${(e as Error).message}), trying again`);
+    await new Promise((res) => setTimeout(res, 1200));
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+    r = await send();
+  }
   if (!r.ok || !r.body) return failed(r, 'tutor');
   const reader = r.body.getReader();
   const dec = new TextDecoder();

@@ -1,0 +1,103 @@
+// "What's new": what changed since a student last looked, shown once to people who already had an account.
+// New accounts never see it: the first-run tutorial (src/tour/steps.ts) already teaches the same things.
+// For the next round of changes: give NEWS a new id and released time, and replace the items.
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  /** What changed, in a sentence or two. */
+  body: string;
+  /** How to use it. */
+  how: string;
+  /** A real screenshot, in public/whats-new (made by tests/e2e/whats-new-shots.spec.ts). */
+  image: string;
+  alt: string;
+}
+
+export const NEWS: { id: string; released: number; title: string; items: NewsItem[] } = {
+  id: '2026-12-01',
+  // Accounts made after this moment are new users: they get the tutorial instead.
+  released: Date.UTC(2026, 11, 2, 5, 0), // midnight Eastern, the night of Dec 1 2026
+  title: 'What’s new in py-tutor',
+  items: [
+    {
+      id: 'run-input',
+      title: 'Run asks for input instead of crashing',
+      body: 'Run used to fail with an EOFError when your program called input() and the Program input box was empty. Now the box starts with a sample, and if your program needs more, it asks.',
+      how: 'Press Run. When a line appears under the output, type the value and press Enter. Visualize does the same.',
+      image: '/whats-new/run-input.jpg',
+      alt: 'The output panel with a box under it for typing what the program should read',
+    },
+    {
+      id: 'ask',
+      title: 'Ask about any line of code',
+      body: 'You no longer have to describe which part you mean. Point at it and the tutor sees those exact lines with your question.',
+      how: 'Point at a line and press the Ask tab on the right edge, or select a few lines first. Then type your question and send.',
+      image: '/whats-new/ask.jpg',
+      alt: 'The editor with an Ask tab on the right edge of the line under the pointer',
+    },
+    {
+      id: 'shots',
+      title: 'Send the tutor a screenshot',
+      body: 'Show the tutor a zyBooks lab, an error, or anything else on your screen. It still coaches and never writes graded work for you.',
+      how: 'In the message box, paste a picture, drag one in, or tap the picture button. On a laptop, the screen button captures a window.',
+      image: '/whats-new/shots.jpg',
+      alt: 'The message box with a screenshot attached and the picture buttons next to Send',
+    },
+    {
+      id: 'saved',
+      title: 'Close the page. Your work is still here.',
+      body: 'The conversation, your hints, the input box, and even a half-typed message are saved on this device as you go. Code you finished in Try it stays too, and opening py-tutor puts you back in your lesson.',
+      how: 'Nothing to do. To start somewhere else, tap Home before you leave. To clear a finished answer and write it again, tap Start over.',
+      image: '/whats-new/saved.jpg',
+      alt: 'A lesson reopened with the earlier conversation and a half-typed message still in place',
+    },
+    {
+      id: 'exam',
+      title: 'Practice exams pick up where you stopped',
+      body: 'Closing the page in the middle of a practice exam no longer throws it away. Your answers and code come back on the same question.',
+      how: 'Open py-tutor again on the same device. The clock keeps running while you are away, like the real exam.',
+      image: '/whats-new/exam.jpg',
+      alt: 'A practice exam on question 17 of 18 with the clock running',
+    },
+    {
+      id: 'quiz',
+      title: 'Quick check is faster, and the tutor is in it',
+      body: 'Answer from the keyboard, skip any question, and see every answer with its reason on the score screen. A missed capital letter no longer counts as wrong. Line by line also skips blank lines now.',
+      how: 'Press Enter to lock in and move on, or 1 to 4 to pick a choice. Tap Give me a nudge before you answer, or Explain it to me after a miss.',
+      image: '/whats-new/quiz.jpg',
+      alt: 'A Quick check question answered wrong, showing exactly where the answer was different',
+    },
+    {
+      id: 'learn',
+      title: 'Every Learn step was rewritten',
+      body: 'Each lesson now starts from zero: why the idea exists, a picture from everyday life, that picture mapped onto the code, the catch, and last the zyBook’s own wording.',
+      how: 'Open any lesson and tap Learn in the step row, even one you already finished.',
+      image: '/whats-new/learn.jpg',
+      alt: 'A Learn slide explaining a dictionary as the price board at a fruit stand',
+    },
+    {
+      id: 'feedback',
+      title: 'Tell Jeremy what broke',
+      body: 'There is now a Feedback page. Anything you send goes straight to Jeremy, who built py-tutor, and you can see when he has read it. Tell the tutor something is glitching and it opens the same form for you.',
+      how: 'Tap your initial in the top corner, then Send feedback. Add a screenshot if it helps.',
+      image: '/whats-new/feedback.jpg',
+      alt: 'The Feedback page with a form to say what broke',
+    },
+    {
+      id: 'budget',
+      title: 'More AI help every day',
+      body: 'The class’s monthly AI budget went up by a third, so everyone’s daily share is bigger. Check my code, written hints, and Visualize are still free and unlimited.',
+      how: 'Tap your initial in the top corner to see how much AI help you have left today.',
+      image: '/whats-new/budget.jpg',
+      alt: 'The profile menu showing AI help left today',
+    },
+  ],
+};
+
+/** Whether this account should be shown the news: it existed before the changes and hasn't been shown them. */
+export function newsDue(account: { createdAt?: number; news?: string | null } | null): boolean {
+  if (!account) return false;
+  if (account.news === NEWS.id) return false;
+  return typeof account.createdAt === 'number' && account.createdAt < NEWS.released;
+}

@@ -54,7 +54,7 @@ test('talk mode: recovers from empty speech and tutor errors', async ({ page }) 
   await expect(status).toHaveText(/Listening/, { timeout: 15_000 });
   // 2) the question goes to the tutor, which fails: the error is shown and it listens again
   await expect.poll(() => n, { timeout: 60_000 }).toBeGreaterThanOrEqual(2);
-  await expect(page.getByText(/couldn.t reach the tutor/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/couldn.t reach the tutor|problem on our side/)).toBeVisible({ timeout: 15_000 });
   await expect(status).toHaveText(/Listening/, { timeout: 15_000 });
   expect(await page.evaluate(() => (window as any).__gum)).toBe(1);
 });

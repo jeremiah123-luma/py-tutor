@@ -69,8 +69,8 @@ export const dictionaries: Concept = {
       subskill: 'add-update-delete',
       title: 'Adding, changing, and removing pairs',
       define: [
-        'A price board is never finished. New items arrive, prices change, items sell out. A dictionary can change after you make it, too.',
-        'Picture the fruit stand board again. You can write a new line, erase a price and write a new one, or wipe a whole line off.',
+        'Real data keeps changing. A store gets a new item, raises a price, sells out of something. So you can change a dictionary after you make it.',
+        'Think of the price board at a fruit stand again. You can write a new line, erase a price and write a new one, or wipe a whole line off.',
         'prices = {} starts with a blank board. It is a dictionary with no entries yet.',
         'prices["bananas"] = 1.49 says: on the bananas line, write 1.49. There is no bananas line yet, so Python adds one.',
         'prices["bananas"] = 1.69 has the same shape. This time bananas is already a key, so Python replaces 1.49 with 1.69.',
@@ -78,7 +78,7 @@ export const dictionaries: Concept = {
         'del prices["bananas"] wipes that line off the board, key and value together. Read del as: delete.',
         'The catch: assigning replaces the old value. It does not add to it. Writing 1.69 over 1.49 leaves 1.69, not the two added together.',
         'A second catch: del needs the key to be there. Deleting a key that does not exist stops the program with an error called a KeyError.',
-        'Official terms: a dictionary is mutable. dict[key] = value adds an entry if the key does not exist, or modifies it if it does. del removes it.',
+        'Official terms: a dictionary is mutable (changeable). dict[key] = value adds an entry if the key is new, or modifies it if not. del removes it.',
       ].join('\n'),
       example: 'prices = {} # Create empty dictionary\nprices["bananas"] = 1.49 # Add new entry\nprint(prices)\n\nprices["bananas"] = 1.69 # Modify entry\nprint(prices)\n\ndel prices["bananas"] # Remove entry\nprint(prices)',
       walkthrough: [

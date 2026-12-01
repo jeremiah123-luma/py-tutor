@@ -86,3 +86,24 @@ export const workStore = <T>(user: string, concept: string, subskill: string) =>
 export const inputStore = (user: string, concept: string, subskill: string) => saved<{ text: string }>(lessonKey('input', user, concept, subskill));
 /** The lesson that was open when the page closed, so opening the site again lands back in it. */
 export const openStore = (user: string) => saved<{ concept: string; index: number }>(`py-tutor.open.${user}`);
+
+/** The code that last passed a lesson's Try it, per account and lesson. */
+export function passedStore(user: string, concept: string, subskill: string) {
+  const k = `py-tutor.passed.${user}.${concept}.${subskill}`;
+  return {
+    load(): string | null {
+      try {
+        return localStorage.getItem(k);
+      } catch {
+        return null;
+      }
+    },
+    save(code: string) {
+      try {
+        localStorage.setItem(k, code);
+      } catch {
+        /* storage full or blocked */
+      }
+    },
+  };
+}

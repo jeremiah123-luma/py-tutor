@@ -189,7 +189,7 @@ export function Console({ run, grade, programInput, onProgramInputChange, runnin
           )}
         </div>
         {showInput && (
-        <label className="flex flex-col gap-1.5 border-t border-line p-3 md:border-t-0 md:border-l">
+        <label data-tour="lesson-input" className="flex flex-col gap-1.5 border-t border-line p-3 md:border-t-0 md:border-l">
           <span className="text-xs font-medium text-ink-2">Program input</span>
           <textarea
             value={programInput}

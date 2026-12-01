@@ -7,7 +7,7 @@ import { concepts as conceptMap, conceptOrder } from './curriculum';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
-import { addPasskey, askTutor, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, signInWithGoogle, signOut, type Account, type Usage } from './loop/api';
+import { addPasskey, askTutor, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, newsSeen, signInWithGoogle, signOut, type Account, type FeedbackContext, type Usage } from './loop/api';
 import { GoogleButton, GoogleG } from './ui/GoogleButton';
 import { Button } from './ui/primitives';
 import { distortionWave } from './ui/wave';
@@ -15,7 +15,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { DeleteAccount } from './ui/DeleteAccount';
 import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
-import { draftStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
+import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
 import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, saveProgress, setProgressUser, spotFor, sub, withSlide } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
@@ -38,12 +38,25 @@ import { AuthScreen } from './screens/AuthScreen';
 import { AdminScreen } from './screens/AdminScreen';
 import { CapDialog } from './ui/CapDialog';
 import { Tour } from './ui/Tour';
+import { quizHelp } from './loop/quizHelp';
+import { FeedbackScreen } from './screens/FeedbackScreen';
+import { WhatsNewBanner, WhatsNewDialog } from './ui/WhatsNew';
+import { NEWS, newsDue } from './news/items';
 import { Reveal } from './ui/Reveal';
 import { Intro } from './ui/Intro';
 import { introSeen, markIntroSeen } from './intro/state';
 import { TOUR_STEPS } from './tour/steps';
 import { markTourSeen, resetTour, tourSeen } from './tour/state';
 import type { TourScreen } from './tour/types';
+
+/** This device already showed this account the current "What's new". */
+const newsSeenHere = (id: string) => {
+  try {
+    return localStorage.getItem(`py-tutor.news.${id}`) === NEWS.id;
+  } catch {
+    return false;
+  }
+};
 
 /** Tests set this to keep the first-run tour out of the way. */
 const tourOff = () => {
@@ -63,6 +76,8 @@ const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Con
 const REVIEW_POOL = () => CONCEPTS.filter((c) => !FOCUS.includes(c.id)).flatMap((c) => c.lessons.flatMap((l) => quizzes[c.id]?.[l.subskill] ?? []));
 /** Every Quick check question in a topic, in lesson order (Practice questions on Home shuffles them). */
 const PRACTICE = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.flatMap((l) => quizzes[c.id]?.[l.subskill] ?? [])])) as Record<ConceptId, DrillQuestion[]>;
+/** Which lesson each Quick check question belongs to (for the tutor's help in topic practice). */
+const QUIZ_LESSON: Record<string, string> = Object.fromEntries(CONCEPTS.flatMap((c) => c.lessons.flatMap((l) => (quizzes[c.id]?.[l.subskill] ?? []).map((q) => [q.id, l.subskill]))));
 const REVIEW = REVIEW_POOL();
 const SUBSKILLS = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.map((l) => l.subskill)]));
 const MODE_KEY = 'py-tutor-mode';
@@ -141,6 +156,13 @@ export default function App() {
   const [usage, setUsage] = useState<Usage | null>(null);
   const [cap, setCap] = useState<{ open: boolean; usage?: Usage }>({ open: false });
   const [tourTick, setTourTick] = useState(0);
+  // "What's new": the banner is up for this visit (the account it is for), and the full list is open.
+  const [newsFor, setNewsFor] = useState<string | null>(null);
+  const [newsOpen, setNewsOpen] = useState(false);
+  // The Feedback page sits on top of whatever screen he is on, so nothing underneath (a lesson, an exam) is lost.
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  /** Admin only: feedback nobody has read yet. */
+  const [feedbackNew, setFeedbackNew] = useState(0);
   const [introOpen, setIntroOpen] = useState(false);
   const [deleting, setDeleting] = useState(false); // the "Delete my account" screen
   const [progress, setProgressState] = useState<Progress>(emptyProgress);
@@ -246,7 +268,11 @@ export default function App() {
     progressRef.current = loaded;
     setProgressState(loaded);
     setUnlocked(true);
-    void me().then((m) => m && setUsage(m.usage));
+    void me().then((m) => {
+      if (!m) return;
+      setUsage(m.usage);
+      setFeedbackNew(m.feedbackNew ?? 0);
+    });
   }, []);
 
   // Boot: signed in already (cookie)? then progress.
@@ -311,6 +337,7 @@ export default function App() {
         getProgress: () => progressRef.current,
         setProgress,
         draft: draftStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? ''),
+        passed: passedStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? ''),
         work,
       });
       // the conversation so far and this round's hints and checks come back with the lesson
@@ -469,7 +496,12 @@ export default function App() {
   const ignorePop = useRef(false);
   const backRef = useRef<() => void>(() => {});
   backRef.current = () => {
-    if (screen === 'drill') {
+    if (feedbackOpen) {
+      // Back from the Feedback page lands on the screen under it, which keeps its history entry
+      window.history.pushState({ pyInner: true }, '');
+      inner.current = true;
+      setFeedbackOpen(false);
+    } else if (screen === 'drill') {
       // the exam decides (it asks first if there are answers); keep the entry until it actually leaves
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
@@ -517,6 +549,32 @@ export default function App() {
   const cont = useMemo(() => nextLesson(progress), [progress]);
   const contLesson = conceptMap[cont.concept]!.lessons[cont.index];
 
+  // First-run tour: home right after signing in; the lesson tour the first time they reach "Try it",
+  // when every part it points at is on screen.
+  const tourScreen: TourScreen | null = (() => {
+    if (!account || tourOff() || cap.open || introOpen) return null;
+    void tourTick;
+    if (screen === 'home' && !tourSeen(account.id, 'home')) return 'home';
+    if (screen === 'lesson' && state?.step === 'doit' && !tourSeen(account.id, 'lesson')) return 'lesson';
+    return null;
+  })();
+
+  // "What's new" goes to people who already had an account, once: the moment the banner is on screen it is marked as
+  // shown on the account (and on this device, in case that request fails), so it never comes back on any device.
+  const newsReady = !!account && screen === 'home' && !tourScreen && !introOpen && !cap.open && newsDue(account) && !newsSeenHere(account.id);
+  useEffect(() => {
+    if (!newsReady || !account) return;
+    const id = account.id;
+    setNewsFor(id);
+    try {
+      localStorage.setItem(`py-tutor.news.${id}`, NEWS.id);
+    } catch {
+      /* blocked storage: the account still remembers */
+    }
+    setAccount((a) => (a && a.id === id ? { ...a, news: NEWS.id } : a));
+    void newsSeen(NEWS.id).catch(() => undefined);
+  }, [newsReady, account]);
+
   if (unlocked === null) return <div className="min-h-dvh bg-paper" />; // the start-up screen (index.html) covers this
   // (also on the sign-in screen, for "Your sign-in ran out")
   const toaster = (
@@ -533,15 +591,19 @@ export default function App() {
       </>
     );
 
-  // First-run tour: home right after signing in; the lesson tour the first time they reach "Try it",
-  // when every part it points at is on screen.
-  const tourScreen: TourScreen | null = (() => {
-    if (!account || tourOff() || cap.open || introOpen) return null;
-    void tourTick;
-    if (screen === 'home' && !tourSeen(account.id, 'home')) return 'home';
-    if (screen === 'lesson' && state?.step === 'doit' && !tourSeen(account.id, 'lesson')) return 'lesson';
-    return null;
-  })();
+  const newsBanner = account && newsFor === account.id ? <WhatsNewBanner onOpen={() => setNewsOpen(true)} onDismiss={() => setNewsFor(null)} /> : null;
+
+  // What he was doing, for a feedback report: which screen and lesson, and (only if he leaves the box ticked) his
+  // code and the last few messages with the tutor.
+  const feedbackContext = (): FeedbackContext => {
+    const inLesson = (screen === 'lesson' || screen === 'talk') && session && state;
+    return {
+      where: { screen, concept: inLesson ? session.concept.id : undefined, subskill: inLesson ? session.lesson.subskill : undefined, step: inLesson ? state.step : undefined },
+      details: inLesson
+        ? { code: state.code, turns: state.turns.filter((t) => !t.scripted && t.text).slice(-8).map((t) => ({ role: t.role, text: t.text })) }
+        : undefined,
+    };
+  };
 
   const masteredCount = CONCEPTS.reduce((n, c) => n + masteredIn(progress, c), 0);
   const lessonCount = CONCEPTS.reduce((n, c) => n + c.lessons.length, 0);
@@ -574,7 +636,18 @@ export default function App() {
       }
     },
     onAdmin: () => setScreen('admin'),
-    onOpen: () => void me().then((m) => m && setUsage(m.usage)),
+    onOpen: () =>
+      void me().then((m) => {
+        if (!m) return;
+        setUsage(m.usage);
+        setFeedbackNew(m.feedbackNew ?? 0);
+      }),
+    feedbackNew,
+    onFeedback: () => {
+      session?.interrupt();
+      setFeedbackOpen(true);
+    },
+    onWhatsNew: () => setNewsOpen(true),
     onReplayTour: () => {
       if (!account) return;
       if (screen === 'drill' && !window.confirm('Leave the practice exam? Your answers so far will be lost.')) return;
@@ -671,6 +744,7 @@ export default function App() {
             setPractice(id);
             setScreen('practice');
           }}
+          news={newsBanner}
           continueLabel={`${progress.updatedAt ? 'Continue' : 'Start'}: ${contLesson.title.charAt(0).toLowerCase()}${contLesson.title.slice(1)}`}
         />
         </Reveal>
@@ -686,6 +760,9 @@ export default function App() {
           programInput={programInput}
           onProgramInputChange={setProgramInput}
           onCodeChange={(c) => session.setCode(c)}
+          onStartOver={() => session.startOver()}
+          feedbackContext={feedbackContext}
+          onFeedbackSent={(at) => session.feedbackSent(at)}
           onRun={() => void session.run(programInput)}
           onAnswerInput={(line) => {
             // the program stopped at an input(): what he typed joins the input box and the program runs again
@@ -714,6 +791,7 @@ export default function App() {
           }}
           quizSaveKey={`py-tutor.quiz.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
           quiz={quizFor(session.concept.id, session.lesson.subskill)}
+          quizHelp={(q, mode, given, onText, signal) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal)}
           onQuizScore={(right, of) => setProgress(recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of))}
           quizDoneLabel={session.hasNextLesson ? 'Next skill' : conceptOrder[conceptOrder.indexOf(session.concept.id) + 1] ? 'Next topic' : 'Back to Home'}
           onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: session.lesson.title })}
@@ -745,7 +823,9 @@ export default function App() {
 
       {screen === 'practice' && practice && conceptMap[practice] && (
         <Reveal key={`practice-${practice}`}>
-          <PracticeScreen concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={goHome} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`} />
+          <PracticeScreen concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={goHome} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
+            help={(q, mode, given, onText, signal) => quizHelp({ concept: practice, subskill: QUIZ_LESSON[q.id] ?? conceptMap[practice]!.lessons[0].subskill }, q, mode, given, onText, signal)}
+          />
         </Reveal>
       )}
 
@@ -776,10 +856,18 @@ export default function App() {
 
       {screen === 'admin' && account?.admin && (
         <Reveal key="admin">
-          <AdminScreen onBack={() => setScreen('home')} />
+          <AdminScreen onBack={() => setScreen('home')} onFeedbackRead={setFeedbackNew} />
         </Reveal>
       )}
       </AnimatePresence>
+
+      {feedbackOpen && account && (
+        <div className="fixed inset-0 z-40 overflow-y-auto bg-paper" role="dialog" aria-modal="true" aria-label="Feedback">
+          <FeedbackScreen onBack={() => setFeedbackOpen(false)} context={feedbackContext} backLabel={screen === 'home' ? 'Home' : 'Back'} />
+        </div>
+      )}
+
+      <WhatsNewDialog open={newsOpen} onClose={() => setNewsOpen(false)} />
 
       {tourScreen && account && (
         <Tour

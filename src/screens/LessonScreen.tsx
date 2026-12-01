@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowLeftRight, Play, ListChecks, Footprints, X, Eye, MessageCircleQuestion } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Footprints, X, Eye, MessageCircleQuestion } from 'lucide-react';
+import type { FeedbackContext } from '../loop/api';
 import { SlideDeck } from '../ui/SlideDeck';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { distortionWave, recentTap } from '../ui/wave';
@@ -7,7 +8,7 @@ import type { TraceStep } from '../types';
 import { StepPlayer } from '../ui/StepPlayer';
 import { Splitter, usePanelLayout } from '../ui/Splitter';
 import type { CodeQuote, Concept, DrillQuestion, Mode, SessionState, Shot } from '../types';
-import { QuizRunner } from '../ui/QuizRunner';
+import { QuizRunner, type QuizRunnerProps } from '../ui/QuizRunner';
 import { CodeEditor } from '../ui/CodeEditor';
 import { Console } from '../ui/Console';
 import { Conversation } from '../ui/Conversation';
@@ -31,6 +32,12 @@ export interface LessonScreenProps {
   programInput: string;
   onProgramInputChange: (v: string) => void;
   onCodeChange: (code: string) => void;
+  /** The tutor inside Quick check: a nudge before answering, an explanation after a miss. */
+  quizHelp?: QuizRunnerProps['help'];
+  feedbackContext?: () => FeedbackContext;
+  onFeedbackSent?: (at: number) => void;
+  /** Clear Try it back to the starter code. */
+  onStartOver?: () => void;
   onRun: () => void;
   /** He typed the value an input() was waiting for. */
   onAnswerInput?: (line: string) => void;
@@ -153,9 +160,9 @@ export function LessonScreen(p: LessonScreenProps) {
       {session.step === 'quiz' && p.quiz?.length ? (
         <main className="flex-1 md:min-h-0 md:overflow-y-auto">
           <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">
-          <p className="text-sm text-ink-3">Practice, not graded. Five questions like the ones on the final.</p>
+          <p className="text-sm text-ink-3">Practice, not graded. Five questions like the ones on the final. Skip any you like.</p>
           <h1 className="mt-1 mb-8 font-voice text-2xl font-medium tracking-[-0.02em]">Quick check: {lesson.title.charAt(0).toLowerCase() + lesson.title.slice(1)}</h1>
-          <QuizRunner key={session.lessonIndex} saveKey={p.quizSaveKey} questions={p.quiz} onFinish={p.onQuizScore} doneLabel={p.quizDoneLabel ?? 'Next skill'} onDone={() => p.onStep('next')} />
+          <QuizRunner key={session.lessonIndex} help={p.quizHelp} saveKey={p.quizSaveKey} questions={p.quiz} onFinish={p.onQuizScore} doneLabel={p.quizDoneLabel ?? 'Next skill'} onDone={() => p.onStep('next')} />
           </div>
         </main>
       ) : defining ? (
@@ -179,7 +186,7 @@ export function LessonScreen(p: LessonScreenProps) {
                 <Button variant="ghost" size="sm" onClick={() => setAskOpen(false)} icon={<X className="size-4" strokeWidth={2} />} aria-label="Close" />
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} />
+                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} />
               </div>
             </aside>
           )}
@@ -241,6 +248,20 @@ export function LessonScreen(p: LessonScreenProps) {
               {canPlay && (
                 <Button size="sm" variant="secondary" onClick={() => void startPlayer()} loading={tracing} icon={<Footprints className="size-4" strokeWidth={1.75} />}>
                   Play step by step
+                </Button>
+              )}
+              {writing && p.onStartOver && code !== lesson.doit.starter && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    if (window.confirm('Start over? Your code here is replaced with the starter code.')) p.onStartOver!();
+                  }}
+                  icon={<RotateCcw className="size-4" strokeWidth={1.75} />}
+                  aria-label="Start over with the starter code"
+                  title="Start over with the starter code"
+                >
+                  <span className="hidden xl:inline">Start over</span>
                 </Button>
               )}
               {p.onVisualize && (
@@ -349,7 +370,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} />
+          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} />
         </div>
       </main>
       )}

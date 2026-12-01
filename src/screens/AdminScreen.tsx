@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Check, RefreshCw, X } from 'lucide-react';
 import { TopBar } from '../ui/TopBar';
+import { FeedbackInbox } from '../ui/FeedbackInbox';
 import { Button } from '../ui/primitives';
 import { adminOverview, reviewRequest, type AdminOverview } from '../loop/api';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const GRANTS = [0.25, 0.5, 1];
 
-export function AdminScreen({ onBack }: { onBack: () => void }) {
+export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; onFeedbackRead?: (fresh: number) => void }) {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -44,7 +45,7 @@ export function AdminScreen({ onBack }: { onBack: () => void }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <TopBar
-        crumbs={['Class usage']}
+        crumbs={['Class usage and feedback']}
         onHome={onBack}
         right={
           <Button size="sm" variant="ghost" onClick={() => void load()} icon={<RefreshCw className="size-4" strokeWidth={1.75} />}>
@@ -61,6 +62,7 @@ export function AdminScreen({ onBack }: { onBack: () => void }) {
             {error}
           </p>
         )}
+        <FeedbackInbox onCount={onFeedbackRead} />
         {data && (
           <>
             <section className="grid gap-3 sm:grid-cols-3">

@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { LogOut, Trash2, Keyboard, Mic, Trophy, CalendarClock, Fingerprint, Gauge, Users, Compass, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Trash2, Keyboard, Mic, Trophy, CalendarClock, Fingerprint, Gauge, Users, Compass, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { finalIn } from './TopBar';
 import { GoogleG } from './GoogleButton';
@@ -23,6 +23,10 @@ export interface ProfileInfo {
   onConnectGoogle?: () => void;
   onAdmin?: () => void;
   onReplayTour?: () => void;
+  onWhatsNew?: () => void;
+  onFeedback?: () => void;
+  /** Admin only: feedback nobody has read yet. */
+  feedbackNew?: number;
   onSignOut: () => void;
   /** Open the "Delete my account" screen. */
   onDeleteAccount?: () => void;
@@ -44,10 +48,11 @@ export function ProfileMenu() {
     <Menu.Root onOpenChange={(open) => open && p.onOpen?.()}>
       <Menu.Trigger
         aria-label={`Account: ${p.name}`}
-        className="press grid size-9 place-items-center rounded-full text-sm font-bold text-[#111] ring-1 ring-white/20 outline-none hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-accent"
+        className="press relative grid size-9 place-items-center rounded-full text-sm font-bold text-[#111] ring-1 ring-white/20 outline-none hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-accent"
         style={{ background: 'radial-gradient(70% 70% at 25% 20%, #C7D2FE, transparent), radial-gradient(70% 70% at 80% 85%, #F9A8D4, transparent), #A78BFA' }}
       >
         {initial}
+        {p.admin && !!p.feedbackNew && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-paper bg-accent" aria-label={`${p.feedbackNew} new feedback`} />}
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Content
@@ -97,7 +102,8 @@ export function ProfileMenu() {
           </div>
           {p.admin && p.onAdmin && (
             <Menu.Item onSelect={p.onAdmin} className={item}>
-              <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Class usage
+              <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Class usage and feedback
+              {!!p.feedbackNew && <span className="tnum ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-[#111]">{p.feedbackNew}</span>}
             </Menu.Item>
           )}
           {p.passkeys === 0 && p.onAddPasskey && (
@@ -116,6 +122,16 @@ export function ProfileMenu() {
             </Menu.Item>
           )}
           <SoundItem />
+          {p.onFeedback && (
+            <Menu.Item onSelect={p.onFeedback} className={item}>
+              <MessageSquareHeart className="size-4" strokeWidth={1.75} aria-hidden="true" /> Send feedback
+            </Menu.Item>
+          )}
+          {p.onWhatsNew && (
+            <Menu.Item onSelect={p.onWhatsNew} className={item}>
+              <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" /> What’s new
+            </Menu.Item>
+          )}
           {p.onReplayTour && (
             <Menu.Item onSelect={p.onReplayTour} className={item}>
               <Compass className="size-4" strokeWidth={1.75} aria-hidden="true" /> Show the tutorial again

@@ -75,3 +75,102 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide).toBeLessThanOrEqual(1);
 });
+
+test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and a retry of only the misses', async ({ page }, info) => {
+  const qs = dictionariesQuiz[dictionaries.lessons[0].subskill];
+  const asks: any[] = [];
+  const scores: any[] = [];
+  await page.route('**/api/progress', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: null });
+    scores.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route('**/api/tutor', (r) => {
+    const body = r.request().postDataJSON();
+    asks.push(body);
+    const nudge = /I have not answered yet/.test(body.learnerText);
+    return r.fulfill({ status: 200, contentType: 'text/plain', body: `${nudge ? 'Start with what n + 1 works out to.' : 'You read the number as a position, but it is a key.'}\n␞{"verdict":"none","next":"stay"}` });
+  });
+  await skipTour(page);
+  await signInApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.getByRole('tab', { name: /Quick check/ }).or(page.getByRole('button', { name: /Quick check/ })).first().click();
+  await expect(page.getByText('Question 1 of 5')).toBeVisible();
+  const laptop = info.project.name === 'laptop';
+  const status = page.getByRole('status');
+  let skipped = 0, missed = 0;
+  // Next takes the focus once a question is answered, so on a laptop Enter moves on; on a phone you tap it
+  const go = async () => {
+    const nextBtn = page.getByRole('button', { name: /^(Next question|See your score)$/ });
+    if (!laptop) return nextBtn.click();
+    await expect(nextBtn).toBeFocused();
+    await page.keyboard.press('Enter');
+  };
+  for (let k = 0; k < qs.length; k++) {
+    const q = qs[k];
+    await expect(page.getByText(`Question ${k + 1} of 5`)).toBeVisible();
+    if (k === 0) {
+      // a nudge before answering: asks the tutor without giving the answer away, then skip
+      await page.getByRole('button', { name: 'Give me a nudge' }).click();
+      await expect(page.getByText('Start with what n + 1 works out to.')).toBeVisible();
+      expect(asks.at(-1).learnerText).toContain('Do not tell me the answer');
+      expect(asks.at(-1).learnerText).not.toContain('The right answer');
+      await page.getByRole('button', { name: 'Skip this one' }).click();
+      skipped++;
+      continue;
+    }
+    if (q.kind === 'predict') {
+      const box = page.getByLabel('Exact output, one printed line per line');
+      if (laptop) await expect(box).toBeFocused(); // straight to typing
+      if (k === 1) {
+        // right except for the capitals: counts, with a note
+        await box.fill(String(q.answer).toLowerCase());
+        await box.press('Enter');
+        await expect(status.filter({ hasText: 'Right.' })).toBeVisible();
+        if (String(q.answer).toLowerCase() !== String(q.answer)) await expect(page.getByText('Watch the capital letters, though.')).toBeVisible();
+      } else if (k === 2) {
+        await box.fill('nope');
+        await box.press('Enter');
+        await expect(status.filter({ hasText: 'Not quite' })).toBeVisible();
+        missed++;
+        await page.getByRole('button', { name: 'Explain it to me' }).click();
+        await expect(page.getByText('You read the number as a position, but it is a key.')).toBeVisible();
+        expect(asks.at(-1).learnerText).toContain('I answered: nope');
+        await page.screenshot({ path: `test-results/quiz-explain-${info.project.name}.png` });
+      } else {
+        await box.fill(String(q.answer));
+        await box.press('Enter');
+        await expect(status.filter({ hasText: 'Right.' })).toBeVisible();
+      }
+    } else if (laptop) {
+      await page.keyboard.press(String(Number(q.answer) + 1)); // number keys pick a choice
+      await expect(status.filter({ hasText: 'Right.' })).toBeVisible();
+    } else {
+      await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();
+    }
+    await go();
+  }
+  // the one missed (not the skipped one) comes back once; skip the review
+  await expect(page.getByText('One more look · 1 of 1')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip the rest and see my score' }).click();
+  await expect(page.getByRole('heading', { name: `${5 - skipped - missed} of 5` })).toBeVisible();
+  const list = page.getByRole('list', { name: 'Your answers' });
+  await expect(list.getByText('Skipped. Answer:')).toBeVisible();
+  await expect(list.getByText(qs[2].explain)).toBeVisible();
+  await page.screenshot({ path: `test-results/quiz-score-${info.project.name}.png`, fullPage: true });
+  const before = scores.length;
+  await page.getByRole('button', { name: 'Retry the 2 you missed' }).click();
+  await expect(page.getByText('Question 1 of 2')).toBeVisible();
+  for (const q of [qs[0], qs[2]]) {
+    await answer(page, q);
+    await go();
+  }
+  await expect(page.getByRole('heading', { name: '2 of 2' })).toBeVisible();
+  await expect(page.getByText('Second go at the ones you missed')).toBeVisible();
+  // 2 of 2 on a retry is not a perfect Quick check: the saved best stays 3 of 5
+  await page.waitForTimeout(1500);
+  const quiz = scores.at(-1)?.quiz?.dictionaries?.[dictionaries.lessons[0].subskill];
+  expect(quiz).toMatchObject({ best: 3, of: 5 });
+  expect(scores.length).toBeGreaterThanOrEqual(before);
+});

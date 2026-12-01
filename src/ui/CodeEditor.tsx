@@ -2,8 +2,8 @@ import { useMemo, useRef } from 'react';
 import type { CodeQuote } from '../types';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
-import { EditorView, Decoration, showTooltip, type DecorationSet, type Tooltip } from '@codemirror/view';
-import { RangeSetBuilder, StateField, type EditorState, type Extension } from '@codemirror/state';
+import { EditorView, Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
 import { HighlightStyle, syntaxHighlighting, indentUnit } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
@@ -33,26 +33,46 @@ const theme = EditorView.theme({
   },
   '.cm-matchingBracket': { backgroundColor: 'var(--surface-2)', outline: '1px solid var(--line-strong)' },
   '.cm-hl-line': { borderRadius: '4px' },
-  '.cm-tooltip.cm-ask-tip': { border: 'none', backgroundColor: 'transparent', zIndex: '20' },
-  '.cm-ask-tip button': {
-    margin: '6px 0',
+  // "Ask": a tab on the right edge that sits on the line under the pointer (or on the selection).
+  '.cm-ask-tab': {
+    position: 'absolute',
+    top: '0',
+    right: '0',
+    zIndex: '5',
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '6px',
-    height: '32px',
-    padding: '0 12px',
-    borderRadius: '999px',
+    gap: '5px',
+    height: '26px',
+    padding: '0 12px 0 10px',
     border: '1px solid var(--line-strong)',
+    borderRight: 'none',
+    borderRadius: '999px 0 0 999px',
     backgroundColor: 'var(--surface-2)',
-    color: 'var(--ink)',
+    color: 'var(--ink-2)',
     fontFamily: 'var(--font-ui)',
-    fontSize: '13.5px',
+    fontSize: '13px',
     fontWeight: '500',
+    lineHeight: '1',
     cursor: 'pointer',
-    boxShadow: '0 6px 24px rgb(0 0 0 / 0.45)',
     whiteSpace: 'nowrap',
+    opacity: '0',
+    pointerEvents: 'none',
+    // it moves often (every line the pointer crosses), so the move is short; only transform and opacity change
+    transition: 'transform 110ms var(--ease-out), opacity 120ms var(--ease-out), color 120ms ease, border-color 120ms ease, background-color 120ms ease',
+    willChange: 'transform',
   },
-  '.cm-ask-tip button:hover': { borderColor: 'var(--accent)' },
+  '.cm-ask-tab[data-on="1"]': { opacity: '1', pointerEvents: 'auto' },
+  // first appearance: land on the line, don't slide down from the top of the editor
+  '.cm-ask-tab[data-jump="1"]': { transition: 'opacity 120ms var(--ease-out)' },
+  '.cm-ask-tab svg': { width: '14px', height: '14px', color: 'var(--accent)', flexShrink: '0' },
+  '.cm-ask-tab:active': { backgroundColor: 'var(--surface)' },
+  '.cm-ask-tab:focus-visible': { outline: '2px solid var(--accent)', outlineOffset: '-2px', opacity: '1', pointerEvents: 'auto' },
+  '@media (hover: hover) and (pointer: fine)': {
+    '.cm-ask-tab:hover': { color: 'var(--ink)', borderColor: 'var(--accent)', backgroundColor: 'color-mix(in oklab, var(--accent) 14%, var(--surface-2))' },
+  },
+  '@media (prefers-reduced-motion: reduce)': {
+    '.cm-ask-tab': { transition: 'opacity 120ms ease' },
+  },
 });
 
 /** The selected code and the lines it sits on. */
@@ -65,39 +85,103 @@ function selectionQuote(state: EditorState): CodeQuote | null {
   return { text, fromLine: state.doc.lineAt(sel.from).number, toLine: state.doc.lineAt(end).number };
 }
 
-/** Selecting code brings up "Ask about this" next to it. */
-function askAboutSelection(ask: { current?: (q: CodeQuote) => void }): Extension {
-  const tip = (state: EditorState): Tooltip | null => {
-    const sel = state.selection.main;
-    if (!selectionQuote(state)) return null;
-    return {
-      pos: sel.head,
-      above: sel.head < sel.anchor,
-      strictSide: false,
-      arrow: false,
-      create: (view) => {
-        const dom = document.createElement('div');
-        dom.className = 'cm-ask-tip';
+const ASK_ICON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>';
+
+/**
+ * "Ask": one small tab on the right edge of the editor. It sits on the line under the pointer and moves with it,
+ * line by line; with code selected it sits on the selection instead (that is also how it shows up on a phone, where
+ * nothing hovers). One press sends that line, or the selection, to the tutor with the next message.
+ */
+function askTab(ask: { current?: (q: CodeQuote) => void }): Extension {
+  return ViewPlugin.fromClass(
+    class {
+      tab: HTMLButtonElement;
+      label: HTMLSpanElement;
+      line = 0; // the line the pointer is on (0: not over code)
+      shown = false;
+      view: EditorView;
+      constructor(view: EditorView) {
+        this.view = view;
         const b = document.createElement('button');
         b.type = 'button';
-        b.textContent = 'Ask about this';
-        b.setAttribute('aria-label', 'Ask the tutor about the selected code');
-        b.onmousedown = (e) => e.preventDefault(); // keep the selection
+        b.className = 'cm-ask-tab';
+        b.innerHTML = ASK_ICON;
+        this.label = document.createElement('span');
+        this.label.textContent = 'Ask';
+        b.appendChild(this.label);
+        b.onmousedown = (e) => e.preventDefault(); // keep the selection and the caret where they are
         b.onclick = () => {
-          const q = selectionQuote(view.state);
-          if (q) ask.current?.(q);
-          view.dispatch({ selection: { anchor: view.state.selection.main.head } });
+          const q = this.quote();
+          if (!q) return;
+          ask.current?.(q);
+          if (!view.state.selection.main.empty) view.dispatch({ selection: { anchor: view.state.selection.main.head } });
         };
-        dom.appendChild(b);
-        return { dom };
-      },
-    };
-  };
-  return StateField.define<Tooltip | null>({
-    create: tip,
-    update: (value, tr) => (tr.docChanged || tr.selection ? tip(tr.state) : value),
-    provide: (f) => showTooltip.from(f),
-  });
+        this.tab = b;
+        view.dom.style.position = 'relative';
+        view.dom.appendChild(b);
+        view.dom.addEventListener('mousemove', this.onMove);
+        view.dom.addEventListener('mouseleave', this.onLeave);
+        this.place();
+      }
+      onMove = (e: MouseEvent) => {
+        if (e.target === this.tab || this.tab.contains(e.target as Node)) return; // on the tab itself: stay put
+        const block = this.view.lineBlockAtHeight(e.clientY - this.view.documentTop);
+        const line = this.view.state.doc.lineAt(block.from);
+        const next = line.text.trim() ? line.number : 0;
+        if (next !== this.line) {
+          this.line = next;
+          this.place();
+        }
+      };
+      onLeave = () => {
+        this.line = 0;
+        this.place();
+      };
+      /** What a press would ask about: the selection if there is one, otherwise the line under the pointer. */
+      quote(): CodeQuote | null {
+        const sel = selectionQuote(this.view.state);
+        if (sel) return sel;
+        if (!this.line || this.line > this.view.state.doc.lines) return null;
+        const text = this.view.state.doc.line(this.line).text;
+        return text.trim() ? { text, fromLine: this.line, toLine: this.line } : null;
+      }
+      place() {
+        const q = this.quote();
+        if (!q) {
+          this.shown = false;
+          this.tab.dataset.on = '0';
+          this.tab.tabIndex = -1;
+          return;
+        }
+        const selected = !!selectionQuote(this.view.state);
+        // on the selection: the line the selection ends on (where the hand already is)
+        const at = selected ? this.view.state.doc.lineAt(this.view.state.selection.main.head).number : q.fromLine;
+        const block = this.view.lineBlockAt(this.view.state.doc.line(Math.min(at, this.view.state.doc.lines)).from);
+        const lineH = Math.min(block.height, this.view.defaultLineHeight);
+        const y = block.top + this.view.documentTop - this.view.dom.getBoundingClientRect().top + (lineH - 26) / 2;
+        this.tab.dataset.jump = this.shown ? '0' : '1';
+        this.tab.style.transform = `translateY(${Math.round(y)}px)`;
+        this.label.textContent = selected ? 'Ask about this' : 'Ask';
+        this.tab.setAttribute('aria-label', selected ? 'Ask the tutor about the selected code' : `Ask the tutor about line ${q.fromLine}`);
+        this.tab.title = selected ? 'Ask the tutor about the selected code' : `Ask the tutor about line ${q.fromLine}`;
+        this.tab.tabIndex = 0;
+        this.tab.dataset.on = '1';
+        this.shown = true;
+      }
+      update(u: ViewUpdate) {
+        if (u.selectionSet || u.docChanged || u.geometryChanged || u.viewportChanged) {
+          if (u.docChanged && this.line > u.state.doc.lines) this.line = 0;
+          this.place();
+        }
+      }
+      destroy() {
+        this.view.dom.removeEventListener('mousemove', this.onMove);
+        this.view.dom.removeEventListener('mouseleave', this.onLeave);
+        this.tab.remove();
+      }
+    },
+  );
 }
 
 const highlight = HighlightStyle.define([
@@ -132,7 +216,7 @@ export interface CodeEditorProps {
   focus?: boolean;
   label: string;
   minHeight?: string;
-  /** He selected some code and tapped "Ask about this". */
+  /** He pressed the Ask tab on a line (or on the code he selected). */
   onAsk?: (quote: CodeQuote) => void;
 }
 
@@ -150,7 +234,7 @@ export function CodeEditor({ value, onChange, readOnly, highlightLines = [], foc
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ 'aria-label': label }),
       lineDecorations(highlightLines, !!focus),
-      ...(canAsk ? [askAboutSelection(ask)] : []),
+      ...(canAsk ? [askTab(ask)] : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [key, focus, label, canAsk],

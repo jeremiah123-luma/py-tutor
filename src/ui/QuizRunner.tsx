@@ -1,12 +1,13 @@
 // A run of short questions, one at a time: Quick check after a lesson, and topic practice from Home.
 // The score is what was right the first time. Missed questions come back once at the end, so each missed idea is
 // seen twice, and the score is saved as soon as the first pass ends (leaving during the second look loses nothing).
-import { ArrowRight, Check, RotateCcw } from 'lucide-react';
+import { ArrowRight, Check, Minus, RotateCcw, SkipForward, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { checkShort } from '../loop/drill';
 import { QuestionCard, type ShortAnswer } from './QuestionCard';
-import { Button } from './primitives';
+import { Button, Spinner } from './primitives';
+import type { QuizHelpMode } from '../loop/quizHelp';
 
 export interface QuizRunnerProps {
   questions: DrillQuestion[];
@@ -21,6 +22,11 @@ export interface QuizRunnerProps {
   practice?: boolean;
   /** Keep a half-finished run on this device under this key, so leaving and coming back picks it up. */
   saveKey?: string;
+  /**
+   * The tutor, for a nudge before answering or an explanation after a miss (uses AI help). Streams the text so far
+   * through onText; resolves with a message to show instead if it could not answer.
+   */
+  help?: (q: DrillQuestion, mode: QuizHelpMode, given: string | number | undefined, onText: (all: string) => void, signal: AbortSignal) => Promise<string | null>;
 }
 
 interface SavedRun {
@@ -46,7 +52,7 @@ function loadRun(key: string | undefined, questions: DrillQuestion[]) {
   }
 }
 
-export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, practice, saveKey }: QuizRunnerProps) {
+export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, practice, saveKey, help }: QuizRunnerProps) {
   const [saved] = useState(() => loadRun(saveKey, questions)); // a run he left half-way, if there is one
   const [run, setRun] = useState(0);
   const [order, setOrder] = useState(saved?.order ?? questions);
@@ -67,6 +73,27 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   }, [saveKey, order, queue, i, answers, again, finished]);
   const top = useRef<HTMLDivElement>(null);
   const reported = useRef(-1);
+  // A second go at only the ones he missed doesn't count as a new score (2 of 2 there is not a perfect Quick check).
+  const [retry, setRetry] = useState(false);
+  // The tutor's nudge or explanation for the question on screen.
+  const [aid, setAid] = useState<{ id: string; mode: QuizHelpMode; text: string; busy: boolean; error?: string } | null>(null);
+  const aidCtrl = useRef<AbortController | null>(null);
+  const stopAid = () => {
+    aidCtrl.current?.abort();
+    aidCtrl.current = null;
+    setAid(null);
+  };
+  useEffect(() => () => aidCtrl.current?.abort(), []);
+  const askAid = async (question: DrillQuestion, mode: QuizHelpMode, given?: string | number) => {
+    if (!help) return;
+    aidCtrl.current?.abort();
+    const ctrl = new AbortController();
+    aidCtrl.current = ctrl;
+    setAid({ id: question.id, mode, text: '', busy: true });
+    const error = await help(question, mode, given, (text) => !ctrl.signal.aborted && setAid({ id: question.id, mode, text, busy: true }), ctrl.signal);
+    if (ctrl.signal.aborted) return;
+    setAid((a) => (a && a.id === question.id ? { ...a, busy: false, error: error ?? undefined } : a));
+  };
 
   const n = order.length;
   const firstPass = i < n;
@@ -78,22 +105,40 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   useEffect(() => {
     if (Object.keys(answers).length === n && n > 0 && reported.current !== run) {
       reported.current = run;
-      onFinish?.(order.filter((x) => answers[x.id]?.correct).length, n);
+      if (!retry) onFinish?.(order.filter((x) => answers[x.id]?.correct).length, n);
     }
-  }, [answers, n, order, run, onFinish]);
+  }, [answers, n, order, run, onFinish, retry]);
 
   const scrollUp = () => top.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
-  const next = () => {
+  const next = (latest?: Record<string, ShortAnswer>) => {
+    stopAid();
+    const ans = latest ?? answers;
     if (i === n - 1) {
-      const missed = order.filter((x) => !answers[x.id]?.correct);
+      // missed ones come back once; skipped ones don't (skipping means moving on)
+      const missed = order.filter((x) => !ans[x.id]?.correct && !ans[x.id]?.skipped);
       if (missed.length) setQueue([...order, ...missed]);
       else return setFinished(true);
     } else if (i >= queue.length - 1) return setFinished(true);
     setI(i + 1);
     scrollUp();
   };
-  const restart = () => {
-    const o = reshuffle ? reshuffle(questions) : questions;
+  /** Skip this question: it counts as not right, shows its answer on the score screen, and doesn't come back. */
+  const skip = () => {
+    if (!q) return;
+    const a: ShortAnswer = { given: '', correct: false, skipped: true };
+    if (firstPass) {
+      const latest = { ...answers, [q.id]: a };
+      setAnswers(latest);
+      next(latest);
+    } else {
+      setAgain((x) => ({ ...x, [q.id]: a }));
+      next();
+    }
+  };
+  const restart = (only?: DrillQuestion[]) => {
+    stopAid();
+    setRetry(!!only);
+    const o = only ?? (reshuffle ? reshuffle(questions) : questions);
     setOrder(o);
     setQueue(o);
     setAnswers({});
@@ -104,11 +149,39 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     scrollUp();
   };
 
+  // Enter moves on once a question is answered, wherever the focus ended up (the answer box locks when it is
+  // answered, and a locked box can't hold the focus).
+  const nextRef = useRef(next);
+  nextRef.current = next;
+  const canNext = !!answered && !finished;
+  const nextBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!canNext) return;
+    // The box or choice he just used is locked now, and a browser sends no keys to a locked control that still has
+    // the focus: put the focus on Next, so Enter works.
+    const raf = requestAnimationFrame(() => nextBtn.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(raf);
+  }, [canNext, i]);
+  useEffect(() => {
+    if (!canNext) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      // (the Enter that locked the answer in was already handled: it must not also skip past the result)
+      if (e.key !== 'Enter' || e.repeat || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (t && (t.tagName === 'BUTTON' || t.tagName === 'A' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SUMMARY' || t.isContentEditable)) return;
+      e.preventDefault();
+      nextRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [canNext, i]);
+
   if (finished) {
     const perfect = right === n;
+    const missedNow = order.filter((x) => !answers[x.id]?.correct);
     return (
-      <div ref={top} className="flex flex-col gap-5 animate-[stage-in_420ms_var(--ease-out)]" role="status">
-        <p className="text-sm text-ink-3">{practice ? 'Practice done' : 'Quick check done'}</p>
+      <div ref={top} className="flex flex-col gap-5 animate-[stage-in_220ms_var(--ease-out)]" role="status">
+        <p className="text-sm text-ink-3">{retry ? 'Second go at the ones you missed' : practice ? 'Practice done' : 'Quick check done'}</p>
         <h2 className="font-voice text-3xl font-medium tracking-[-0.02em]">
           <span className="tnum">
             {right} of {n}
@@ -117,21 +190,60 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         </h2>
         <p className="max-w-[46ch] text-md text-ink-2">
           {perfect
-            ? practice
+            ? practice || retry
               ? 'Perfect. Every question right.'
               : 'Perfect. It shows as a check on Home.'
             : n >= 3 && right >= n - 1
               ? 'Close. Read the one you missed again, then try once more for a perfect score.'
-              : 'Worth another pass. Go back through Learn or the example, then try again.'}
+              : retry
+                ? 'Each answer and the reason is below.'
+                : 'Worth another pass. Each answer and the reason is below. Go back through Learn or the example, then try again.'}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={onDone} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
             {doneLabel}
           </Button>
-          <Button variant="ghost" onClick={restart} icon={<RotateCcw className="size-4" strokeWidth={2} />}>
-            Try again
+          {missedNow.length > 0 && missedNow.length < n && (
+            <Button variant="secondary" onClick={() => restart(missedNow)} icon={<RotateCcw className="size-4" strokeWidth={2} />}>
+              Retry the {missedNow.length} you missed
+            </Button>
+          )}
+          <Button variant="ghost" onClick={() => restart()} icon={<RotateCcw className="size-4" strokeWidth={2} />}>
+            {retry ? 'Start over with all of them' : 'Try again'}
           </Button>
         </div>
+        {/* what happened on each question, so a miss can be read again without redoing the whole run */}
+        <ol className="mt-2 flex flex-col divide-y divide-line rounded-xl border border-line" aria-label="Your answers">
+          {order.map((x, k) => {
+            const a = answers[x.id];
+            const state = a?.correct ? 'right' : a?.skipped ? 'skipped' : 'missed';
+            const rightAnswer = x.kind === 'predict' ? String(x.answer) : (x.choices?.[Number(x.answer)] ?? '');
+            return (
+              <li key={x.id} className="flex gap-3 px-4 py-3">
+                <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ${state === 'right' ? 'bg-ok text-[#111]' : state === 'missed' ? 'bg-err text-[#111]' : 'bg-surface-2 text-ink-3'}`} aria-hidden="true">
+                  {state === 'right' ? <Check className="size-3.5" strokeWidth={3} /> : state === 'missed' ? <X className="size-3.5" strokeWidth={3} /> : <Minus className="size-3.5" strokeWidth={3} />}
+                </span>
+                <div className="min-w-0 text-[0.9375rem]">
+                  <p className="text-ink-2">
+                    <span className="tnum text-ink-3">{k + 1}. </span>
+                    {x.prompt}
+                    <span className="sr-only"> ({state})</span>
+                  </p>
+                  {state !== 'right' && x.code && <pre className="mt-1.5 max-h-40 overflow-auto rounded-lg bg-code-bg px-3 py-2 font-code text-[13px] leading-relaxed whitespace-pre-wrap">{x.code}</pre>}
+                  {state !== 'right' && (
+                    <>
+                      <p className="mt-1">
+                        <span className="text-ink-3">{state === 'skipped' ? 'Skipped. Answer: ' : 'Answer: '}</span>
+                        <code className="rounded bg-code-bg px-1.5 py-0.5 font-code text-[13px] break-words whitespace-pre-wrap">{rightAnswer}</code>
+                      </p>
+                      <p className="mt-1 text-ink-2">{x.explain}</p>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       </div>
     );
   }
@@ -151,7 +263,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
           />
         </div>
       </div>
-      <div key={`${run}-${i}`} className="animate-[stage-in_420ms_var(--ease-out)]">
+      <div key={`${run}-${i}`} className="animate-[stage-in_180ms_var(--ease-out)]">
         <QuestionCard
           q={q}
           answered={answered}
@@ -162,11 +274,43 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
           }}
         />
       </div>
-      {answered && (
-        <div className="animate-[stage-in_320ms_var(--ease-out)]">
-          <Button variant="primary" autoFocus onClick={next} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-            {i === queue.length - 1 && (i !== n - 1 || right === n) ? 'See your score' : 'Next question'}
+      {aid && aid.id === q.id && (
+        <div className="rounded-xl border border-line-strong bg-surface p-4" aria-live="polite">
+          <p className="mb-1.5 flex items-center gap-2 text-sm font-medium text-accent">
+            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            {aid.mode === 'nudge' ? 'A nudge from the tutor' : 'The tutor explains'}
+            {aid.busy && <Spinner />}
+          </p>
+          <p className="text-[0.9375rem] leading-relaxed">{aid.error ?? aid.text}</p>
+        </div>
+      )}
+      {answered ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button ref={nextBtn} variant="primary" onClick={() => next()} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+            {i === queue.length - 1 && (i !== n - 1 || !order.some((x) => !answers[x.id]?.correct && !answers[x.id]?.skipped)) ? 'See your score' : 'Next question'}
           </Button>
+          <span className="mr-2 text-sm text-ink-3 max-md:hidden">or press Enter</span>
+          {help && !answered.correct && !(aid && aid.id === q.id && aid.mode === 'explain') && (
+            <Button variant="ghost" onClick={() => { void askAid(q, 'explain', answered.given); nextBtn.current?.focus({ preventScroll: true }); /* this button goes away: Enter still means Next */ }} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
+              Explain it to me
+            </Button>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
+          <Button variant="ghost" size="sm" onClick={skip} icon={<SkipForward className="size-4" strokeWidth={1.75} />}>
+            {firstPass ? 'Skip this one' : 'Skip'}
+          </Button>
+          {!firstPass && (
+            <Button variant="ghost" size="sm" onClick={() => { stopAid(); setFinished(true); }}>
+              Skip the rest and see my score
+            </Button>
+          )}
+          {help && !(aid && aid.id === q.id) && (
+            <Button variant="ghost" size="sm" onClick={() => void askAid(q, 'nudge')} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
+              Give me a nudge
+            </Button>
+          )}
         </div>
       )}
     </div>

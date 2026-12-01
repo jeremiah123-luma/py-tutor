@@ -52,9 +52,20 @@ export function checkShort(q: DrillQuestion, answer: string | number): boolean {
   if (q.kind === 'predict') {
     // Forgiving about typing, strict about Python: ignore trailing spaces, blank lines at the ends,
     // and ' vs " (Python prints dicts with ', people often type ").
-    const norm = (s: string) =>
-      s.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '').replace(/"/g, "'");
-    return norm(String(answer)) === norm(String(q.answer));
+    // A slip of the Shift key (c for C) is not a misunderstanding of the code, so it counts, and the card points
+    // out the capitals (capsOff below).
+    return normPredict(String(answer)).toLowerCase() === normPredict(String(q.answer)).toLowerCase();
   }
   return Number(answer) === Number(q.answer);
+}
+
+function normPredict(s: string) {
+  return s.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '').replace(/"/g, "'");
+}
+
+/** A "what does this print" answer that is right except for capital letters. */
+export function capsOff(q: DrillQuestion, answer: string | number): boolean {
+  if (q.kind !== 'predict') return false;
+  const a = normPredict(String(answer)), b = normPredict(String(q.answer));
+  return a !== b && a.toLowerCase() === b.toLowerCase();
 }

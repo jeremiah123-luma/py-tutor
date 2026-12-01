@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, Lightbulb, MessageCircle } from 'lucide-react';
+import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
@@ -15,12 +16,13 @@ export interface LessonStageProps {
   skippedTalk?: boolean;
   /** The pass that brought him here was clean (first check, no hints). */
   lastClean?: boolean;
-  passReason?: 'notClean' | 'notTyped' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
+  passReason?: 'sameCode' | 'notClean' | 'notTyped' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
   /** Open this lesson's Quick check (only when it has questions). */
   onQuiz?: () => void;
 }
 
 const PASS_REASON = {
+  sameCode: 'This is the answer that already passed, so it doesn’t count a second time. To master this, tap Start over and write it once more from scratch.',
   notClean: 'That works. It took a hint or more than one check, so it needs a clean round (first check, no hints) to count as mastered.',
   notTyped: 'Clean pass. To master it, write it once in Type mode and pass it clean (first check, no hints).',
   skippedTalk: 'Clean pass. You skipped Talk it through, so explain it there (or write it clean once more) and it’s mastered.',
@@ -42,6 +44,10 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
   const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask the tutor for help';
   const total = lesson.walkthrough.length;
   const note = lesson.walkthrough.find((n) => n.line === walkLine);
+  // blank lines are skipped, so the first and last stops are the first and last lines with code on them
+  const stops = lesson.walkthrough.map((n) => n.line).filter((l) => !isBlankLine(lesson, l));
+  const firstWalk = stops[0] ?? 1;
+  const lastWalk = stops.at(-1) ?? lesson.walkthrough.length;
 
   let body: React.ReactNode;
   let actions: React.ReactNode = (
@@ -105,11 +111,11 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       );
       actions = (
         <>
-          <Button variant="ghost" onClick={() => onStep('back')} disabled={walkLine <= 1} icon={<ArrowLeft className="size-4" strokeWidth={2} />}>
+          <Button variant="ghost" onClick={() => onStep('back')} disabled={!firstWalk || walkLine <= firstWalk} icon={<ArrowLeft className="size-4" strokeWidth={2} />}>
             Back
           </Button>
           <Button variant="primary" onClick={() => onStep('next')} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-            {walkLine >= total ? 'I’ve got it' : 'Next line'}
+            {walkLine >= lastWalk ? 'I’ve got it' : 'Next line'}
           </Button>
         </>
       );

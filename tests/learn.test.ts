@@ -29,3 +29,15 @@ for (const concept of Object.values(concepts)) {
     }
   });
 }
+
+// A value with a decimal point stays inside the code chip: prices["bananas"] = 1.49, not prices["bananas"] = 1 then ".49".
+import { CODE } from '../src/ui/SlideDeck';
+describe('code chips on Learn slides', () => {
+  const chips = (t: string) => t.split(CODE).filter((_, i) => i % 2 === 1);
+  it('keeps a whole assignment together', () => {
+    expect(chips('prices["bananas"] = 1.49 says: on the bananas line, write 1.49.')[0]).toBe('prices["bananas"] = 1.49');
+    expect(chips('d["a"] = "x" adds it')[0]).toBe('d["a"] = "x"');
+    expect(chips('scores["Ana"] = total works')[0]).toBe('scores["Ana"] = total');
+    expect(chips('counts[w] = 7. Next')[0]).toBe('counts[w] = 7');
+  });
+});

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import * as ToggleGroup from '@radix-ui/react-toggle-group';
 import { Keyboard, Mic } from 'lucide-react';
 import type { Mode } from '../types';
@@ -24,6 +24,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Icon after the label (use for forward actions). */
   iconEnd?: ReactNode;
   loading?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({ variant = 'secondary', size = 'md', icon, iconEnd, loading, children, className = '', disabled, ...rest }: ButtonProps) {

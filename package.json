@@ -13,7 +13,9 @@
     "prebuild": "node scripts/copy-assets.mjs",
     "test": "vitest run",
     "worker:dev": "wrangler dev --local --local-upstream localhost:8787",
-    "deploy": "npm run build && wrangler deploy"
+    "check": "tsc -b && vitest run",
+    "check:live": "E2E_URL=https://pytutor.jeremiahsleman.com playwright test --project=laptop --project=phone",
+    "deploy": "npm run check && npm run build && wrangler deploy && node scripts/after-deploy.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",

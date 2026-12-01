@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { ArrowRight, ArrowUp, AudioLines, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye } from 'lucide-react';
@@ -34,6 +34,8 @@ export interface HomeScreenProps {
   /** Mic button: switch to talk mode and start. */
   onTalkNow?: () => void;
   continueLabel?: string;
+  /** The "What's new" banner, when this person hasn't been shown the latest changes. */
+  news?: ReactNode;
 }
 
 const ICONS: Record<string, typeof BookOpen> = {
@@ -375,6 +377,8 @@ export function HomeScreen(p: HomeScreenProps) {
             <p className="text-sm text-ink-3 max-sm:hidden">{p.mode === 'talk' ? 'Hands-free, phone in a mount.' : 'You write every line yourself.'}</p>
           </div>
         </motion.form>
+
+        {p.news}
 
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
           <motion.li {...rise(0)} className="sm:col-span-2">

@@ -152,6 +152,11 @@ export interface TutorTurn {
   quote?: CodeQuote;
   /** A small copy of the screenshot he sent with this message (a data URL). */
   image?: string;
+  /**
+   * A card to send feedback sits under this message: the student told the tutor something is broken ('tutor'), or
+   * the reply itself failed ('error'). 'sent' once they sent it.
+   */
+  feedback?: 'tutor' | 'error' | 'sent';
   /** Came straight from the curriculum (already shown on the lesson stage). */
   scripted?: boolean;
   at: number;
@@ -211,7 +216,7 @@ export interface SessionState {
   /** The last pass was clean (first check, no hints); drives the copy after a pass. */
   lastClean?: boolean;
   /** Why a pass didn't master the skill yet. */
-  passReason?: 'notClean' | 'notTyped' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
+  passReason?: 'sameCode' | 'notClean' | 'notTyped' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
   /** Steps he has actually been on this lesson (the step row only ticks these). */
   seen?: LoopStep[];
 }

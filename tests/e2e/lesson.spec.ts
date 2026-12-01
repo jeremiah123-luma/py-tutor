@@ -119,7 +119,7 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
   }
   await page.getByRole('button', { name: 'I’ve got it' }).click();
 
-  const composer = page.getByPlaceholder('Ask anything, or explain your thinking…');
+  const composer = page.locator('#composer');
   await composer.fill('I would use curly braces');
   await composer.press('Enter');
   await expect(page.getByText('how would you read the price back out?')).toBeVisible();
@@ -164,7 +164,7 @@ test('Run uses program input, and a runaway loop is stopped', async ({ page }) =
   await page.getByRole('button', { name: 'Go line by line' }).click();
   for (let i = 1; i < lesson.walkthrough.length; i++) await page.getByRole('button', { name: 'Next line' }).click();
   await page.getByRole('button', { name: 'I’ve got it' }).click();
-  const composer = page.getByPlaceholder('Ask anything, or explain your thinking…');
+  const composer = page.locator('#composer');
   await composer.fill('bread with square brackets');
   await composer.press('Enter');
   await page.getByRole('button', { name: 'Write the code' }).click();

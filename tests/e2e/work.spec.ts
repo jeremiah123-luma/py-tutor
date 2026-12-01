@@ -55,7 +55,9 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
   // select line 2
   await page.locator('.cm-line').nth(1).click({ clickCount: 3 });
   await page.screenshot({ path: `test-results/new-ask-tip-${info.project.name}.png` });
-  await page.getByRole('button', { name: 'Ask the tutor about the selected code' }).click();
+  const tab = page.getByRole('button', { name: 'Ask the tutor about the selected code' });
+  await expect(tab).toHaveText('Ask about this');
+  await tab.click();
   await expect(page.getByText('Line 2', { exact: true })).toBeVisible();
   const composer = page.locator('#composer');
   await composer.fill('what does this line do?');
@@ -97,4 +99,44 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
+});
+
+test('the Ask tab sits on the line under the pointer, follows it, and asks about that line', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop', 'needs a pointer that hovers');
+  await open(page);
+  await setCode(page, 'capitals = {"France": "Paris"}\n\ncountry = input()\nprint(capitals[country])');
+  const lines = page.locator('.cm-line');
+  const top = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
+  await lines.nth(0).hover({ position: { x: 40, y: 8 } });
+  const tab1 = page.getByRole('button', { name: 'Ask the tutor about line 1' });
+  await expect(tab1).toBeVisible();
+  await page.waitForTimeout(250);
+  // on the right edge of the editor, level with line 1
+  const ed = (await page.locator('.cm-editor').boundingBox())!;
+  let t = await top(tab1), l = await top(lines.nth(0));
+  expect(Math.abs(t.x + t.width - (ed.x + ed.width))).toBeLessThan(2);
+  expect(Math.abs(t.y + t.height / 2 - (l.y + l.height / 2))).toBeLessThan(4);
+  // a blank line has nothing to ask about
+  await lines.nth(1).hover({ position: { x: 40, y: 8 } });
+  await expect(page.locator('.cm-ask-tab')).toHaveAttribute('data-on', '0');
+  // it follows to line 4
+  await lines.nth(3).hover({ position: { x: 40, y: 8 } });
+  const tab4 = page.getByRole('button', { name: 'Ask the tutor about line 4' });
+  await expect(tab4).toBeVisible();
+  await page.waitForTimeout(250);
+  t = await top(tab4); l = await top(lines.nth(3));
+  expect(Math.abs(t.y + t.height / 2 - (l.y + l.height / 2))).toBeLessThan(4);
+  await page.screenshot({ path: 'test-results/ask-tab.png' });
+  // moving across the line onto the tab keeps it there, and a press quotes that line
+  await tab4.hover();
+  await expect(tab4).toBeVisible();
+  await tab4.click();
+  await expect(page.getByText('Line 4', { exact: true })).toBeVisible();
+  await page.locator('#composer').fill('why the square brackets?');
+  await page.locator('#composer').press('Enter');
+  await expect(page.getByText('That part looks a key up.')).toBeVisible();
+  expect(asks.at(-1).selection).toMatchObject({ fromLine: 4, toLine: 4, text: 'print(capitals[country])' });
+  // leaving the editor hides it
+  await page.mouse.move(5, 5);
+  await expect(page.locator('.cm-ask-tab')).toHaveAttribute('data-on', '0');
 });

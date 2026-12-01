@@ -51,7 +51,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-drill',
     placement: 'top',
     title: 'Practice exam',
-    body: '18 timed questions, just like the final: no tutor and no hints. Your score tells you which topic to study next.',
+    body: '18 timed questions, just like the final: no tutor and no hints. Close the page and it picks up where you stopped, with the clock still running. Your score tells you which topic to study next.',
   },
   {
     id: 'home-visualize',
@@ -88,6 +88,22 @@ export const TOUR_STEPS: TourStep[] = [
     body: 'Type your code here, and Run shows what it prints. The tutor gives pointers and never writes the code for you, so the work stays yours.',
   },
   {
+    id: 'lesson-ask-line',
+    screen: 'lesson',
+    target: 'lesson-editor',
+    placement: 'left',
+    title: 'Ask about any line',
+    body: 'Not sure what a line does? Point at it and press the Ask tab that appears on the right, or select a few lines first. The tutor gets those exact lines with your question.',
+  },
+  {
+    id: 'lesson-run',
+    screen: 'lesson',
+    target: 'lesson-run',
+    placement: 'bottom',
+    title: 'Run it with your own input',
+    body: 'Run reads from the Program input box, which starts with a sample. If your program asks for more, a line appears under the output: type the value and press Enter.',
+  },
+  {
     id: 'lesson-check',
     screen: 'lesson',
     target: 'lesson-check',
@@ -109,6 +125,12 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'lesson-convo',
     placement: 'right',
     title: 'Ask the tutor',
-    body: 'Type questions here. Replies use your AI help for today, which grows or shrinks with how many classmates are studying. If it runs out, you can ask for more.',
+    body: 'Type questions here. You can also paste or attach a screenshot, like a zyBooks lab or an error. Replies use your AI help for today. If it runs out, you can ask for more.',
+  },
+  {
+    id: 'lesson-saved',
+    screen: 'lesson',
+    title: 'Close it whenever',
+    body: 'Your code, this conversation, your hints, and even a half-typed message are saved on this device as you go. Open py-tutor again and you are right back in this lesson.',
   },
 ];

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nodeRunner } from './helpers';
 import { concepts } from '../src/curriculum';
-import { Session, codeOnScreen, sampleInputFor, type EngineDeps } from '../src/loop/engine';
+import { Session, codeOnScreen, isBlankLine, sampleInputFor, type EngineDeps } from '../src/loop/engine';
 import { emptyProgress, sub } from '../src/loop/progress';
 import type { TutorAsk } from '../src/loop/api';
 import type { Progress } from '../src/types';
@@ -12,6 +12,17 @@ beforeAll(async () => { py = nodeRunner(); await py.whenReady(); }, 60_000);
 afterAll(() => py.dispose());
 
 /** Recorded-style mock: passes spoken answers containing "GOOD", explains grades from the real test results. */
+/** Line by line stops on every line that has code (blank lines are skipped). */
+const lastStop = (lesson: { example: string; walkthrough: { line: number }[] }) => lesson.walkthrough.map((n) => n.line).filter((l) => !isBlankLine(lesson, l)).at(-1)!;
+function toLastLine(s: Session, lesson: { example: string; walkthrough: { line: number }[] }) {
+  const stops: number[] = [s.state.walkLine];
+  while (s.state.step === 'walkthrough' && s.state.walkLine < lastStop(lesson)) {
+    s.next();
+    stops.push(s.state.walkLine);
+  }
+  for (const l of stops) expect(isBlankLine(lesson, l), `stopped on blank line ${l}`).toBe(false);
+}
+
 function deps(progress: { p: Progress }, calls: TutorAsk[]): EngineDeps {
   return {
     tutor: async (req, onText) => {
@@ -45,8 +56,8 @@ for (const concept of Object.values(concepts)) {
         expect(s.state.turns[0].text).toBe(lesson.define);
         s.next(); expect(s.state.step).toBe('example');
         s.next(); expect(s.state.step).toBe('walkthrough');
-        for (let k = 1; k < lesson.walkthrough.length; k++) s.next();
-        expect(s.state.walkLine).toBe(lesson.walkthrough.length);
+        toLastLine(s, lesson);
+        expect(s.state.walkLine).toBe(lastStop(lesson));
         s.next(); expect(s.state.step).toBe('talkthrough');
         // no AI calls during scripted steps
         expect(calls.length).toBe(0);
@@ -76,7 +87,7 @@ for (const concept of Object.values(concepts)) {
       const lesson = concept!.lessons[0];
       const s = new Session(concept!, 0, 'type', deps(prog, []));
       s.start(); s.next(); s.next();
-      for (let k = 1; k < lesson.walkthrough.length; k++) s.next();
+      toLastLine(s, lesson);
       s.next();
       await s.say('GOOD');
       s.next();
@@ -100,7 +111,7 @@ for (const concept of Object.values(concepts)) {
       await s.check(); // passes; talk was skipped, so streak 1
       expect(s.state.step).toBe('check');
       s.goTo('example'); s.goTo('doit');
-      expect(s.state.code).toBe(lesson.doit.starter); // a new round starts from the starter
+      expect(s.state.code).toBe(lesson.doit.reference); // finished work stays in the editor
       s.setCode(lesson.doit.wrong[0]);
       await s.check();
       expect(s.state.step).toBe('doit'); // a failing re-check never leaves "All tests pass" up
@@ -137,7 +148,7 @@ for (const concept of Object.values(concepts)) {
       const calls: TutorAsk[] = [];
       const s = new Session(concept!, 0, 'talk', deps(prog, calls));
       s.start(); s.next(); s.next();
-      for (let k = 1; k < lesson.walkthrough.length; k++) s.next();
+      toLastLine(s, lesson);
       s.next();
       await s.say('GOOD');
       s.next();
@@ -173,7 +184,7 @@ for (const concept of Object.values(concepts)) {
         };
         s.next(); await expectExampleRuns('example');
         s.next(); await expectExampleRuns('walkthrough line 1');
-        for (let k = 1; k < lesson.walkthrough.length; k++) s.next();
+        toLastLine(s, lesson);
         await expectExampleRuns('last walkthrough line');
         s.next(); await expectExampleRuns('talkthrough');
         await s.say('GOOD answer'); await expectExampleRuns('feedback');
@@ -339,4 +350,43 @@ describe('a reply still streaming', () => {
     await Promise.all([s.check(), s.check()]);
     expect(s.state.turns.filter((t) => t.text === 'Check my code.')).toHaveLength(1);
   });
+});
+
+// Finished Try it code stays put after a pass (it used to be wiped), and it can't be farmed for mastery:
+// checking the saved copy again is not a new pass, but clearing it and writing it again is.
+describe('passing code is kept', () => {
+  it('re-checking the same code does not count; starting over and rewriting it does', async () => {
+    const concept = concepts.dictionaries!;
+    const lesson = concept.lessons[0];
+    const prog = { p: emptyProgress() };
+    let kept: string | null = null;
+    let draft: string | null = null;
+    const d: EngineDeps = {
+      ...deps(prog, []),
+      draft: { load: () => draft, save: (c) => { draft = c; }, clear: () => { draft = null; } },
+      passed: { load: () => kept, save: (c) => { kept = c; } },
+    };
+    const streak = () => prog.p.concepts[concept.id][lesson.subskill]?.streak ?? 0;
+    const s = new Session(concept, 0, 'type', d);
+    s.start(); s.goTo('doit');
+    s.setCode(lesson.doit.reference);
+    await s.check();
+    expect(streak()).toBe(1);
+    expect(draft).toBe(lesson.doit.reference); // still saved after the pass
+
+    // a reload: a new session starts with the passing code in the editor
+    const s2 = new Session(concept, 0, 'type', d);
+    s2.start(); s2.goTo('doit');
+    expect(s2.state.code).toBe(lesson.doit.reference);
+    await s2.check();
+    expect(streak()).toBe(1); // the same code again is not a second pass
+    expect(s2.state.passReason).toBe('sameCode');
+
+    s2.goTo('doit');
+    s2.startOver();
+    expect(s2.state.code).toBe(lesson.doit.starter);
+    s2.setCode(lesson.doit.reference); // written again from scratch
+    await s2.check();
+    expect(streak()).toBe(2);
+  }, 30_000);
 });

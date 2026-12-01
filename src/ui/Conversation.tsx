@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Check, CornerDownRight, ImagePlus, MonitorUp, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CodeQuote, Shot, TutorTurn } from '../types';
+import { FeedbackCard } from './Feedback';
+import type { FeedbackContext } from '../loop/api';
 import { canCaptureScreen, captureScreen, pictureIn, shotFromFile } from './shots';
 import { Spinner } from './primitives';
 
@@ -50,6 +52,10 @@ export interface ConversationProps {
   onQuoteClear?: () => void;
   /** Where a half-typed message is kept on this device, so closing the page doesn't lose it. */
   draftKey?: string;
+  /** What he was doing, for a feedback card under a message (lesson, step, code, last messages). */
+  feedbackContext?: () => FeedbackContext;
+  /** A feedback card was sent (the message's time stamp). */
+  onFeedbackSent?: (at: number) => void;
 }
 
 const lineLabel = (q: CodeQuote) => (q.fromLine === q.toLine ? `Line ${q.fromLine}` : `Lines ${q.fromLine}–${q.toLine}`);
@@ -77,7 +83,11 @@ function loadDraft(key?: string) {
   }
 }
 
-export function Conversation({ turns, thinking, onSend, placeholder = 'Ask anything, or explain your thinking…', quote, onQuoteClear, draftKey }: ConversationProps) {
+// With a mouse a picture can be dragged in, so the hint says so. On a phone there is nothing to drag (the picture button is right there).
+const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything, or explain your thinking…';
+
+export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));
   const setDraft = (t: string) => {
     setDraftState(t);
@@ -142,7 +152,18 @@ export function Conversation({ turns, thinking, onSend, placeholder = 'Ask anyth
           turn.role === 'tutor' ? (
             <li key={i} className="max-w-[60ch]">
               <p className="text-[0.9375rem] leading-relaxed text-ink">{turn.text}</p>
-              <FeedbackBlock nailed={turn.nailed} fix={turn.fix} />
+              {/* a one-line result isn't repeated in a card right under itself */}
+              <FeedbackBlock nailed={turn.nailed} fix={turn.fix?.filter((f) => f.trim() !== turn.text.trim())} />
+              {turn.feedback && (
+                <FeedbackCard
+                  state={turn.feedback}
+                  source={turn.feedback === 'error' ? 'error' : 'tutor'}
+                  // what he told the tutor is the report: he shouldn't have to type it twice
+                  initialText={turn.feedback === 'tutor' ? (turns.slice(0, i).reverse().find((t) => t.role === 'learner')?.text ?? '') : ''}
+                  context={feedbackContext}
+                  onSent={() => onFeedbackSent?.(turn.at)}
+                />
+              )}
             </li>
           ) : (
             <li key={i} className="ml-auto flex max-w-[85%] flex-col gap-2 rounded-2xl rounded-br-md bg-surface-2 px-3.5 py-2.5 text-[0.9375rem] text-ink">

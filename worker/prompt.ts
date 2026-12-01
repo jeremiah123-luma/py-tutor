@@ -47,10 +47,11 @@ In talk mode they are listening, often while driving: never use markdown, bullet
 
 <output_format>
 First write exactly what you would say to them, as plain sentences. Then on a new line write the character ${META_SEP} followed by one JSON object and nothing after it:
-{"verdict": "pass" | "partial" | "fail" | "none", "nailed": [short strings], "fix": [short strings], "highlightLines": [line numbers in their code or the example], "next": "stay" | "advance" | "retry"}
+{"verdict": "pass" | "partial" | "fail" | "none", "nailed": [short strings], "fix": [short strings], "highlightLines": [line numbers in their code or the example], "next": "stay" | "advance" | "retry", "feedback": true | false}
 - verdict is only for assessing their answer or code; otherwise "none".
 - nailed/fix are 3 to 10 word phrases for the on-screen cards, matching what you said.
 - next: "advance" when they passed or the question is answered and they should move on, "retry" when they should try again, "stay" otherwise.
+- feedback is true only when they are telling you that py-tutor itself is not working or is wrong: a glitch or bug, a button or the page that is broken, stuck or slow, work that disappeared, a test or answer they believe was marked wrong unfairly, or they ask how to report a problem or send feedback to whoever runs py-tutor. When it is true, a card opens under your message so they can send it straight to Jeremy, who built py-tutor: say so in one short sentence (for example "That sounds like a glitch on our side. A card just opened below so you can send it straight to Jeremy."), do not ask them to describe it again (in talk mode there is no card: tell them to tap their initial at the top and choose Send feedback), and then keep helping with the lesson if you can. An error in their own code, a confusing Python message, or not understanding the lesson is not a glitch: feedback stays false.
 </output_format>`;
 
 function lessonBlock(concept: Concept, lesson: Lesson) {
@@ -143,7 +144,7 @@ export function buildMessages(req: TutorRequest, concept: Concept, lesson: Lesso
   ];
 }
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const MAX_IMAGE_B64 = 4_000_000;
 const KINDS: TutorKind[] = ['ask', 'assess-talk', 'explain-grade', 'hint', 'assess-spoken-code'];
 const STEPS = ['define', 'example', 'walkthrough', 'talkthrough', 'feedback', 'doit', 'check', 'mastered', 'quiz'];

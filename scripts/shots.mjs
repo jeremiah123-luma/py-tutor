@@ -29,7 +29,7 @@ for (const [size, viewport] of Object.entries(sizes)) {
     await shot('walk');
     while (!(await p.getByRole('button', { name: 'I’ve got it' }).isVisible())) await p.getByRole('button', { name: 'Next line' }).click();
     await p.getByRole('button', { name: 'I’ve got it' }).click();
-    const c = p.getByPlaceholder('Ask anything, or explain your thinking…');
+    const c = p.locator('#composer');
     await c.fill('curly braces then prices["bread"]');
     await c.press('Enter');
     await p.waitForTimeout(400);

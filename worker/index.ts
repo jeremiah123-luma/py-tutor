@@ -15,6 +15,7 @@ import { RESTORE_SECONDS, USERNAME_RE, Store, b64u, checkPassword, hashPassword,
 import { PRICES, claudeCost, nyDate, type ClaudeUsage } from './budget';
 import { Ledger } from './ledger';
 import { cleanTutorRequest, tutorParams } from './prompt';
+import { STATUSES, addFeedback, deleteFeedback, feedbackShot, listFeedback, myFeedback, newFeedbackCount, setFeedbackStatus, type FeedbackStatus } from './feedback';
 import { cleanProgress, mergeProgress } from '../src/loop/mergeProgress';
 
 type Env = {
@@ -110,7 +111,7 @@ function startSession(c: C, token: string) {
   setCookie(c, SID, token, { httpOnly: true, secure: https, sameSite: 'Lax', path: '/', maxAge: 60 * 60 * 24 * 60 });
 }
 
-const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, google: u.google?.email ?? null });
+const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, google: u.google?.email ?? null, createdAt: u.createdAt, news: u.news ?? null });
 
 /**
  * Passkeys belong to the address the person is actually on. The browser's Origin header is that address; the
@@ -332,7 +333,9 @@ app.get('/api/me', async (c) => {
   const u = await store.sessionUser(getCookie(c, SID));
   // signed out, but this device deleted an account a moment ago: say until when it can still be restored
   if (!u) return c.json({ user: null, restoreUntil: await store.restorableUntil(getCookie(c, RID)) });
-  return c.json({ user: publicUser(u), usage: await store.usage(u, budget(c)) });
+  // the admin also gets how much feedback nobody has read yet (the dot on his profile picture)
+  const feedbackNew = u.admin ? await newFeedbackCount(store.raw()).catch(() => 0) : undefined;
+  return c.json({ user: publicUser(u), usage: await store.usage(u, budget(c)), feedbackNew });
 });
 
 // ---------- everything below needs a signed-in account ----------
@@ -417,6 +420,27 @@ app.post('/api/passkey/remove', async (c) => {
   return c.json({ user: publicUser(u) });
 });
 
+// "What's new" was shown to this person: remember it on the account, so it never shows again on any device.
+app.post('/api/news/seen', async (c) => {
+  const store = c.get('store');
+  const body = (await c.req.json().catch(() => ({}))) as { id?: unknown };
+  if (typeof body.id !== 'string' || !/^[\w.-]{1,40}$/.test(body.id)) return c.json({ error: 'bad id' }, 400);
+  const u = (await store.user(c.get('user').id)) ?? c.get('user');
+  u.news = body.id;
+  await store.saveUser(u);
+  return c.json({ user: publicUser(u) });
+});
+
+// ---------- feedback: anyone signed in can send it; it goes to the admin's inbox (below) ----------
+app.post('/api/feedback', async (c) => {
+  const store = c.get('store');
+  const r = await addFeedback(store.raw(), c.get('user'), await c.req.json().catch(() => null), randomId(10));
+  if (r === 'bad') return c.json({ error: 'Write a few words about what happened first.', field: 'text' }, 400);
+  if (r === null) return c.json({ error: 'That is a lot of feedback for one day. Send more tomorrow, or email Jeremy.' }, 429);
+  return c.json({ ok: true, id: r.id });
+});
+app.get('/api/feedback/mine', async (c) => c.json({ items: await myFeedback(c.get('store').raw(), c.get('user').id) }));
+
 // ---------- AI routes: each checks the cap, then records what it cost ----------
 
 async function capCheck(c: C) {
@@ -474,10 +498,19 @@ app.post('/api/tutor', async (c) => {
         }
       } catch (e) {
         console.error('tutor stream error', e);
-        ctrl.enqueue(enc.encode("Sorry, I lost my train of thought for a second. Can you say that again?␞{\"verdict\":\"none\",\"next\":\"stay\"}"));
+        try {
+          ctrl.enqueue(enc.encode("Sorry, I lost my train of thought for a second. Can you say that again?␞{\"verdict\":\"none\",\"next\":\"stay\"}"));
+        } catch {
+          /* the browser already went away: nothing to tell it */
+        }
       }
+      // always, even if the browser left mid-answer: otherwise this person's next questions are refused for 90 seconds
       chargeOnce();
-      ctrl.close();
+      try {
+        ctrl.close();
+      } catch {
+        /* already closed */
+      }
     },
     cancel() {
       (stream as any).abort?.(); // barge-in: stop paying for tokens nobody will hear
@@ -583,6 +616,22 @@ app.get('/api/admin/overview', async (c) => {
     for (const u of batch) if (u) users.push({ ...publicUser(u), ...table[u.id], createdAt: u.createdAt });
   }
   return c.json({ date, budget: budget(c), monthSpent: await store.monthSpent(date), allowance, users, requests: (await store.requests()).reverse() });
+});
+
+app.get('/api/admin/feedback', async (c) => c.json({ items: await listFeedback(c.get('store').raw()) }));
+app.post('/api/admin/feedback/:id', async (c) => {
+  const { status } = ((await c.req.json().catch(() => ({}))) ?? {}) as { status?: string };
+  const kv = c.get('store').raw();
+  if (status === 'delete') return (await deleteFeedback(kv, c.req.param('id'))) ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404);
+  if (!STATUSES.includes(status as FeedbackStatus)) return c.json({ error: 'bad status' }, 400);
+  const fb = await setFeedbackStatus(kv, c.req.param('id'), status as FeedbackStatus);
+  return fb ? c.json({ ok: true }) : c.json({ error: 'not found' }, 404);
+});
+app.get('/api/admin/feedback/:id/shot', async (c) => {
+  const b64 = await feedbackShot(c.get('store').raw(), c.req.param('id'));
+  if (!b64) return c.json({ error: 'not found' }, 404);
+  const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
+  return new Response(bytes, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } });
 });
 
 app.post('/api/admin/requests/:id', async (c) => {

@@ -95,8 +95,8 @@ test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, bro
   const next = page.getByRole('button', { name: 'Next', exact: true });
   for (let k = 0; k < 10 && !(await page.getByRole('button', { name: 'Show me an example' }).isVisible()); k++) await next.click();
   await page.getByRole('button', { name: 'Show me an example' }).click();
-  await page.getByPlaceholder('Ask anything, or explain your thinking…').fill('what is a key?');
-  await page.getByPlaceholder('Ask anything, or explain your thinking…').press('Enter');
+  await page.locator('#composer').fill('what is a key?');
+  await page.locator('#composer').press('Enter');
 
   const pop = page.getByRole('dialog');
   await expect(pop.getByText('You hit your cap')).toBeVisible();

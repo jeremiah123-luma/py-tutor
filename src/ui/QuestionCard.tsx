@@ -1,16 +1,34 @@
 // One short exam-style question (what does this print / pick one / find the bug). Used by the practice exam and by
 // Quick check. Answers lock in once given; the right answer and why show straight after.
-import { useMemo, useState } from 'react';
+import { capsOff } from '../loop/drill';
+import { useEffect, useMemo, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { CodeEditor } from './CodeEditor';
 import { FilePreview } from './FilePreview';
 import { Button } from './primitives';
 
-export type ShortAnswer = { given: string | number; correct: boolean };
+export type ShortAnswer = { given: string | number; correct: boolean; skipped?: boolean };
 
 export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answered?: ShortAnswer; onAnswer: (a: string | number) => void }) {
   const [text, setText] = useState('');
   const locked = !!answered;
+  // One printed line is expected: Enter locks it in (Shift+Enter still makes a new line). More lines: Ctrl/⌘+Enter.
+  const oneLine = q.kind === 'predict' && !String(q.answer).includes('\n');
+  // Number keys pick a choice, so a question can be answered without reaching for the mouse.
+  useEffect(() => {
+    if (locked || q.kind === 'predict' || !q.choices) return;
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable))) return;
+      const k = Number(e.key) - 1;
+      if (Number.isInteger(k) && k >= 0 && k < q.choices!.length) {
+        e.preventDefault();
+        onAnswer(k);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [locked, q, onAnswer]);
   const kindLabel = useMemo(
     () => ({ predict: 'What does this print?', choice: 'Pick one', 'spot-bug': 'Find the bug' })[q.kind],
     [q.kind],
@@ -34,8 +52,17 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
             id={`a-${q.id}`}
             value={locked ? String(answered!.given) : text}
             onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing || !text.trim()) return;
+              if (oneLine ? !e.shiftKey : e.metaKey || e.ctrlKey) {
+                e.preventDefault();
+                onAnswer(text);
+              }
+            }}
+            // straight to typing on a laptop; on a phone this would throw the keyboard up over the question
+            autoFocus={typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches}
             disabled={locked}
-            rows={3}
+            rows={oneLine ? 2 : 3}
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
@@ -46,6 +73,7 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
               <Button variant="primary" onClick={() => onAnswer(text)} disabled={!text.trim()}>
                 Lock in answer
               </Button>
+              <span className="ml-3 text-sm text-ink-3 max-md:hidden">{oneLine ? 'or press Enter' : 'or press Ctrl + Enter'}</span>
             </div>
           )}
         </div>
@@ -68,6 +96,9 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
                   onClick={() => onAnswer(k)}
                   className={`press w-full rounded-lg border px-4 py-3 text-left text-[0.9375rem] ${tone}`}
                 >
+                  <span className="tnum mr-3 inline-grid size-6 place-items-center rounded-md border border-line-strong text-xs text-ink-3 max-md:hidden" aria-hidden="true">
+                    {k + 1}
+                  </span>
                   {c}
                 </button>
               </li>
@@ -78,14 +109,51 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
       {answered && (
         <div className={`rounded-lg px-4 py-3 ${answered.correct ? 'bg-nail-bg' : 'bg-fix-bg'}`} role="status">
           <p className="text-[0.9375rem] font-medium">
-            {answered.correct ? 'Right.' : q.kind === 'predict' ? 'Not quite. It prints:' : 'Not quite.'}
+            {answered.correct ? 'Right.' : answered.skipped ? (q.kind === 'predict' ? 'Skipped. It prints:' : 'Skipped. The answer is marked above.') : q.kind === 'predict' ? 'Not quite. It prints:' : 'Not quite.'}
           </p>
           {!answered.correct && q.kind === 'predict' && (
             <pre className="mt-1.5 rounded-md bg-code-bg px-3 py-2 font-code text-[13px] leading-relaxed whitespace-pre-wrap">{String(q.answer)}</pre>
+          )}
+          {!answered.correct && !answered.skipped && q.kind === 'predict' && (() => {
+            const off = whatDiffered(String(answered.given), String(q.answer));
+            return off.length ? (
+              <p className="mt-2 text-[0.9375rem]">
+                Where yours was different:{' '}
+                {off.map((d, k) => (
+                  <span key={k}>
+                    {k > 0 && ', '}
+                    you typed <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px]">{d.got}</code>, it prints <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px]">{d.want}</code>
+                  </span>
+                ))}
+                .
+              </p>
+            ) : null;
+          })()}
+          {answered.correct && capsOff(q, answered.given) && (
+            <p className="mt-1.5 text-[0.9375rem]">
+              Watch the capital letters, though. It prints exactly <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px] whitespace-pre-wrap">{String(q.answer)}</code>, and Python treats capitals and small letters as different.
+            </p>
           )}
           <p className="mt-1 text-[0.9375rem] text-ink-2">{q.explain}</p>
         </div>
       )}
     </div>
   );
+}
+
+/**
+ * For a wrong "what does this print" answer that is close: the words that differ, in order. Only when both have
+ * the same lines and the same number of words on each (otherwise the full output above says it better).
+ */
+export function whatDiffered(given: string, answer: string): { got: string; want: string }[] {
+  const lines = (s: string) => s.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '').split('\n');
+  const a = lines(given), b = lines(answer);
+  if (a.length !== b.length) return [];
+  const out: { got: string; want: string }[] = [];
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i].trim().split(/\s+/), y = b[i].trim().split(/\s+/);
+    if (x.length !== y.length) return [];
+    for (let k = 0; k < x.length; k++) if (x[k] !== y[k] && x[k].replace(/"/g, "'") !== y[k].replace(/"/g, "'")) out.push({ got: x[k], want: y[k] });
+  }
+  return out.length <= 4 ? out : [];
 }

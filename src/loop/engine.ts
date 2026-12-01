@@ -3,7 +3,7 @@
 // Scripted steps (define/example/walkthrough) come straight from the curriculum: no AI call, no latency.
 import { gradeFeedback } from './feedback';
 import type { CodeQuote, Concept, GradeResult, Lesson, Mode, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
-import type { TutorAsk, TutorMeta } from './api';
+import { ServerError, noteError, type TutorAsk, type TutorMeta } from './api';
 import { record, sub, withLast } from './progress';
 
 /** True on the steps where the editor holds his own code (everything else shows the lesson example). */
@@ -19,6 +19,11 @@ export function isWriting(step: SessionState['step']) {
  * What the program-input box starts with on Try it: the first visible test's input, so Run works on the first press
  * (the same sample the first test feeds it). Empty when the problem reads no input.
  */
+/** A blank line in the example: nothing to explain, so Line by line doesn't stop on it. */
+export function isBlankLine(lesson: Pick<Lesson, 'example'>, line: number) {
+  return (lesson.example.split('\n')[line - 1] ?? 'x').trim() === '';
+}
+
 export function sampleInputFor(lesson: Lesson) {
   const tests = lesson.doit.tests;
   return ((tests.find((t) => t.stdin?.length && !t.hidden) ?? tests.find((t) => t.stdin?.length))?.stdin ?? []).join('\n');
@@ -52,6 +57,8 @@ export interface EngineDeps {
   setProgress: (p: Progress) => void;
   /** Keeps what he typed on Try it between visits (optional). */
   draft?: { load(): string | null; save(code: string): void; clear(): void };
+  /** The code that last passed this lesson's Try it. Checking that same code again is not a new pass toward mastery. */
+  passed?: { load(): string | null; save(code: string): void };
   /** Keeps the conversation and the round's counters between visits (optional). */
   work?: { save(w: SavedWork): void };
 }
@@ -162,6 +169,12 @@ export class Session {
   get walkNotes() {
     return this.lesson.walkthrough;
   }
+  /** The next line worth stopping on, going forward (1) or back (-1) from `from`: blank lines are skipped. 0 if none. */
+  private walkStop(from: number, dir: 1 | -1): number {
+    const n = this.lesson.walkthrough.length;
+    for (let l = from + dir; l >= 1 && l <= n; l += dir) if (!isBlankLine(this.lesson, l)) return l;
+    return 0;
+  }
   get hasNextLesson() {
     return this.state.lessonIndex + 1 < this.concept.lessons.length;
   }
@@ -184,15 +197,17 @@ export class Session {
             : "Here's a short example. Read it once, then we'll go line by line.",
         );
         break;
-      case 'example':
-        this.set({ step: 'walkthrough', walkLine: 1 });
-        this.speakWalkLine(1);
+      case 'example': {
+        const first = this.walkStop(0, 1) || 1;
+        this.set({ step: 'walkthrough', walkLine: first });
+        this.speakWalkLine(first);
         break;
+      }
       case 'walkthrough': {
-        const n = this.lesson.walkthrough.length;
-        if (s.walkLine < n) {
-          this.set({ walkLine: s.walkLine + 1 });
-          this.speakWalkLine(s.walkLine + 1);
+        const to = this.walkStop(s.walkLine, 1);
+        if (to) {
+          this.set({ walkLine: to });
+          this.speakWalkLine(to);
         } else {
           this.set({ step: 'talkthrough', walkLine: 0 });
           this.scripted(
@@ -224,7 +239,8 @@ export class Session {
   /**
    * Enter Try it. Mid-round (he jumped to another tab and came back) everything is kept: his code, his checks,
    * and the hints he used, so a tab jump can't wipe a hint or hand him a free "clean" pass. After a pass, the
-   * next visit is a new round: starter code and fresh counters, so a clean pass means writing it again.
+   * next visit is a new round with fresh counters. His passing code stays in the editor (finished work is never
+   * wiped); checking that same code again doesn't count as a new pass, so mastery still means writing it again.
    */
   private enterDoit() {
     if (this.roundDone) {
@@ -232,8 +248,7 @@ export class Session {
       this.checks = 0;
       this.doHints = this.hintsAfterPass; // hints read after the last pass count against this round
       this.hintsAfterPass = 0;
-      this.deps.draft?.clear();
-      this.set({ code: this.lesson.doit.starter, freeHints: { talk: this.state.freeHints?.talk ?? 0, doit: 0 } });
+      this.set({ freeHints: { talk: this.state.freeHints?.talk ?? 0, doit: 0 } });
     }
     this.set({ step: 'doit', walkLine: 0, lastRun: undefined, lastGrade: undefined, gradeExplained: false });
   }
@@ -254,7 +269,8 @@ export class Session {
         break;
       case 'walkthrough': {
         // `line` is where he stopped last time (the step tabs always start at line 1)
-        const at = Math.max(1, Math.min(this.lesson.walkthrough.length || 1, Math.floor(line) || 1));
+        let at = Math.max(1, Math.min(this.lesson.walkthrough.length || 1, Math.floor(line) || 1));
+        if (isBlankLine(this.lesson, at)) at = this.walkStop(at, 1) || this.walkStop(at, -1) || at;
         this.set({ step, walkLine: at });
         this.speakWalkLine(at);
         break;
@@ -284,9 +300,10 @@ export class Session {
   /** Step back through the scripted part (walkthrough lines, then example, then definition). */
   back() {
     const s = this.state;
-    if (s.step === 'walkthrough' && s.walkLine > 1) {
-      this.set({ walkLine: s.walkLine - 1 });
-      this.speakWalkLine(s.walkLine - 1);
+    const prev = s.step === 'walkthrough' ? this.walkStop(s.walkLine, -1) : 0;
+    if (prev) {
+      this.set({ walkLine: prev });
+      this.speakWalkLine(prev);
     } else if (s.step === 'walkthrough') {
       this.set({ step: 'example', walkLine: 0 });
     } else if (s.step === 'example') {
@@ -304,8 +321,21 @@ export class Session {
 
   setCode(code: string) {
     this.set({ code });
-    // after a pass the round is over: tweaking the passed code on the pass screen isn't a draft to resume
-    if (!this.roundDone) this.deps.draft?.save(code);
+    this.deps.draft?.save(code);
+    // Cleared back to nothing (or the starter): whatever he writes next is a fresh answer, even if it ends up
+    // identical to the one that passed before.
+    if (!code.trim() || code === this.lesson.doit.starter) this.deps.passed?.save('');
+  }
+
+  /** Clear the editor back to the starter code, to write the answer again from scratch. */
+  startOver() {
+    this.setCode(this.lesson.doit.starter);
+    this.set({ lastRun: undefined, lastGrade: undefined, gradeExplained: false });
+  }
+
+  /** The feedback card under a message was sent: keep it marked, so it doesn't ask again after a reload. */
+  feedbackSent(at: number) {
+    this.set({ turns: this.state.turns.map((t) => (t.at === at && t.feedback ? { ...t, feedback: 'sent' as const } : t)) });
   }
 
   /** Stop the tutor mid-sentence (barge-in or tap). */
@@ -352,6 +382,7 @@ export class Session {
         nailed: res.meta.nailed,
         fix: res.meta.fix,
         highlightLines: res.meta.highlightLines,
+        feedback: res.meta.feedback ? 'tutor' : undefined,
         at,
       });
       this.events.onTutorLine?.(res.text, false);
@@ -368,8 +399,15 @@ export class Session {
           ? 'You were signed out. Sign in again from the home screen.'
           : m === 'cap'
             ? "You've used today's AI help. Checks and written hints still work, and it resets tomorrow."
-            : "I couldn't reach the tutor just now. Check your connection and try again.";
-      fill({ role: 'tutor', text: msg, at });
+            : e instanceof ServerError
+              ? e.status === 429
+                ? (e.said ?? 'One question at a time. Wait a moment, then ask again.')
+                : 'The tutor hit a problem on our side, not yours. Try again in a moment.'
+              : "I couldn't reach the tutor just now. Check your connection and try again.";
+      const broke = m !== 'locked' && m !== 'cap';
+      if (broke) noteError(`tutor: ${m}`);
+      // a reply that failed gets a card under it to report it in one tap
+      fill({ role: 'tutor', text: msg, feedback: broke ? 'error' : undefined, at });
       this.events.onTutorLine?.(msg, true); // Talk mode says it out loud and finishes the turn
       return null;
     } finally {
@@ -530,14 +568,15 @@ export class Session {
   }
 
   private finishDoit(passed: boolean, typed: boolean, move = true) {
-    const clean = passed && this.checks === 1 && this.doHints === 0;
+    // Code that already passed, checked again (as it was, or touched up): it still passes, but it is not a second
+    // pass toward mastery. Only an answer written again from a cleared editor counts (setCode forgets the old one).
+    const again = passed && !!this.deps.passed?.load();
+    const clean = passed && this.checks === 1 && this.doHints === 0 && !again;
+    if (passed) this.deps.passed?.save(this.state.code);
     const p = record(this.deps.getProgress(), this.concept.id, this.lesson.subskill, { passed, clean, typed });
     this.deps.setProgress(p);
     if (!move) {
-      if (passed) {
-        this.roundDone = true;
-        this.deps.draft?.clear();
-      }
+      if (passed) this.roundDone = true;
       return;
     }
     if (!passed) {
@@ -552,15 +591,15 @@ export class Session {
       return;
     }
     this.roundDone = true;
-    // The passing code is done with: next time Try it opens (this visit or a later one) it starts from the starter,
-    // so a second clean pass means writing it again, not pressing Check on the saved copy.
-    this.deps.draft?.clear();
+    // The passing code stays saved, so finished work is still there after a reload.
     const mastered = sub(p, this.concept.id, this.lesson.subskill).mastered;
     if (mastered) this.wasMastered = true;
     // why it isn't mastered yet, in plain words (shown on the pass screen)
     const sp = sub(p, this.concept.id, this.lesson.subskill);
-    const passReason: SessionState['passReason'] = !clean
-      ? 'notClean'
+    const passReason: SessionState['passReason'] = again
+      ? 'sameCode'
+      : !clean
+        ? 'notClean'
       : !sp.typedPass
         ? 'notTyped'
         : this.state.skippedTalk

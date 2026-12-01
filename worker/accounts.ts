@@ -9,6 +9,7 @@
 import { dailyAllowance, daysLeftInMonth, isCapped, nyDate } from './budget';
 import type { Ledger } from './ledger';
 
+import { purgeFeedback } from './feedback';
 export interface Passkey {
   id: string; // base64url
   publicKey: string; // base64url
@@ -26,6 +27,8 @@ export interface User {
   passkeys: Passkey[];
   /** Old copy of extra credit; the Ledger holds the live amount. */
   bonus?: number;
+  /** The last "What's new" this person was shown (src/news/items.ts), so each one shows once per account, not per device. */
+  news?: string;
   /** Connected Google account (Sign in with Google). */
   google?: { sub: string; email: string };
   /** Set when the owner deleted the account. It can't be used from this moment; it is erased for good at purgeAt. */
@@ -43,6 +46,7 @@ export async function purgeKv(kv: KVNamespace, u: User) {
   if (u.google && (await kv.get(`google:${u.google.sub}`)) === u.id) keys.push(`google:${u.google.sub}`);
   for (const p of u.passkeys ?? []) if ((await kv.get(`cred:${p.id}`)) === u.id) keys.push(`cred:${p.id}`);
   await Promise.all(keys.map((k) => kv.delete(k)));
+  await purgeFeedback(kv, u.id);
 }
 
 export interface CreditRequest {
