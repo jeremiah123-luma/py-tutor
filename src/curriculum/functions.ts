@@ -24,8 +24,18 @@ export const functions: Concept = {
     {
       subskill: 'def-call',
       title: 'Writing a function and calling it',
-      define:
-        'A function is a named group of statements. The def line creates it, and the indented block under it is its body. Nothing in the body runs until you call the function by its name with parentheses. The names inside the parentheses of the def line are parameters, and the values you pass in the call are arguments.',
+      define: [
+        'Some jobs come up again and again, like working out a tip. A function lets you write the steps once, give them a name, and reuse them.',
+        'Think of ordering at a coffee shop. You say latte. That one word stands for a whole list of steps the worker already knows.',
+        'A function is that: a list of steps with a name. The def line gives the name. The indented lines under it are the steps, called the body.',
+        'Knowing the steps makes no coffee. When Python reads a def, it remembers the steps but runs none of them yet.',
+        'To run them, you place an order: the name, then parentheses. calc_tip(40.0, 20) is an order. Python calls this a function call.',
+        'An order form has blanks, like size and milk. In def calc_tip(bill, percent): the blanks are bill and percent. Python calls them parameters.',
+        'The values you put in the blanks are called arguments. In calc_tip(40.0, 20), bill gets 40.0 and percent gets 20, matched in order.',
+        'return tip hands the answer back over the counter, to the line that placed the order. So dinner_tip = calc_tip(40.0, 20) stores 8.0.',
+        'The catch: the def must come before the call. Python reads top to bottom, and it cannot take an order for steps it has not learned yet.',
+        'Official terms: a function is a named series of statements. A parameter is an input named in the def. An argument is a value given in a call.',
+      ].join('\n'),
       example:
         'def calc_tip(bill, percent):\n    tip = bill * percent / 100\n    return tip\n\ndinner_tip = calc_tip(40.0, 20)\nprint(f"Tip on dinner: {dinner_tip:.2f}")\nprint(f"Tip on lunch: {calc_tip(12.0, 15):.2f}")',
       walkthrough: [
@@ -81,8 +91,18 @@ export const functions: Concept = {
     {
       subskill: 'return-values',
       title: 'Returning a value vs printing it',
-      define:
-        'print shows a value on the screen, but return hands it back to the code that called the function so it can be stored or used in math. A function with no return statement is a void function, and it returns None, a special value that means no value. A function that only prints is fine, as long as nobody needs its result.',
+      define: [
+        'A function can show you its answer or hand you its answer. Both can look the same on screen, but only one lets your program keep the answer.',
+        'At a coffee shop counter, the worker can read your total out loud, or hand you the receipt. Only the receipt is something you can keep.',
+        'print() is reading it out loud. The value goes on the screen for a person to see. The program itself gets nothing to keep.',
+        'return is handing it over. The value goes back to the line that made the call, where you can store it or do math with it.',
+        'show_total(3, 4) prints Total: 12 and has no return line. Python calls a function with no return a void function.',
+        'A void function still hands back one thing: None, a special value that means no value. So result = show_total(2, 5) makes result None.',
+        'get_total(3, 4) prints nothing and returns 12. So get_total(3, 4) * 2 becomes 12 * 2, which is 24. The call turns into the value it returned.',
+        'The catch: show_total(3, 4) * 2 crashes. You saw 12 on the screen, but the math was handed None, and None times 2 is an error.',
+        'A function that only prints is fine when printing is its whole job. If any other line needs the answer, use return.',
+        'Official terms: return hands a value back to the caller. A function with no return statement is a void function, and it returns None.',
+      ].join('\n'),
       example:
         'def show_total(price, qty):\n    print(f"Total: {price * qty}")\n\ndef get_total(price, qty):\n    return price * qty\n\nshow_total(3, 4)\nresult = show_total(2, 5)\nprint(result)\ndoubled = get_total(3, 4) * 2\nprint(doubled)',
       walkthrough: [
@@ -142,8 +162,18 @@ export const functions: Concept = {
     {
       subskill: 'math-functions',
       title: 'Math functions and functions that call functions',
-      define:
-        'A math function takes numbers as parameters and returns a number. One function can call another, so a bigger calculation can be built from smaller ones. While you are still planning, a function stub holds the spot: a def whose body is just pass, which does nothing and returns None.',
+      define: [
+        'Big calculations are easier when you build them from small ones. Write a formula once in a small function, then let bigger functions use it.',
+        'At a coffee shop, the mocha steps say: make an espresso, then add chocolate. Nobody rewrites the espresso steps. The mocha uses them.',
+        'Functions work the same way. Inside the body of one function you can call another function and use the value it hands back.',
+        'circle_area(radius) takes a number and returns a number: math.pi * radius ** 2. Read ** as: to the power of. That makes it a math function.',
+        'math.pi is the number pi, about 3.14159. The line import math at the top of the program is what lets you use it.',
+        'A ring is a big circle with a smaller circle cut out. So ring_area(outer, inner) returns circle_area(outer) - circle_area(inner).',
+        'Sometimes you know a function is needed but are not ready to write it. A menu can list a drink as coming soon to hold its place.',
+        'In Python the placeholder is a def whose whole body is the word pass. pass does nothing. It is there because a body cannot be empty.',
+        'The catch: ring_cost(5, 3) runs with no error, but it has no return, so it hands back None. The placeholder holds a spot. It gives no answer.',
+        'Official terms: a function stub is a function definition whose statements have not been written yet. pass is a statement that does nothing.',
+      ].join('\n'),
       example:
         'import math\n\ndef circle_area(radius):\n    return math.pi * radius ** 2\n\ndef ring_area(outer, inner):\n    return circle_area(outer) - circle_area(inner)\n\ndef ring_cost(outer, inner):\n    pass\n\nprint(f"{ring_area(5, 3):.2f}")\nprint(ring_cost(5, 3))',
       walkthrough: [
@@ -212,8 +242,18 @@ export const functions: Concept = {
     {
       subskill: 'branches-loops',
       title: 'Functions with if statements and loops inside',
-      define:
-        'A function body can hold anything a program can: if/elif/else branches, for loops, and more. A function can also have more than one return. The first return that runs ends the function right away, even in the middle of a loop.',
+      define: [
+        'Functions can make decisions and repeat steps. Anything you can write in a program, like if and for, can go inside a function body.',
+        'Picture a coffee shop counter. The moment the worker hands over your order, that order is finished. They do not keep working on it.',
+        'return is that handover. The first return that runs ends the function on the spot. No line after it runs for that call.',
+        'So a function can have several returns, one for each case. ticket_price(age) returns 8 when age < 12, and returns 10 when age >= 65.',
+        'Everyone else reaches the last line, return 15. No else is needed, because the kids and the seniors already left with their price.',
+        'A return inside a loop ends the loop too. Think of checking a stack of cups for a cracked one. You stop at the first crack you find.',
+        'has_negative(nums) does that. It looks at each number, and at the first one below 0 it returns True. The rest are never looked at.',
+        'You can only say no cup is cracked after checking every cup. So return False sits after the loop, lined up with for, not inside it.',
+        'The catch: if return False is indented inside the loop, the function answers after the first number and never checks the rest.',
+        'Official terms: a function body may contain branches and loops, and may have several return statements. A return ends the function at once.',
+      ].join('\n'),
       example:
         'def ticket_price(age):\n    if age < 12:\n        return 8\n    elif age >= 65:\n        return 10\n    return 15\n\ndef has_negative(nums):\n    for n in nums:\n        if n < 0:\n            return True\n    return False\n\nprint(ticket_price(7), ticket_price(30))\nprint(has_negative([4, -2, 9]))',
       walkthrough: [
@@ -295,8 +335,18 @@ export const functions: Concept = {
     {
       subskill: 'scope',
       title: 'Local and global variables',
-      define:
-        'A variable created inside a function is a local variable: it only exists inside that function, from the line that assigns it until the function ends. A variable created outside every function is a global variable, and a function can read it. Assigning a name inside a function makes a new local variable, even if a global has the same name.',
+      define: [
+        'Where you create a variable decides which lines can see it. This keeps the names inside one function from clashing with names elsewhere.',
+        'At a coffee shop, the worker jots notes on a scratch pad while making your order. When the order is done, that page is thrown out.',
+        'A variable made inside a function is like that note. It exists only while the function runs. Python calls it a local variable.',
+        'In final_score(points), total is local. So is the parameter points. Once the function ends, print(total) out in the main program is an error.',
+        'The price board on the wall is different. Everyone in the shop can read it. A variable made outside every function is a global variable.',
+        'bonus = 50 is global. Inside final_score(), Python looks for bonus among the local names first, finds none, then finds the global 50.',
+        'The catch: bonus = 99 inside try_to_change() does not touch the board. It makes a new local note that happens to share the name bonus.',
+        'So try_to_change() returns 99, the local one. Afterward print(bonus) still shows 50. The global never changed.',
+        'To get a value out of a function, return it and store it on the line that called. Do not count on assigning to an outside name.',
+        'Official terms: a local variable is defined inside a function. A global variable is defined outside any function. Scope is where a name is visible.',
+      ].join('\n'),
       example:
         'bonus = 50\n\ndef final_score(points):\n    total = points + bonus\n    return total\n\ndef try_to_change():\n    bonus = 99\n    return bonus\n\nprint(final_score(120))\nprint(try_to_change())\nprint(bonus)',
       walkthrough: [
@@ -358,8 +408,18 @@ export const functions: Concept = {
     {
       subskill: 'arguments',
       title: 'Changing arguments inside a function',
-      define:
-        'When you call a function, each parameter becomes a new local name for the argument object, not a copy of it. Assigning a new value to a parameter, like count = 0, only changes that local name, so the caller\'s variable stays the same. But a list is mutable: changing it in place, with append or by assigning an element, changes the one list the caller has too. To protect the original, pass a copy with [:]. (Parameters with default values come later, with class constructors in Module 11.)',
+      define: [
+        'Sometimes a function changes the thing you pass in, and sometimes it cannot. Which one happens surprises almost everyone at first.',
+        'Think of a shopping list in your notes app. Share it with a roommate and you both open the same note. There is one list, not two.',
+        'Passing an argument works like sharing. The parameter becomes a second name for the same thing you passed in. Python does not make a copy.',
+        'So in add_item(my_cart, "bread"), cart and my_cart are two names for one list. cart.append(item) adds to the list you both see.',
+        'After the call, my_cart holds milk and bread. The function returned nothing, yet your list changed.',
+        'Now reset(laps). Inside, count = 0 does not edit the 7. It moves the name count onto a different value, like a roommate starting a new note.',
+        'laps is still 7. Assigning with = inside a function only moves the function\'s own name. It never reaches back to your variable.',
+        'A thing that can be changed in place is called mutable. Lists are mutable. Numbers and strings are immutable: they cannot be changed in place.',
+        'To protect a list, share a duplicate. my_cart[:] is a copy of the whole list. The function adds eggs to the copy, and my_cart stays the same.',
+        'Official terms: a mutable object, like a list, can be modified in place inside a function. An immutable object, like an int, cannot.',
+      ].join('\n'),
       example:
         'def reset(count):\n    count = 0\n\ndef add_item(cart, item):\n    cart.append(item)\n\nlaps = 7\nreset(laps)\nprint(laps)\n\nmy_cart = ["milk"]\nadd_item(my_cart, "bread")\nprint(my_cart)\nadd_item(my_cart[:], "eggs")\nprint(my_cart)',
       walkthrough: [
@@ -428,8 +488,18 @@ export const functions: Concept = {
     {
       subskill: 'multiple-outputs',
       title: 'Returning more than one value',
-      define:
-        'A return statement gives back one object, but that object can be a tuple holding several values: return a, b. The caller can unpack the tuple into separate variables in one line, like low, high = min_max(nums). A docstring, a string in triple quotes on the first line of the body, says what the function does.',
+      define: [
+        'Sometimes one job has two answers, like the lowest and the highest number in a list. A function can hand back both at once.',
+        'Order two drinks at a coffee shop and the worker hands you one carrier tray with both in it. One handover, two drinks.',
+        'return works the same way. It hands back one thing, but that thing can be a bundle of values. Python calls that bundle a tuple.',
+        'In min_max(nums), the last line is return smallest, largest. The comma is what packs the two values into one tuple.',
+        'Back at the call, you can lift each drink out of the tray: low, high = min_max([7, 2, 9, 4]). low gets 2 and high gets 9.',
+        'Python calls that unpacking. The first name gets the first value and the second name gets the second, in the order the return listed them.',
+        'With one name you keep the whole tray. result = min_max([5, 1]) makes result the tuple (1, 5), and it prints with parentheses.',
+        'The catch: the number of names on the left must match the number of values. Three names for two values is an error.',
+        'One more habit: the first line of a body can be a note in triple quotes saying what the function does. It changes nothing that runs.',
+        'Official terms: a function returns one object, which can be a tuple of several values. A docstring is a string that documents a function.',
+      ].join('\n'),
       example:
         'def min_max(nums):\n    """Returns the smallest and largest number in nums."""\n    smallest = nums[0]\n    largest = nums[0]\n    for n in nums:\n        if n < smallest:\n            smallest = n\n        if n > largest:\n            largest = n\n    return smallest, largest\n\nlow, high = min_max([7, 2, 9, 4])\nprint(f"Low {low}, high {high}")\nresult = min_max([5, 1])\nprint(result)',
       walkthrough: [

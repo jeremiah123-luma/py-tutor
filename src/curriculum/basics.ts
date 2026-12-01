@@ -24,8 +24,17 @@ export const basics: Concept = {
     {
       subskill: 'variables-assign',
       title: 'Variables and assignment',
-      define:
-        'A variable is a name that stores a value so you can use it later, like laps or coins. laps = 4 puts 4 into laps, and the value stays until a later line puts something new there. Say = as "gets", not "equals": laps gets 4.',
+      define: [
+        'A program has to remember things while it works: a score, a name, a total. Without a way to remember, a number is gone as soon as it is used.',
+        'Think of a scoreboard. It has a label, like HOME, and next to it the current score. Anyone can look at the label and read the number.',
+        'A variable is that label with its current value. You pick the name, like laps or coins, and Python remembers what it stands for.',
+        'laps = 4 puts 4 on the board next to laps. Read = as gets, not equals: laps gets 4. Python calls a line like this an assignment.',
+        'bonus = laps copies the score laps shows at that moment, 4. Nothing links the two names. When laps changes later, bonus still shows 4.',
+        'A label shows one value at a time. When a new score goes up, the old one is gone. laps never holds both.',
+        'Python always works out the right side first. So laps = laps + 3 means: read the old score, 4, add 3, then put 7 up next to laps.',
+        'laps += 1 is a shortcut for laps = laps + 1. It means: laps goes up by 1. After it, laps is 8.',
+        'Official terms: a variable is a named item used to hold a value. An assignment statement, like laps = 4, assigns a variable with a value.',
+      ].join('\n'),
       example: 'laps = 4\nbonus = laps\nlaps = laps + 3\nlaps += 1\nprint(laps)\nprint(bonus)',
       walkthrough: [
         { line: 1, text: 'laps gets 4. From now on, the name laps means 4.', spoken: 'laps gets 4' },
@@ -85,8 +94,18 @@ export const basics: Concept = {
     {
       subskill: 'input-output',
       title: 'Printing output and reading input',
-      define:
-        'print() shows output and then moves to a new line. Items separated by commas print with one space between them, and end=" " swaps that final newline for a space so the next print stays on the same line. input() waits for the user to type a line and press Enter, then gives back what they typed as a string.',
+      define: [
+        'A program that works silently helps nobody. It needs a way to show you things and a way to ask you things.',
+        'Think of a self-checkout machine. It prints your receipt one line at a time, and it stops and waits when it needs you to type something.',
+        'Text inside quotes is called a string. city = "Newark" saves the string Newark under the name city. temp = 41 has no quotes, so it is a number.',
+        'print() is the receipt printer. It shows things on the screen. With commas between items, print("Weather for", city) shows Weather for Newark.',
+        'Python puts one space between the items for you. And after each print(), the printer moves down to a new line.',
+        'Adding end=" " tells print() to finish with a space and stay on the line. That is how Now: 41 degrees and windy comes out as one line.',
+        'Inside a string, \\n means start a new line right here. Say it backslash n. One print() can make two lines: Bring a jacket. then Stay warm.',
+        'input() is the machine waiting for you. The program stops until the user types a line and presses Enter. city = input() would save what they typed.',
+        'The catch: quotes change the meaning. print(city) shows Newark. print("city") shows the word city. To show a saved value, leave the quotes off.',
+        'Official terms: print() displays output and then starts a new line. input() reads a line of text the user types and gives it back as a string.',
+      ].join('\n'),
       example: 'city = "Newark"\ntemp = 41\nprint("Weather for", city)\nprint("Now:", temp, "degrees", end=" ")\nprint("and windy")\nprint("Bring a jacket.\\nStay warm.")',
       walkthrough: [
         { line: 1, text: 'city holds the string "Newark". The quotes make it text. In a real program this line could be city = input(), which waits for the user to type a city.', spoken: 'city gets, Newark' },
@@ -145,8 +164,18 @@ export const basics: Concept = {
     {
       subskill: 'type-conversion',
       title: 'Strings vs numbers: int(), float(), and type errors',
-      define:
-        'input() always gives back a string, even when the user types 25, and the string "25" is text, not a number you can do math with. int() turns a string of digits into an integer, float() turns a string like "2.5" into a floating-point number, and type() tells you which type a value has.',
+      define: [
+        'To a computer, the text 25 and the number 25 are different things. Mix them up and your math comes out wrong, or the program stops.',
+        'Think of a friend texting you 25. In Messages it is two characters you cannot add to. Typed into Calculator, the same digits become a number.',
+        'Python keeps the same split. "25" in quotes is text, called a string. 25 without quotes is a whole number, called an integer.',
+        'Python calls the kind of a value its type. type(typed) reports str, short for string. type(age) reports int, short for integer.',
+        'input() always hands back a string, even when the user types digits. It is the text message, never the calculator.',
+        'int() is the move to the calculator. age = int(typed) reads the string "25" and gives age the number 25. Now age + 1 is 26.',
+        'float() does the same but makes a number with a decimal point, called a float. float(typed) is 25.0. typed itself is still the string "25".',
+        'The catch: + on two strings glues them together. "12" + "30" makes "1230", not 42. Convert each one with int() first, then add.',
+        'A string plus a number stops the program with a TypeError. int("hi") stops it with a ValueError, because hi is not a whole number.',
+        'Official terms: a type conversion changes a value from one type to another. int() converts to an integer, float() to a floating-point number.',
+      ].join('\n'),
       example: 'typed = "25"\nprint(type(typed))\nage = int(typed)\nprint(type(age))\nprint(age + 1)\nprint(float(typed))',
       walkthrough: [
         { line: 1, text: 'Pretend the user typed 25. input() would hand back exactly this: the string "25", in quotes.', spoken: 'typed gets the string 25' },
@@ -205,8 +234,18 @@ export const basics: Concept = {
     {
       subskill: 'float-numbers',
       title: 'Floating-point numbers and decimal output',
-      define:
-        'A float is a number with a decimal point, like 98.6 or 2.0. Use floats for amounts that can fall between whole numbers, like a runner’s time or cups of flour in a recipe, and integers for things that come in whole units, like pages in a book or goals in a game. print(f"{x:.2f}") shows x with exactly two digits after the decimal point, rounding the output but not the value stored in x.',
+      define: [
+        'Some amounts come in whole units, like goals in a game. Others fall in between, like a 26.2 mile marathon. Python has a number type for each.',
+        'Think of a running app. It counts your runs: 1, 2, 3. It measures your distance: 3.1 miles, 26.2 miles. Counting and measuring are different.',
+        'A counted number with no decimal point is an integer. A number with a decimal point, like 26.2 or 2.0, is called a float.',
+        'miles = 26.2 stores a float. km = miles * 1.609 multiplies two floats, and the answer is a float too: 42.1558.',
+        'The app would not put 42.1558 on your screen. It shows 42.16. It keeps the full number and tidies up only what you see.',
+        'Python does that with an f-string: put f before the quotes and the variable inside curly braces. print(f"{km:.2f}") shows 42.16.',
+        'Read :.2f as: show 2 digits after the decimal point. :.1f shows 1 digit. Text outside the braces prints as it is, so you can get 42.2 km.',
+        'Formatting changes only what is printed. After that print(), km still holds 42.1558, and later math uses all of it.',
+        'One surprise: dividing with / always gives a float, even when it comes out even. print(8 / 4) shows 2.0, not 2.',
+        'Official terms: a floating-point number is a real number, like 98.6 or 0.0001. A floating-point literal is written with a decimal point.',
+      ].join('\n'),
       example: 'miles = 26.2\nkm = miles * 1.609\nprint(km)\nprint(f"{km:.2f}")\nprint(f"{km:.1f} km")\nprint(8 / 4)',
       walkthrough: [
         { line: 1, text: 'A floating-point literal: it has a decimal point. A marathon is 26.2 miles.', spoken: 'miles gets 26 point 2' },
@@ -267,8 +306,18 @@ export const basics: Concept = {
     {
       subskill: 'arithmetic',
       title: 'Arithmetic and the order of operations',
-      define:
-        'Python’s arithmetic operators are + - * / and ** for exponents, and an expression like 3 * (x + 2) works out to a single value. Like in math class, parentheses go first, then **, then negation, then * and /, then + and -. Ties among + - * / go left to right (** is the exception: 2 ** 3 ** 2 does 3 ** 2 first). When in doubt, add parentheses so the order is obvious.',
+      define: [
+        'A line of math with several steps can give different answers depending on which step goes first. Python follows one fixed order every time.',
+        'Think of ordering 3 coffees at 4 dollars each, plus a 2 dollar tip. You multiply first, 3 times 4 is 12, then add the tip: 14.',
+        'Now say each coffee has a 2 dollar add-on. You add first, 4 plus 2 is 6, then multiply by 3: 18. Same numbers, different order.',
+        'In Python, + adds, - subtracts, * multiplies, / divides. These symbols are called operators. Math that works out to one value is an expression.',
+        'With x = 4, print(3 * x + 2) shows 14. Python multiplies before it adds, the same as the coffee bill with one tip.',
+        'Parentheses go first. print(3 * (x + 2)) shows 18, because x + 2 is worked out before the multiplying. When unsure, add parentheses.',
+        '** means to the power of, and it goes before * and /. In 2 ** 3 * 2, Python does 2 ** 3 first, which is 8. Then 8 * 2 is 16.',
+        'When operators tie, like the two minus signs in 10 - 4 - 3, Python goes left to right: 10 - 4 is 6, then 6 - 3 is 3.',
+        'The catch: ** goes before a minus sign in front. -x ** 2 is 4 ** 2 made negative, so -16. Write (-x) ** 2 to get 16.',
+        'Official terms: precedence rules set the order an expression is evaluated: parentheses, then **, then negation, then * and /, then + and -.',
+      ].join('\n'),
       example: 'x = 4\nprint(3 * x + 2)\nprint(3 * (x + 2))\nprint(2 ** 3 * 2)\nprint(10 - 4 - 3)\nprint(-x ** 2)',
       walkthrough: [
         { line: 1, text: 'x gets 4.', spoken: 'x gets 4' },
@@ -324,8 +373,18 @@ export const basics: Concept = {
     {
       subskill: 'division-modulo',
       title: 'Division, floor division, and remainders',
-      define:
-        '/ always gives a float (6 / 3 is 2.0), while // is floor division: it rounds down to how many whole times one number fits in another. % (modulo) gives the remainder that is left, so together they split an amount, like 50 eggs into 50 // 12 = 4 full cartons with 50 % 12 = 2 left over.',
+      define: [
+        'Sometimes a decimal answer is no help. You want to know how many whole groups you can make, and how many are left over.',
+        'Think of packing 50 eggs into cartons of 12. You fill 4 cartons, which uses 48 eggs, and 2 eggs are left over.',
+        'Regular division, eggs / 12, gives 4.166666666666667. True, but you cannot fill part of a carton. And / always gives a float: 6 / 3 is 2.0.',
+        '// counts the full cartons: eggs // 12 is 4. Python calls this floor division, because it rounds down to a whole number.',
+        '% gives the leftovers: eggs % 12 is 2. Python calls % modulo, and people say mod: eggs mod 12. It has nothing to do with percent.',
+        'The two work as a pair: cartons = eggs // 12 and extra = eggs % 12. Check it: 4 cartons of 12 is 48, plus 2 extra, makes 50.',
+        'A handy use: % 10 gives the last digit of a positive whole number. 357 % 10 is 7, because 35 tens fit in 357 with 7 left over.',
+        'The catch: people swap them. For 187 seconds, 187 // 60 is the 3 full minutes and 187 % 60 is the 7 seconds left over.',
+        'Dividing by 0 with /, // or % stops the program with an error. Python cannot divide by zero.',
+        'Official terms: floor division, //, rounds the result down to a whole number. The modulo operator, %, gives the remainder of a division.',
+      ].join('\n'),
       example: 'eggs = 50\nprint(eggs / 12)\ncartons = eggs // 12\nextra = eggs % 12\nprint(cartons, "cartons")\nprint(extra, "eggs left over")\nprint(357 % 10)',
       walkthrough: [
         { line: 1, text: 'Fifty eggs to pack into cartons that hold 12 each.', spoken: 'eggs gets 50' },

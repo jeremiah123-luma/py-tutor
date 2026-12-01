@@ -23,8 +23,18 @@ export const whileLoops: Concept = {
     {
       subskill: 'while-basics',
       title: 'Repeating while a condition is true',
-      define:
-        'A while loop runs its indented body again and again for as long as its condition is True. Each run of the body is called an iteration. Something in the body has to change what the condition checks, or the loop never stops: that is an infinite loop.',
+      define: [
+        'Some jobs repeat, and you cannot say ahead of time how many times. A while loop lets you write the steps once and have Python repeat them.',
+        'Picture a cashier at a checkout. Look at the belt. If there is an item on it, scan it. Look again. When the belt is empty, stop.',
+        'The question asked before each scan, is there an item on the belt, is the condition. Its answer is always True or False.',
+        'The work done each time, scanning one item, is the body. In Python the body is the indented lines under the while line.',
+        'One pass through the body is called an iteration. Five items on the belt means five iterations.',
+        'In the example, while battery > 20: is the question. Python asks it only before each pass, never in the middle of the body.',
+        'The body prints the battery, then battery -= 30 takes 30 off it. Like a scan taking an item off the belt, that line moves the loop toward its end.',
+        'When battery is 10, the answer is False. Python skips the body and goes on to the first line that is not indented, which prints Plug in.',
+        'The catch: if nothing in the body changes battery, the answer stays True and the loop never stops. That is called an infinite loop.',
+        'Official terms: a while loop repeatedly executes its indented loop body while the loop\'s expression is True. Each execution is an iteration.',
+      ].join('\n'),
       example: 'battery = 100\nwhile battery > 20:\n    print(f"Battery: {battery}%")\n    battery -= 30\nprint("Plug in")',
       walkthrough: [
         { line: 1, text: 'battery starts at 100. This is the loop variable: the value the condition is going to check.' },
@@ -73,8 +83,18 @@ export const whileLoops: Concept = {
     {
       subskill: 'sentinel-input',
       title: 'Looping until a stop value',
-      define:
-        'A sentinel value is a special value that tells a loop to stop, like the word "stop" or the number -1. The user decides how many times the loop runs. The usual pattern reads the first value before the loop, then reads the next value as the last line of the body.',
+      define: [
+        'Sometimes a loop should keep taking values until whoever is giving them is finished. The program needs a way to be told: that was the last one.',
+        'At a checkout, you put a divider bar after your last item. The cashier scans each item and stops at the bar. The bar itself is never scanned.',
+        'Python calls a value like that bar a sentinel value: a special value that is not real data. Its only job is to tell the loop to stop.',
+        'In the example, temps is a list of temperature readings. The -1 in it is not a reading. It is the bar.',
+        'while temps[i] != -1: says keep going while the current value is not the sentinel. Read != as: is not equal to.',
+        'i is the position being looked at, starting at 0. i += 1 adds 1 to i, which moves to the next value, the way the belt brings up the next item.',
+        'The loop prints 71, 68 and 75. At -1 it stops without printing it. The 90 after it is never reached, like items behind the bar.',
+        'When the values come from input(), read the first one before the loop. Then read the next one as the last line of the body.',
+        'The catch: check for the sentinel before you use a value. Use the value first and the stop value gets treated as real data.',
+        'Official terms: a sentinel value is a special value indicating the end of a list, like a list of positive numbers that ends with 0.',
+      ].join('\n'),
       example: 'temps = [71, 68, 75, -1, 90]\ni = 0\nwhile temps[i] != -1:\n    print(f"Reading: {temps[i]}")\n    i += 1\nprint(f"Stopped after {i} readings")',
       walkthrough: [
         { line: 1, text: 'A list of temperatures. The -1 is the sentinel: it is not a real reading, it only marks the end. Anything after it gets ignored.', spoken: 'temps equals, list, 71, 68, 75, minus 1, 90' },
@@ -124,8 +144,18 @@ export const whileLoops: Concept = {
     {
       subskill: 'counting',
       title: 'Counting and adding up in a loop',
-      define:
-        'A counter starts at 0 and goes up by 1 each iteration, so you know how many times the loop ran. A total starts at 0 and adds each value. Compound operators keep the updates short: count += 1, total += x, and also -=, *=, /= and //=.',
+      define: [
+        'A loop looks at one value, then moves on. To know how many values there were, or what they add up to, you have to keep track as you go.',
+        'A checkout screen does this. For a new customer it shows 0 items and a total of 0. Every scan adds 1 to the items and the price to the total.',
+        'A variable that goes up by 1 on each pass is called a counter. In the example it is count. It starts at 0 because nothing is counted yet.',
+        'A variable that adds up each value is called a running total. In the example it is total, and it starts at 0 too.',
+        'count += 1 means count = count + 1. Take what count holds, add 1, and store it back. Read += as: plus equals.',
+        'Python calls += a compound operator: a short way to change a variable using its own value. The same idea gives you -=, *=, /= and //=.',
+        'value is the loop variable, the one the condition checks. It goes 2, 4, 6, 8, 10, and value += 2 is the line that moves it along.',
+        'Each pass adds 1 to count and adds value to total. After five passes count is 5 and total is 30, so total / count gives the average, 6.0.',
+        'The catch: set count and total to 0 before the loop, not inside it. Inside the body they would be wiped back to 0 on every pass.',
+        'Official terms: a loop variable counts the number of iterations of a loop. A compound operator like += is shorthand for updating a variable.',
+      ].join('\n'),
       example: 'count = 0\ntotal = 0\nvalue = 2\nwhile value <= 10:\n    count += 1\n    total += value\n    value += 2\nprint(f"{count} numbers, sum {total}")\nprint(f"Average: {total / count}")',
       walkthrough: [
         { line: 1, text: 'count is the counter. It starts at 0 because nothing has been counted yet.' },
@@ -184,8 +214,18 @@ export const whileLoops: Concept = {
     {
       subskill: 'while-vs-for',
       title: 'Choosing while or for',
-      define:
-        'Any counting loop can be written either way. A for loop with range() is usually the better pick when you know how many iterations there will be before the loop starts, or when you visit every item in a list or string. Use a while loop when you can’t know ahead of time, like waiting for the user to type a stop value.',
+      define: [
+        'Python has two ways to repeat, while and for. Both work. Picking the one that fits makes your code shorter and harder to get wrong.',
+        'A cashier gets two kinds of jobs. One: scan until the belt is empty, however long that takes. Two: hand over exactly 3 bags.',
+        'In the first job nobody knows the number of passes ahead of time. You keep checking a condition. That is the job for a while loop.',
+        'In the second job the number is known before you start. You count up to it and stop. That is the job for a for loop with range().',
+        'The example counts 0, 1, 2 both ways. The while version needs three separate pieces: i = 0 to start, i < 3 to check, i += 1 to move on.',
+        'for i in range(3): does all three in one line. range(3) hands i the values 0, 1, 2, one per pass, and then the loop ends by itself.',
+        'A for loop is also the pick for visiting every item in a list or every character in a string. One pass per item, no counting needed.',
+        'The catch with while: leave out i += 1 and i stays 0, so the loop never ends. A for loop over range() cannot get stuck that way.',
+        'The catch with range(3): it makes 3 passes but starts counting at 0, so i is 0, 1, 2. It never reaches 3.',
+        'Official terms: use a for loop when the number of iterations is computable before entering the loop. Use a while loop when it is not.',
+      ].join('\n'),
       example: 'i = 0\nwhile i < 3:\n    print("while", i)\n    i += 1\nfor i in range(3):\n    print("for", i)',
       walkthrough: [
         { line: 1, text: 'The while version needs three separate pieces. Piece one: give the loop variable its starting value before the loop.' },
@@ -238,8 +278,18 @@ export const whileLoops: Concept = {
     {
       subskill: 'nested-loops',
       title: 'Loops inside loops',
-      define:
-        'A nested loop is a loop inside the body of another loop, called the outer loop and the inner loop. The inner loop runs all the way through for every single iteration of the outer loop, so 3 outer iterations with 4 inner ones each run the inner body 12 times. Rows and columns are the classic use.',
+      define: [
+        'Some jobs are a repeat inside a repeat: every seat in every row, every square in a grid, every item of every customer.',
+        'Picture 3 customers in line, each with 4 items. The cashier takes one customer, scans all 4 of their items, and only then takes the next.',
+        'Going through the customers is one loop. Scanning one customer\'s items is a second loop inside its body. Python calls this a nested loop.',
+        'The loop on the outside is the outer loop. The one inside it is the inner loop. The inner loop runs start to finish on every outer pass.',
+        'So the passes multiply. 3 customers times 4 items is 12 scans. In the example, 3 rows times 4 columns prints 12 numbers.',
+        'In the example the outer loop counts row from 1 to 3. Inside it, the inner loop counts col from 1 to 4 and prints row * col each time.',
+        'print(row * col, end=" ") ends with a space instead of a new line, so the 4 numbers of one row stay side by side.',
+        'The empty print() comes after the inner loop but is still inside the outer one. It ends the line once per row, like one receipt per customer.',
+        'The catch: col = 1 is inside the outer loop, so col restarts for every row. Put it above both loops and only the first row gets numbers.',
+        'Official terms: a nested loop is a loop that appears as part of the body of another loop. The two are called the outer loop and the inner loop.',
+      ].join('\n'),
       example: 'row = 1\nwhile row <= 3:\n    col = 1\n    while col <= 4:\n        print(row * col, end=" ")\n        col += 1\n    print()\n    row += 1',
       walkthrough: [
         { line: 1, text: 'row is the outer loop variable. It counts the rows, 1 to 3.' },
@@ -293,8 +343,18 @@ export const whileLoops: Concept = {
     {
       subskill: 'break-continue',
       title: 'Leaving early with break, skipping with continue',
-      define:
-        'break ends the loop immediately, even if the condition is still True, and the program carries on after the loop. continue skips the rest of the body for this iteration and jumps straight back to the loop header for the next one. Use them when they make the loop easier to read.',
+      define: [
+        'Sometimes you need to skip one item and keep going, or stop a loop partway through. Python has one word for each.',
+        'At the checkout, one item has no barcode. The cashier sets it aside and reaches for the next item. The scanning goes on.',
+        'Python calls that continue. It skips the rest of the body for this pass only, then goes back to the top of the loop for the next pass.',
+        'Now the customer says: stop, that is all I can pay for. The cashier stops scanning. Whatever is left on the belt never gets scanned.',
+        'Python calls that break. It ends the whole loop right away, and the program carries on at the first line after the loop.',
+        'In the example n goes from 1 to 9. n % 2 is the remainder after dividing n by 2. It is 0 for even numbers, so continue skips them.',
+        'Odd numbers get past that check. 1, 3 and 5 are not greater than 6, so each one reaches print(n) and is printed.',
+        'At 7, n > 6 is True and break ends the loop. 8 and 9 never get a turn. Python goes to the line after the loop and prints after the loop.',
+        'The catch: people mix the two up. continue gives up on one pass and the loop keeps going. break gives up on the whole loop.',
+        'Official terms: a break statement causes an immediate exit of the loop. A continue statement causes an immediate jump to the loop header.',
+      ].join('\n'),
       example: 'for n in range(1, 10):\n    if n % 2 == 0:\n        continue\n    if n > 6:\n        break\n    print(n)\nprint("after the loop")',
       walkthrough: [
         { line: 1, text: 'n will take the values 1 through 9.', spoken: 'for n in range 1 comma 10, colon' },

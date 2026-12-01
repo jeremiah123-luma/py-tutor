@@ -4,8 +4,16 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
 import { Button } from './primitives';
 
-/** Split a definition into slides: one idea (sentence) each, merging very short ones. */
+/**
+ * A lesson's Learn text as slides. Written as one slide per line, it is used exactly as written (each lesson is a
+ * short sequence: why it exists, a picture from everyday life, the picture mapped onto the code, the catch, then the
+ * zyBook's own words). Older one-paragraph text is split a sentence per slide, merging very short ones.
+ */
 export function toSlides(text: string): string[] {
+  if (text.includes('\n')) {
+    const lines = text.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (lines.length) return lines;
+  }
   const sentences = text
     // a new sentence can also start with code (dict[key], del, self, __init__), so don't require a capital
     .split(/(?<=[.!?])\s+(?=[A-Za-z_"'(])/)
@@ -21,7 +29,7 @@ export function toSlides(text: string): string[] {
 }
 
 // Code-looking words get set in mono so they stand out: open(), f.read(), __init__, self.name, "w", d[key] = value
-const CODE = /(`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\([^)]{0,30}\)|\b\w+\[[^\]]{1,20}\](?:\s*=\s*\w+)?|\b\w+\.\w+\b|\b__\w+__\b|\bself\b|\bdel\b|\bin\b(?= operator)|\bdict\b)/g;
+const CODE = /(`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\((?:[^()]|\([^()]*\)){0,40}\)|\b\w+\[[^\]]{1,20}\](?:\s*=\s*\w+)?|\b\w+\.\w+\b|\b__\w+__\b|\bself\b|\bdel\b|\bin\b(?= operator)|\bdict\b)/g;
 
 function rich(text: string): ReactNode[] {
   const parts = text.split(CODE);

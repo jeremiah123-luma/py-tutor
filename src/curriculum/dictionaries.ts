@@ -17,8 +17,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'create-read',
       title: 'Making a dictionary and reading from it',
-      define:
-        'A dictionary is a Python container used to describe associative relationships: it maps keys to values, like a word to its meaning. Each key:value pair is one entry, and you look a value up by its key.',
+      define: [
+        'A list finds things by position: item 0, item 1. Often you would rather find something by its name. A dictionary lets you do that.',
+        'Think of the price board at a fruit stand. Each line has a name on the left and a price on the right. You find the name, then read across.',
+        'The name you look up is called a key. What it leads to is called a value. One key with its value is one line on the board, called an entry.',
+        'prices = {"apples": 1.99, "oranges": 1.49} writes the board. Curly braces hold it, a colon joins each key to its value, commas split the entries.',
+        'Read the colon as: maps to. So "apples" maps to 1.99, and "oranges" maps to 1.49.',
+        'prices["apples"] looks up apples and gives back 1.99. Making the dictionary uses curly braces. Looking something up uses square brackets.',
+        'len(prices) counts the entries. There are two lines on the board, so it gives 2.',
+        'The catch: you look up by key, never by position. prices[0] does not mean the first line. It fails, because no key on the board is 0.',
+        'Asking for any key that is not on the board, like prices["lemons"], stops the program with an error called a KeyError.',
+        'Official terms: a dictionary is a container used to describe associative relationships. It maps keys to values. Each key:value pair is an entry.',
+      ].join('\n'),
       example: 'prices = {"apples": 1.99, "oranges": 1.49}\nprint(prices["apples"])\nprint(f"The price of oranges is {prices[\'oranges\']}")\nprint(len(prices))',
       walkthrough: [
         { line: 1, text: 'Curly braces make a dictionary (its type is dict). "apples" is a key and 1.99 is its value. A colon joins them into a key-value pair, and commas separate the entries.', spoken: 'prices equals, curly brace, apples colon 1 point 9 9, comma, oranges colon 1 point 4 9, close curly brace' },
@@ -58,8 +68,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'add-update-delete',
       title: 'Adding, changing, and removing pairs',
-      define:
-        'Dictionaries are mutable, so you can change them after you make them. dict[key] = value adds a new entry if the key does not exist, or modifies the entry if it does. del dict[key] removes the entry.',
+      define: [
+        'A price board is never finished. New items arrive, prices change, items sell out. A dictionary can change after you make it, too.',
+        'Picture the fruit stand board again. You can write a new line, erase a price and write a new one, or wipe a whole line off.',
+        'prices = {} starts with a blank board. It is a dictionary with no entries yet.',
+        'prices["bananas"] = 1.49 says: on the bananas line, write 1.49. There is no bananas line yet, so Python adds one.',
+        'prices["bananas"] = 1.69 has the same shape. This time bananas is already a key, so Python replaces 1.49 with 1.69.',
+        'So one instruction does two jobs. With a new key, it adds an entry. With a key that exists, it changes the value. A key never appears twice.',
+        'del prices["bananas"] wipes that line off the board, key and value together. Read del as: delete.',
+        'The catch: assigning replaces the old value. It does not add to it. Writing 1.69 over 1.49 leaves 1.69, not the two added together.',
+        'A second catch: del needs the key to be there. Deleting a key that does not exist stops the program with an error called a KeyError.',
+        'Official terms: a dictionary is mutable. dict[key] = value adds an entry if the key does not exist, or modifies it if it does. del removes it.',
+      ].join('\n'),
       example: 'prices = {} # Create empty dictionary\nprices["bananas"] = 1.49 # Add new entry\nprint(prices)\n\nprices["bananas"] = 1.69 # Modify entry\nprint(prices)\n\ndel prices["bananas"] # Remove entry\nprint(prices)',
       walkthrough: [
         { line: 1, text: 'Empty curly braces make an empty dictionary. The # part is just a comment.', spoken: 'prices equals, empty curly braces' },
@@ -106,8 +126,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'in-get',
       title: 'Checking for a key safely',
-      define:
-        'Accessing a key that does not exist causes a KeyError. To stay safe, check first with in, or use my_dict.get(key, default): it reads the value of the key, and if the key does not exist, it returns default instead.',
+      define: [
+        'Asking a dictionary for a key it does not have stops your whole program. This lesson gives you two ways to ask safely.',
+        'At the fruit stand, you can glance at the board first to see if mangoes are listed. Or you can ask, and the seller says: sorry, none today.',
+        'Here the board is my_dict = {"Ahmad": 1, "Jane": 42}. Ahmad maps to 1 and Jane maps to 42. Chad is not on it.',
+        'my_dict["Chad"] is the unsafe way. Chad is not a key, so Python stops with an error called a KeyError.',
+        'Safe way one is the glance. "Chad" in my_dict asks whether Chad is a key. The answer is True or False. Here it is False.',
+        'You can put that check in an if. When the key is in the dictionary, look it up. Otherwise, print your own message.',
+        'Safe way two is asking. my_dict.get("Jane", "N/A") means: give me Jane\'s value, and if there is no Jane, give me "N/A" instead.',
+        'Jane is a key, so that gives 42. my_dict.get("Chad", "N/A") gives the backup, "N/A", and keeps running. Python calls the backup the default.',
+        'The catch: in looks at keys only, never at values. 42 in my_dict is False, even though 42 is right there as Jane\'s value.',
+        'Official terms: accessing a key that does not exist causes a KeyError. my_dict.get(key, default) returns default if the key does not exist.',
+      ].join('\n'),
       example: 'my_dict = {"Ahmad": 1, "Jane": 42}\nprint(my_dict.get("Jane", "N/A"))\nprint(my_dict.get("Chad", "N/A"))\nprint("Chad" in my_dict)',
       walkthrough: [
         { line: 1, text: 'Two entries: Ahmad maps to 1, Jane maps to 42.' },
@@ -148,8 +178,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'methods',
       title: 'Dictionary methods: get, pop, update, clear',
-      define:
-        'A dictionary method is a function provided by the dict type that works on one dictionary. The four you need: get(key, default) reads a value, pop(key, default) removes an entry and returns its value, my_dict1.update(my_dict2) merges my_dict2 in, and clear() removes all items.',
+      define: [
+        'You can already add, change, and remove entries one at a time. Dictionaries also come with built-in actions for bigger jobs.',
+        'Back at the board: you can copy every line from a second board onto yours, take one line down and keep its price, or wipe the board clean.',
+        'These built-in actions are called methods. You write the dictionary, a dot, then the method name with parentheses, like my_dict.clear().',
+        'my_dict starts as {"Ahmad": 1, "Jane": 42}. Then my_dict.update({"John": 50}) copies the entries of the small dictionary into my_dict.',
+        'If update brings a key you already have, the new value replaces the old one. Entries it does not mention stay as they are.',
+        'val = my_dict.pop("Ahmad") removes the Ahmad entry and hands back its value. So val is 1, and my_dict has Jane and John left.',
+        'my_dict.clear() removes every entry. The dictionary still exists, but it is empty. It prints as {}.',
+        'The fourth method is get, from the last lesson. It only reads. The other three change the dictionary itself. They do not make a copy.',
+        'The catch: pop on a key that is not there stops the program with a KeyError. Check with in first, or give a backup: my_dict.pop("Chad", 0).',
+        'Official terms: a dictionary method is a function provided by the dict type. get reads, pop removes and returns, update merges, clear removes all.',
+      ].join('\n'),
       example: 'my_dict = {"Ahmad": 1, "Jane": 42}\nmy_dict.update({"John": 50})\nval = my_dict.pop("Ahmad")\nprint(val)\nprint(my_dict)\nmy_dict.clear()\nprint(my_dict)',
       walkthrough: [
         { line: 1, text: 'Two entries to start: Ahmad maps to 1, Jane maps to 42.' },
@@ -199,8 +239,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'loop-items',
       title: 'Looping through a dictionary',
-      define:
-        'for key in dictionary: gives you each key, in the order they were added. dict.items() gives each (key, value) pair, dict.keys() just the keys, dict.values() just the values. These return a view object: read-only access you can loop over but not index, so use list() to get a real list.',
+      define: [
+        'Looking up one key works when you know the key. Sometimes you need to go through every entry, like printing the whole board.',
+        'Looping over a dictionary is reading the board from the top line down, in the order the lines were added. On each line you can read either side.',
+        'num_calories = dict(Coke=90, Coke_zero=0, Pepsi=94) is another way to make a dictionary. Each name becomes a string key, like "Coke".',
+        'num_calories.keys() gives the left side only, the keys. num_calories.values() gives the right side only: 90, 0, 94.',
+        'for soda in num_calories.keys(): puts one key in soda on each pass. Writing for soda in num_calories: does the same thing.',
+        'num_calories.items() gives both sides, one whole line at a time. Each line comes as a pair: the key, then its value.',
+        'for soda, calories in num_calories.items(): takes each pair apart. soda gets the key and calories gets the value.',
+        'The catch: keys(), values() and items() do not give you a list. They give a view. You can loop over a view, but [0] on it is an error.',
+        'Wrap a view in list() to get a real list. list(num_calories.values()) is [90, 0, 94].',
+        'Official terms: keys(), values() and items() return a view object. It gives read-only access, so use list() to get a real list.',
+      ].join('\n'),
       example: 'num_calories = dict(Coke=90, Coke_zero=0, Pepsi=94)\nfor soda, calories in num_calories.items():\n    print(f"{soda}: {calories}")\nfor soda in num_calories.keys():\n    print(soda)\nprint(list(num_calories.values()))',
       walkthrough: [
         { line: 1, text: 'dict() with name=value inside is another way to make a dictionary. Same as {"Coke": 90, "Coke_zero": 0, "Pepsi": 94}.', spoken: 'num calories equals dict, Coke equals 90, Coke zero equals 0, Pepsi equals 94' },
@@ -243,8 +293,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'counting',
       title: 'Counting things with a dictionary',
-      define:
-        'A common pattern: start with an empty dictionary. For each item, if it is already a key, add 1 to its value; if not, add a new entry with value 1.',
+      define: [
+        'A very common job is counting how many times each thing shows up: votes for each answer, how often each word appears.',
+        'Picture keeping count on a board. You hear a vote. If that answer already has a line, raise its number by 1. If not, start a new line at 1.',
+        'A dictionary is that board. Each key is a thing you are counting. Its value is the count so far.',
+        'tally = {} starts the board blank. You do not list the answers ahead of time. Lines get added as new answers show up.',
+        'for v in votes: takes the votes one at a time: "yes", then "no", then "yes".',
+        'if v in tally: checks whether this answer has a line yet. When it does, tally[v] += 1 raises its count by 1.',
+        'When it does not, the else part runs tally[v] = 1. That adds the entry, with a count of 1 for the vote in front of you.',
+        'Follow it through. "yes" is new, so it starts at 1. "no" is new, so it starts at 1. "yes" comes again and becomes 2.',
+        'The catch: you need the check. tally[v] += 1 on a key that is not there yet is a KeyError. And a new key starts at 1, not 0.',
+        'Official terms: a dictionary entry is a key:value pair. In this counting pattern, the key is the item and the value is its count.',
+      ].join('\n'),
       example: 'votes = ["yes", "no", "yes"]\ntally = {}\nfor v in votes:\n    if v in tally:\n        tally[v] += 1\n    else:\n        tally[v] = 1\nprint(tally)',
       walkthrough: [
         { line: 1, text: 'A list of three votes.' },
@@ -289,8 +349,18 @@ export const dictionaries: Concept = {
     {
       subskill: 'nested',
       title: 'Dictionaries that hold lists',
-      define:
-        'A key must be an immutable type, like a number or string, but a value can be any type, even a list. That lets one key map to many things, like a student and all of their test scores.',
+      define: [
+        'So far each key led to one value: one price, one count. Sometimes one name has to lead to many things, like a student and all their scores.',
+        'On the board, the right side of a line does not have to be one number. It can be a whole list of numbers written in a row.',
+        'scores = {"Ana": [90, 85]} has one entry. The key is "Ana". The value is the list [90, 85], square brackets and all.',
+        'scores["Ana"] gives you that whole list. Anything you can do with a list, you can do with scores["Ana"].',
+        'scores["Ana"].append(100) adds 100 to the end of Ana\'s list. Read it left to right: find Ana\'s list, then append to it.',
+        'scores["Ana"][0] is two lookups in a row. First the key gets the list. Then [0] gets the first score in that list, 90.',
+        'len(scores["Ana"]) counts the scores in Ana\'s list. After the append there are 3. len(scores) would count entries, and there is 1.',
+        'The catch: a new name has no list yet, so append on it is a KeyError. Give the name an empty list first, like scores["Ben"] = [].',
+        'A second catch: scores["Ana"] = [100] throws away her old list and puts a new one in its place. To keep the old scores, use append.',
+        'Official terms: a key must be an immutable type, like a number or a string. Immutable means it cannot change. A value can be any type, even a list.',
+      ].join('\n'),
       example: 'scores = {"Ana": [90, 85]}\nscores["Ana"].append(100)\nprint(scores["Ana"][0])\nprint(len(scores["Ana"]))',
       walkthrough: [
         { line: 1, text: 'The key Ana maps to a value that is a list with two scores.' },

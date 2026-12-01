@@ -26,8 +26,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'string-basics',
       title: 'Strings: positions, length, and joining',
-      define:
-        'A string is text: a row of characters in quotes, and each character has a position called its index. The first index is 0, and negative indexes count from the end, so -1 is the last character. len() counts the characters, + glues strings together into a new string, and strings are immutable: you can’t change one character, only assign a whole new string.',
+      define: [
+        'Programs work with text all the time: names, cities, messages. You need a way to hold text and to pick single letters out of it.',
+        'Picture a license plate. It is a row of characters stamped in a fixed order, and each character has its own spot in the row.',
+        'Text in quotes works the same way. city = "Newark" is a row of 6 characters. Python calls a piece of text like this a string.',
+        'Each spot has a number, called its index. It counts how far the spot is from the front, so the first spot is 0, not 1.',
+        'Square brackets pick one character. city[0] is N, the first. city[-1] is k, the last. A minus sign means count back from the end.',
+        'len(city) counts the characters and gives 6. The last index is 5, one less than the length, because the count started at 0.',
+        'A plus sign glues strings end to end. "Hi, " + city + "!" makes the new string Hi, Newark! Python calls this concatenation.',
+        'The catch: + only glues text to text. To glue on a number like len(city), turn it into text first with str(len(city)).',
+        'A plate is stamped, so no single letter can change. city[0] = "T" is an error. Giving city a whole new string, like "Trenton", is fine.',
+        'Official terms: a string is a sequence of characters, each at an index that starts from 0. Strings are immutable: they can’t be changed.',
+      ].join('\n'),
       example: 'city = "Newark"\nprint(city[0], city[-1])\nprint(len(city))\nprint("Letters: " + str(len(city)))\ngreeting = "Hi, " + city + "!"\nprint(greeting)\nprint(city[len(city) - 2])\ncity = "Trenton"\nprint(greeting, city)',
       walkthrough: [
         { line: 1, text: 'A string in double quotes. N is at index 0, e at 1, w at 2, a at 3, r at 4, k at 5.', spoken: 'city equals, Newark, in quotes' },
@@ -83,8 +93,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'slicing',
       title: 'Slicing strings and lists',
-      define:
-        'A slice copies out a stretch of a string or list: s[start:end] goes from index start up to, but not including, end. Leave start out to begin at the front, or end out to go all the way to the back. A third number, the stride, sets the step, so s[::2] takes every other item.',
+      define: [
+        'One character at a time is slow. Often you want a whole stretch at once, like the year out of a date or the first few scores in a list.',
+        'Picture a ruler laid along the text. Its marks sit at the edges of the characters. Mark 0 is at the far left, before the first character.',
+        'Each character sits right after the mark with its number. The character at index 5 starts at mark 5 and ends at mark 6.',
+        'Name two marks and you get a copy of everything between them. Python calls that copy a slice.',
+        'With date = "2026-11-22", date[5:7] copies from mark 5 to mark 7. That is the characters at index 5 and 6, so you get 11.',
+        'Leave a number out and the slice runs all the way to that side. date[:4] is the first four characters, 2026. date[-2:] is the last two, 22.',
+        'Lists slice the same way. With scores = [88, 92, 75, 64, 99], scores[1:3] is the new list [92, 75].',
+        'A third number is the step, called the stride. scores[::2] goes through the whole list and takes every second item: [88, 75, 99].',
+        'The catch: the character at the end index is left out. date[5:7] stops before index 7. A good check: 7 minus 5 is 2 characters.',
+        'Official terms: slice notation, my_str[start:end:stride], makes a new string from index start up to, but not including, index end.',
+      ].join('\n'),
       example: 'date = "2026-11-22"\nyear = date[:4]\nprint(year)\nprint(date[5:7])\nprint(date[-2:])\nscores = [88, 92, 75, 64, 99]\nprint(scores[1:3], scores[::2])',
       walkthrough: [
         { line: 1, text: 'A date as one string. The 2 at the front is index 0, and the dashes are at index 4 and index 7.', spoken: 'date equals, 2026 dash 11 dash 22, in quotes' },
@@ -138,8 +158,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'formatting',
       title: 'Formatting output with f-strings',
-      define:
-        'An f-string has an f before the opening quote, and each {} inside it is a replacement field: Python works out the expression and puts the value there. After a colon you can add a format specification, like {price:.2f} for exactly two decimals, {n:,d} for commas, or {n:03d} to pad with zeros.',
+      define: [
+        'A total printed as 14.0 looks wrong. A store shows $14.00. You need a way to drop values into a sentence and control how they look.',
+        'Picture a store receipt. The layout is the same every time, with blanks where the item, the count, and the total get filled in.',
+        'Put the letter f right before the opening quote and Python treats the text as that kind of layout. This is called an f-string.',
+        'Each pair of curly braces is one blank. Python works out what is inside and prints the result there. Everything else prints as typed.',
+        'With qty = 4 and item = "notebook", the text f"{qty} x {item}" comes out as 4 x notebook. The book calls each blank a replacement field.',
+        'A blank can hold math. With price = 3.5, the blank {price * qty} works out 3.5 times 4 and shows 14.0.',
+        'A colon inside the blank says how to show the value. {price * qty:.2f} means exactly two digits after the decimal point: 14.00.',
+        '{order:04d} shows a whole number at least 4 digits wide, with zeros in front, so 42 prints as 0042. {points:,d} adds commas: 12,500.',
+        'The catch: the format goes inside the braces, after the colon. A $ outside the braces is plain text. Forget the f and no blank gets filled.',
+        'Official terms: an f-string has replacement fields in curly braces. A format specification after the colon sets how the value is shown.',
+      ].join('\n'),
       example: 'item = "notebook"\nprice = 3.5\nqty = 4\nprint(f"{qty} x {item}: ${price * qty:.2f}")\norder = 42\nprint(f"Order #{order:04d}")\npoints = 12500\nprint(f"You earned {points:,d} points")',
       walkthrough: [
         { line: 1, text: 'The item name, a string.' },
@@ -200,8 +230,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'list-basics',
       title: 'Making a list and changing it',
-      define:
-        'A list holds several values in square brackets, like [61, 58, 70]. Each value is an element, and you reach it by index, just like a character in a string. Unlike strings, lists are mutable: my_list[1] = 59 changes that element in place. len(), min(), max() and sum() work on a list, and + makes a new, longer list.',
+      define: [
+        'Three temperatures in three separate variables gets messy fast. You want one variable that holds the whole group, in order.',
+        'Picture a playlist. It is one thing with one name, it holds many songs in order, and you can swap a song out whenever you like.',
+        'Python calls this a list. temps = [61, 58, 70] is a list of three numbers: square brackets around it, commas between the values.',
+        'Each value in a list is called an element. Elements are numbered the way characters in a string are: temps[0] is 61 and temps[-1] is 70.',
+        'temps[1] = 59 swaps the 58 for 59, like swapping one song for another. It is still the same list, and now it holds [61, 59, 70].',
+        'A string can’t be changed like that. A list can. Python calls a list mutable, which means changeable.',
+        'A plus sign joins two lists into a new, longer list. more = temps + [65, 72] is [61, 59, 70, 65, 72]. Both sides of + must be lists.',
+        'len(more) counts the elements: 5. max(more) finds the biggest: 72. min(more) finds the smallest: 59. sum(more) adds them all: 327.',
+        'The catch: the count starts at 0. In a list of three, the first element is temps[0] and the last is temps[2]. temps[3] is an error.',
+        'Official terms: a list is a container that holds elements in order, each reached by its index. A list is mutable: its elements can change.',
+      ].join('\n'),
       example: 'temps = [61, 58, 70]\ntemps[1] = 59\nprint(temps)\nprint(temps[0] + temps[-1])\nmore = temps + [65, 72]\nprint(len(more), max(more), sum(more))\nprint(list("hey"))',
       walkthrough: [
         { line: 1, text: 'A list with three elements, separated by commas, inside square brackets. 61 is at index 0, 58 at 1, 70 at 2.', spoken: 'temps equals, square bracket, 61, 58, 70' },
@@ -266,8 +306,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'list-methods',
       title: 'List methods: adding, removing, sorting',
-      define:
-        'A list method is called with a dot, like my_list.append(x). append adds to the end, insert(i, x) puts x before index i, remove(x) takes out the first x, and pop() removes and hands back the last element (pop(i) does index i). sort() and reverse() reorder the list in place, while index(x) and count(x) just report information.',
+      define: [
+        'Lists rarely stay still. People join a line and leave it. Songs get added, removed, and put in order. A list needs ways to do all that.',
+        'Picture the buttons on a playlist: Add to queue, Play next, Remove. Each button is a job the playlist already knows how to do.',
+        'A list has jobs like that built in. Python calls them methods. You write the list, a dot, then the job: queue.append("Cy").',
+        'Read the dot as: queue, do this. Starting from ["Ana", "Ben"], queue.append("Cy") adds Cy at the end: ["Ana", "Ben", "Cy"].',
+        'queue.insert(1, "Dee") puts Dee in at index 1. Everyone from there on moves back one spot: ["Ana", "Dee", "Ben", "Cy"].',
+        'queue.pop(0) takes out the element at index 0 and hands it back, so first = queue.pop(0) makes first Ana. Plain pop() takes the last one.',
+        'queue.remove("Ben") goes by value, not by position. It finds the first Ben and takes him out. pop() goes by index, remove() by value.',
+        'nums.sort() puts nums in order, smallest first. nums.count(2) tells how many 2s there are. nums.index(9) tells where the first 9 is.',
+        'The catch: sort() changes the list itself and hands nothing back. Write nums.sort() on its own line. nums = nums.sort() loses your list.',
+        'Official terms: a list method is called with dot notation, like my_list.append(x). append(), pop(), and sort() change the list in place.',
+      ].join('\n'),
       example: 'queue = ["Ana", "Ben"]\nqueue.append("Cy")\nqueue.insert(1, "Dee")\nprint(queue)\nfirst = queue.pop(0)\nqueue.remove("Ben")\nprint(first, queue)\nnums = [5, 2, 9, 2]\nnums.sort()\nprint(nums, nums.count(2), nums.index(9))',
       walkthrough: [
         { line: 1, text: 'A line of two people.' },
@@ -330,8 +380,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'tuples',
       title: 'Tuples: lists that can’t change',
-      define:
-        'A tuple is like a list that can’t be changed once it is made. You write it with parentheses, like (2026, 12, 19), and it supports len(), indexing and slicing, but t[0] = 5 is a TypeError. If you need a version you can change, list(t) makes a list copy.',
+      define: [
+        'Some groups of values should never change by accident: a due date, a pair of map coordinates, a width and a height.',
+        'Picture a playlist a friend shared with you as view only. You can scroll it, count the songs, and read any one. You can’t edit it.',
+        'Python has a view-only kind of list, called a tuple. You write it with parentheses, not square brackets: due = (2026, 12, 19).',
+        'Reading works the same as with a list. due[1] is the month, 12. due[-1] is the last value, 19. len(due) is 3.',
+        'A slice works too, and what you get back is a new tuple. due[:2] is (2026, 12).',
+        'Changing is the one thing you can’t do. due[2] = 20 stops the program with an error. Like a string, a tuple is immutable.',
+        'To edit a view-only playlist, you make your own copy. draft = list(due) does that: a separate list with the same values.',
+        'Now draft[2] = 20 works. draft is [2026, 12, 20], and due is still (2026, 12, 19). Changing the copy never touches the tuple.',
+        'The catch: a tuple can’t change, but its name can be given a different tuple. due = (2026, 12, 20) is fine. It swaps in a whole new one.',
+        'Official terms: a tuple is a sequence like a list, but it is immutable. Once a tuple is created, its elements can’t be changed.',
+      ].join('\n'),
       example: 'due = (2026, 12, 19)\nprint(due)\nprint(f"Month {due[1]}, day {due[-1]}")\nprint(len(due), due[:2])\ndraft = list(due)\ndraft[2] = 20\nprint(draft, due)',
       walkthrough: [
         { line: 1, text: 'A due date as a tuple: year, month, day. Commas inside parentheses make it. A date is a good fit, because each spot has a fixed meaning and the date itself shouldn’t get edited by accident.', spoken: 'due equals, parenthesis, 2026, 12, 19' },
@@ -385,8 +445,18 @@ export const stringsLists: Concept = {
     {
       subskill: 'membership',
       title: 'Checking membership with in, and is versus ==',
-      define:
-        'x in container gives True if x matches one of the elements, and not in gives the opposite. On a string, in checks for a substring, so "at" in "cat" is True. == asks whether two things have the same value, while is asks whether two names point to the very same object.',
+      define: [
+        'You often need to check whether a value is somewhere in a list. You also need to tell one list with two names from two lists that look alike.',
+        'Picture searching a playlist for a song. The answer is yes or no. Python asks with the word in, and answers True or False.',
+        'With pets = ["cat", "dog"], the check "dog" in pets is True. "fish" not in pets is also True, because not in asks the opposite.',
+        'In a list, a whole element has to match. "at" in pets is False, because no element is exactly "at".',
+        'In a string, in looks for a piece of the text. "at" in "cat" is True, because those letters sit inside cat. That piece is called a substring.',
+        'Now picture sending a friend the link to your playlist. There is still only one playlist. same = pets works like that: two names, one list.',
+        'Copying the playlist makes a second one with the same songs. copy = pets[:] does that: a separate list with the same elements.',
+        '== checks for equal contents. The word is checks for the very same list. copy == pets is True. copy is pets is False. same is pets is True.',
+        'The catch: same.append("eel") changes pets too, because they are one list. The copy still holds only cat and dog.',
+        'Official terms: in and not in are membership operators. is and is not are identity operators: True when two names refer to one object.',
+      ].join('\n'),
       example: 'pets = ["cat", "dog"]\nprint("dog" in pets, "fish" not in pets)\nprint("at" in "cat", "at" in pets)\nsame = pets\ncopy = pets[:]\nprint(copy == pets, copy is pets, same is pets)\nsame.append("eel")\nprint(pets, copy)',
       walkthrough: [
         { line: 1, text: 'A list of two pets.' },

@@ -26,8 +26,18 @@ export const strMethods: Concept = {
     {
       subskill: 'case-methods',
       title: 'Changing case: upper, lower, capitalize, title',
-      define:
-        'A string method is a function that belongs to every string, called with a dot, like name.upper(). Strings are immutable, so a method never changes the original. upper(), lower(), capitalize() and title() each return a new string, and you keep it by saving it in a variable.',
+      define: [
+        'People type names every which way: trenton, TRENTON, Trenton. Your program needs a way to tidy up the capitals.',
+        'Picture a printed page. The ink is dry, so you cannot change it. But a copy shop can hand you a new copy, retyped in all capitals.',
+        'A string works the same way. Once it is made, its letters never change. Python calls this immutable, which means it cannot be changed.',
+        'The copy shop services are built into every string. Python calls each one a method. You ask for one with a dot: team.upper().',
+        'Read team.upper() as: team, hand me an all capitals copy. The parentheses are what make the request happen.',
+        'In the example, team is "nEW yORK jets". team.upper() hands back NEW YORK JETS. team.lower() hands back new york jets.',
+        'team.capitalize() gives New york jets, a capital on the very first letter only. team.title() gives New York Jets, a capital on every word.',
+        'The catch: after all four calls, team is still "nEW yORK jets". Each method made a new string and left the old one alone.',
+        'To keep a new copy, save it: team = team.title(). Or use it right away, like print(team.title()).',
+        'Official terms: a string method is a function called on a string with dot notation. Strings are immutable, so each method returns a new string.',
+      ].join('\n'),
       example: 'team = "nEW yORK jets"\nprint(team.upper())\nprint(team.lower())\nprint(team.capitalize())\nprint(team.title())\nprint(team)',
       walkthrough: [
         { line: 1, text: 'A string with messy capitals, the way a user might really type it.', spoken: 'team equals, n E W y O R K jets' },
@@ -88,8 +98,18 @@ export const strMethods: Concept = {
     {
       subskill: 'search-methods',
       title: 'Searching a string: find, count, in, startswith, endswith',
-      define:
-        'find(x) returns the index where x first shows up, or -1 if it is not there. count(x) returns how many times x appears. When you only need a yes or no, use in, or startswith(x) and endswith(x), which return True or False.',
+      define: [
+        'Programs often need to look inside text: whether an email has an @ sign, where it sits, and whether the address ends in .edu.',
+        'You have used Find on a web page. You type a word, it jumps to the first match, and it tells you how many matches there are.',
+        'Every string has that tool built in, split into a few methods. Each one answers a different question about the text.',
+        'find() answers where. email.find("@") hands back the position of the first @. A position is called an index, and counting starts at 0.',
+        'In the example, email is "dana.ortiz@njit.edu". The ten characters of dana.ortiz sit at 0 through 9, so email.find("@") gives 10.',
+        'Save that number as at. Then email[at + 1:] slices out everything after the @, which is njit.edu.',
+        'count() answers how many. email.count(".") gives 2, because there is one dot on each side of the @.',
+        'Some checks only need a yes or no. "ortiz" in email is True. email.endswith(".edu") is True. startswith() checks the front the same way.',
+        'The catch: when find() comes up empty it gives -1, not an error. email.find("#") is -1. Check for -1 before you use it as a position.',
+        'Official terms: find(x) returns the index of the first occurrence of x, or -1 if x is not found. count(x) returns how many times x occurs.',
+      ].join('\n'),
       example: 'email = "dana.ortiz@njit.edu"\nat = email.find("@")\nprint(at)\nprint(email[at + 1:])\nprint(email.count("."))\nprint(email.find("#"))\nprint(email.endswith(".edu"))\nprint("ortiz" in email)',
       walkthrough: [
         { line: 1, text: 'An email address to search through.', spoken: 'email equals, dana dot ortiz at n j i t dot e d u' },
@@ -153,8 +173,18 @@ export const strMethods: Concept = {
     {
       subskill: 'replace-strip',
       title: 'Cleaning up text: replace and strip',
-      define:
-        'replace(old, new) returns a copy of the string with every old changed to new. Add a third number, replace(old, new, 1), to change only that many, from the left. strip() returns a copy with the spaces, and other whitespace like tabs and newlines, cut off the start and end, but never the spaces in the middle.',
+      define: [
+        'Text from users arrives messy: extra spaces at the ends, or a word you need to swap out. Two methods clean it up.',
+        'In a document you have used Find and Replace. You type the old word and the new word, and it swaps every match.',
+        'replace() is that tool. clean.replace("cats", "dogs") means: hand me a copy with every cats changed to dogs.',
+        'In the example, the sentence says cats twice. Both change, so you get: I like dogs. dogs are great.',
+        'Add a number to set a limit. clean.replace("cats", "dogs", 1) changes only the first match: I like dogs. cats are great.',
+        'strip() trims the blank space off both ends of a string. Python calls spaces, tabs, and new lines whitespace.',
+        'raw has two spaces at the front and two at the end. clean = raw.strip() saves a copy without them. The spaces between words stay.',
+        'That is why len(raw) is 32 and len(clean) is 28. Four spaces came off the ends, and raw still has all of its own.',
+        'The catch: unlike the tool in a document, these never edit the original. raw.strip() on a line alone changes nothing. Save or print the result.',
+        'Official terms: replace(old, new) returns a copy with every old replaced by new. strip() returns a copy without leading and trailing whitespace.',
+      ].join('\n'),
       example: 'raw = "  I like cats. cats are great.  "\nclean = raw.strip()\nprint(clean)\nprint(clean.replace("cats", "dogs"))\nprint(clean.replace("cats", "dogs", 1))\nprint(len(raw), len(clean))',
       walkthrough: [
         { line: 1, text: 'A sentence with two extra spaces at the front and two at the end, like sloppy user input.', spoken: 'raw equals, space space, I like cats dot cats are great dot, space space' },
@@ -216,8 +246,18 @@ export const strMethods: Concept = {
     {
       subskill: 'check-methods',
       title: 'Checking what a string holds: isdigit, isalnum, isupper and more',
-      define:
-        'Some methods answer a question about a string with True or False. isdigit() checks for only the digits 0 to 9, isalnum() for only letters and digits, isspace() for only whitespace, and isupper() or islower() for whether the letters are all capitals or all lowercase. They fit right into an if.',
+      define: [
+        'input() always hands you a string, even when the user types a number. Before you do math with it, you need to know what is inside.',
+        'A sign-up form does this. Type a letter in the phone number box and it refuses. It asked one question about your text: is this all digits.',
+        'Strings come with questions like that built in. Each of these method names starts with is, and each one answers True or False.',
+        'isdigit() asks: is every character a digit, 0 to 9. "2027".isdigit() is True. code is "NJIT2027", so code.isdigit() is False.',
+        'isalnum() asks: is every character a letter or a digit. code.isalnum() is True. One space or symbol would make it False.',
+        'isupper() asks: are all the letters capitals. It skips the digits, so code.isupper() is True. islower() asks the same about lowercase.',
+        'isspace() asks: is it all whitespace, like spaces and tabs. A string of three spaces gives True.',
+        'The answer is True or False, so it fits right after if. With age = "19", if age.isdigit(): makes it safe to run int(age) + 1.',
+        'The catch: keep the parentheses. Without them the question is never asked and the if always passes. Also, "-3" and "20.5" are not all digits.',
+        'Official terms: isdigit() returns True if all characters are the digits 0 to 9. isalnum() returns True if all are letters or digits.',
+      ].join('\n'),
       example: 'code = "NJIT2027"\nprint(code.isalnum())\nprint(code.isdigit())\nprint(code.isupper())\nprint("2027".isdigit())\nprint("   ".isspace())\nage = "19"\nif age.isdigit():\n    print(int(age) + 1)',
       walkthrough: [
         { line: 1, text: 'A string made of capital letters and digits.', spoken: 'code equals, N J I T 2 0 2 7' },
@@ -285,8 +325,18 @@ export const strMethods: Concept = {
     {
       subskill: 'split-join',
       title: 'Cutting text apart and gluing it back: split and join',
-      define:
-        'split() breaks a string into a list of smaller strings, called tokens, wherever there is whitespace. split("/") breaks it at each "/" instead. join does the opposite: "-".join(a_list) glues a list of strings into one string, with "-" between each one.',
+      define: [
+        'A date like 11/22/2026 arrives as one string. To use the month, day, and year on their own, you have to cut it into pieces.',
+        'Picture the date printed on a strip of paper. Cut at every slash, throw the slashes away, and you hold three pieces: 11, 22, and 2026.',
+        'split() does that cutting. date.split("/") hands back a list of three strings: "11", "22", and "2026". date itself is unchanged.',
+        'Python calls each piece a token. The thing you cut at, here "/", is called the separator.',
+        'Save the list as parts and it works like any list. parts[2] is "2026". The pieces are still strings, not numbers.',
+        'Leave the parentheses empty and split() cuts at blank space, however much there is. "  go   team  go ".split() gives the words go, team, go.',
+        'join() is the reverse. It tapes the pieces back into one strip, with the separator between each pair. "-".join(parts) gives 11-22-2026.',
+        'An empty string tapes the pieces together with nothing between. "".join(["N", "J", "I", "T"]) gives NJIT.',
+        'The catch: join() reads backward at first. The separator comes first, then the dot, and the list goes inside the parentheses.',
+        'Official terms: split() splits a string into a list of tokens, and a separator marks where to split. join() joins a list of strings into one string.',
+      ].join('\n'),
       example: 'date = "11/22/2026"\nparts = date.split("/")\nprint(parts)\nprint(parts[2])\nwords = "  go   team  go ".split()\nprint(words)\nprint("-".join(parts))\nprint("".join(["N", "J", "I", "T"]))',
       walkthrough: [
         { line: 1, text: 'A date written month/day/year.', spoken: 'date equals, 11 slash 22 slash 2026' },

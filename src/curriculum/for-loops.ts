@@ -22,8 +22,18 @@ export const forLoops: Concept = {
     {
       subskill: 'for-basics',
       title: 'Doing something for every item',
-      define:
-        'A for loop runs the same indented block once for each item in a container, like a list or a string. Each pass is one iteration, and the loop variable holds the current item. To add things up, start a total at 0 before the loop and add to it inside.',
+      define: [
+        'Adding up three prices by hand is easy. Adding up three thousand is not. A for loop lets you write the step once and have Python repeat it.',
+        'Think of a cashier. They pick up one item, scan it, add its price to the total, then take the next. A for loop does this with the items in a list.',
+        'for price in prices: reads as: for each price in the prices list. The name price is the item in the cashier\'s hand right now.',
+        'Python calls that name the loop variable. It holds 4.50 on the first pass, 10.00 on the second, and 6.25 on the third. You pick the name.',
+        'Each pass is called an iteration. Three prices in the list means three iterations. Then the loop ends by itself.',
+        'The indented lines under the for line are the loop body. They run on every pass. The next line that is not indented runs once, after the loop.',
+        'A register starts at zero before the first item. So total = 0 goes above the loop, and total += price inside the loop adds each price to it.',
+        'The catch: put total = 0 inside the loop and it goes back to 0 on every pass. Start it before the loop.',
+        'A string works the same way. for ch in "hey": hands you one character per pass: h, then e, then y.',
+        'Official terms: a for loop runs its body once for each item in a container, such as a list or string. Each pass is an iteration.',
+      ].join('\n'),
       example: 'prices = [4.50, 10.00, 6.25]\ntotal = 0\nfor price in prices:\n    total += price\nprint(f"Total: ${total:.2f}")\nfor ch in "hey":\n    print(ch)',
       walkthrough: [
         { line: 1, text: 'A list of three prices to add up.', spoken: 'prices equals, square bracket, 4 point 5 0, 10 point 0 0, 6 point 2 5' },
@@ -73,8 +83,18 @@ export const forLoops: Concept = {
     {
       subskill: 'range',
       title: 'Counting with range()',
-      define:
-        'range() makes a sequence of whole numbers for a for loop to count through. range(5) is 0 1 2 3 4, range(2, 6) is 2 3 4 5, and range(0, 20, 5) is 0 5 10 15. The start is included, the end never is, and a negative step counts down.',
+      define: [
+        'Sometimes there is no list to go through. You want to do something 3 times, or count from 2024 to 2026. A for loop still needs items to take.',
+        'range() makes those items. Picture it setting numbered tickets on the checkout belt, so the loop has one number to pick up on each pass.',
+        'range(3) makes 0, 1, 2. It starts at 0 and stops before 3. That is three numbers, so the loop runs three times.',
+        'In for i in range(3): the loop variable i is the number on the ticket in hand. It is 0, then 1, then 2.',
+        'Two numbers are a start and an end. range(2024, 2027) makes 2024, 2025, 2026. The start is included. The end is not.',
+        'A third number is the step: how far each count jumps. range(10, 0, -3) makes 10, 7, 4, 1. A negative step counts down.',
+        'The next number there would be -2. That is past the end of 0, so the counting stops at 1.',
+        'The catch: the end number is never made. To count 1 through 10 you write range(1, 11). range(1, 10) stops at 9.',
+        'One more piece in the example: print(i, end=" ") puts a space after each number instead of a new line, so 0 1 2 lands on one line.',
+        'Official terms: range() generates a sequence of whole numbers. range(5) is 0 to 4, range(2, 6) is 2 to 5, and range(0, 20, 5) is 0, 5, 10, 15.',
+      ].join('\n'),
       example: 'for i in range(3):\n    print(i, end=" ")\nprint()\nfor year in range(2024, 2027):\n    print(year)\nfor n in range(10, 0, -3):\n    print(n, end=" ")',
       walkthrough: [
         { line: 1, text: 'One number means start at 0 and stop before 3. So i is 0, then 1, then 2. Three iterations.', spoken: 'for i in range 3, colon' },
@@ -124,8 +144,18 @@ export const forLoops: Concept = {
     {
       subskill: 'list-loops',
       title: 'Finding things in a list',
-      define:
-        'A loop over a list often keeps track of something as it goes: a count, the biggest value so far, or a new list it is building. Set the tracker up before the loop (count = 0, biggest = my_list[0], new_list = []), then update it inside the loop with an if.',
+      define: [
+        'Going through a list is rarely the goal. You want an answer from it: how many, which is biggest, or which ones pass a test.',
+        'A cashier can do this while scanning: drop certain items into a separate bag, and remember the most expensive item seen so far.',
+        'The bag and the thing remembered are trackers. A tracker is a variable you set up before the loop and update inside it, one item at a time.',
+        'In the example, temps holds five temperatures. warm = [] is the empty bag. It has to exist before the loop, or there is nothing to add to.',
+        'Inside the loop, if t >= 70: asks whether this day is warm. If it is, warm.append(t) drops it in the bag. 75 and 80 go in.',
+        'highest = temps[0] starts the highest so far at the first temperature, 61. Then if t > highest: checks each temperature against it.',
+        'When a bigger one shows up, highest = t replaces the old one. So highest goes 61, then 75, then 80, and stays 80.',
+        'Both checks are separate if statements, so every temperature gets both. With elif, a warm day would skip the highest check.',
+        'The catch: do not start highest at 0. If every number were negative, nothing would ever beat 0. Start at the first item.',
+        'Official terms: set a variable before the loop, like count = 0, biggest = my_list[0] or new_list = [], then update it inside the loop with an if.',
+      ].join('\n'),
       example: 'temps = [61, 75, 58, 80, 69]\nwarm = []\nhighest = temps[0]\nfor t in temps:\n    if t >= 70:\n        warm.append(t)\n    if t > highest:\n        highest = t\nprint(warm)\nprint(f"Highest: {highest}")',
       walkthrough: [
         { line: 1, text: 'Five temperatures from one week.' },
@@ -184,8 +214,18 @@ export const forLoops: Concept = {
     {
       subskill: 'nested-lists',
       title: 'Lists inside lists',
-      define:
-        'A list can hold other lists. That is list nesting, and it works like a table: grid[r] is a whole row, and grid[r][c] is one item, row first, then column, both counting from 0. A for loop inside another for loop visits every item.',
+      define: [
+        'Some things come in rows: seats in a theater, a spreadsheet, shelves in a store. One flat list cannot show which row an item is in.',
+        'Picture a shelf unit in a store with 2 shelves and 3 items on each. To point at one item you say which shelf, then how far along it.',
+        'In Python each shelf is a list, and the unit is a list that holds those lists. A list inside a list is called list nesting.',
+        'grid = [[3, 8, 1], [4, 0, 6]] is that unit. The first inner list is row 0 and the second is row 1. Counting starts at 0.',
+        'One index picks a whole row. grid[1] is the list [4, 0, 6]. Read it as: grid, row 1.',
+        'Two indexes pick one item: row first, then column. grid[0][1] is row 0, column 1, which is 8. grid[1][1] = 9 changes the 0 to a 9.',
+        'To visit every item, put a for loop inside a for loop. for row in grid: takes one shelf at a time. for cell in row: takes each item on it.',
+        'The inner loop runs all the way through for every row. With 2 rows of 3, its body runs 6 times.',
+        'The catch: the empty print() is indented under the outer loop only. It ends the line once per row, after that row\'s items are printed.',
+        'Official terms: a list that holds other lists is list nesting. grid[r][c] is one item, row then column. Nested for loops visit every item.',
+      ].join('\n'),
       example: 'grid = [[3, 8, 1], [4, 0, 6]]\nprint(grid[1])\nprint(grid[0][1])\ngrid[1][1] = 9\nfor row in grid:\n    for cell in row:\n        print(cell, end=" ")\n    print()',
       walkthrough: [
         { line: 1, text: 'A list with two items, and each item is itself a list of three numbers. Think of it as a table with 2 rows and 3 columns.', spoken: 'grid equals, a list of two lists: 3 8 1, and 4 0 6' },
@@ -237,8 +277,18 @@ export const forLoops: Concept = {
     {
       subskill: 'modify-lists',
       title: 'Changing a list inside a loop',
-      define:
-        'To change the items in a list, loop over the positions with range(len(my_list)) and assign my_list[i]. Assigning the loop variable does not touch the list. Removing items while looping over the same list shifts the rest left, so the loop skips some. Adding items makes the loop visit the new ones too. Loop over a copy, my_list[:], instead.',
+      define: [
+        'So far your loops have only read a list. Sometimes you need to change it: mark down prices, fix scores, take items out.',
+        'Picture price tags on a shelf. A for loop reads each tag out to you. You hear what it says, but you are not holding the tag.',
+        'So for t in tags: with t = t + "!" inside changes only what t means. t becomes "red!" and the list still holds "red".',
+        'To change a tag you need its spot on the shelf. Spots are numbered from 0. Python calls that number the index, or the position.',
+        'len(prices) is 4, so for i in range(len(prices)): makes i go 0, 1, 2, 3. Here i is a spot on the shelf, not a price.',
+        'prices[i] is the tag at spot i. Assigning to it, as in prices[i] = prices[i] - 10, replaces the tag on the shelf itself.',
+        'In the example every price over 30 drops by 10. So [20, 45, 8, 60] becomes [20, 35, 8, 50].',
+        'The catch: remove an item while looping over the same list and the rest slide left into the gap. The loop moves on and skips one.',
+        'The fix is to loop over a copy and remove from the real list. my_list[:] makes the copy, as in for item in cart[:]:',
+        'Official terms: use range(len(my_list)) and my_list[i] to change items. To add or remove items while looping, loop over a copy, my_list[:].',
+      ].join('\n'),
       example: 'prices = [20, 45, 8, 60]\nfor i in range(len(prices)):\n    if prices[i] > 30:\n        prices[i] = prices[i] - 10\nprint(prices)\ntags = ["red", "blue"]\nfor t in tags:\n    t = t + "!"\nprint(tags)',
       walkthrough: [
         { line: 1, text: 'Four prices. The plan is to take 10 off every price over 30.' },
@@ -291,8 +341,18 @@ export const forLoops: Concept = {
     {
       subskill: 'modules',
       title: 'Using modules: math and random',
-      define:
-        'A module is a file of ready-made Python code you can use in your own program. You bring it in with import, like import math or import random, and call its functions with a dot: math.sqrt(64) is 8.0, and random.randint(1, 6) is a random whole number from 1 to 6, both ends included. random.seed(n) makes the random numbers come out the same on every run.',
+      define: [
+        'Square roots, pi, rolling dice: someone has already written that code. You do not write it again. You borrow it.',
+        'Think of the Calculator app that came with your phone. It is already there, but you have to open it before you can press its buttons.',
+        'Python comes with extras like that. Each one is a file of ready-made code, and Python calls it a module. math and random are two of them.',
+        'import math opens the math module for your program. Put each import on its own line at the top of the file.',
+        'Then you reach inside with a dot. math.sqrt(64) reads as: math, its sqrt. It gives the square root of 64, which is 8.0.',
+        'math.pi is a stored number, not a function, so it has no parentheses. math.ceil(2.3) rounds up to 3. math.floor(2.7) rounds down to 2.',
+        'random.randint(1, 6) gives a random whole number from 1 to 6, like one roll of a die. Both ends are included, unlike range().',
+        'random.seed(7) sets where the random numbers start. The same seed gives the same numbers on every run. Call it once, before the loop.',
+        'The catch: the module name is part of the call. After import math, writing sqrt(64) with no math in front stops with a NameError.',
+        'Official terms: a module is a file of Python code that another program can import. You use what is inside with a dot, like math.sqrt(64).',
+      ].join('\n'),
       example: 'import math\nimport random\nprint(math.sqrt(64))\nprint(math.pi)\nprint(math.ceil(2.3), math.floor(2.7))\nrandom.seed(7)\nfor i in range(3):\n    print(random.randint(1, 6))',
       walkthrough: [
         { line: 1, text: 'import goes at the top of the file. It brings in the math module so you can use its functions.', spoken: 'import math' },

@@ -59,7 +59,11 @@ export interface Problem {
 export interface Lesson {
   subskill: string;
   title: string;
-  define: string; // 1–2 plain-English lines
+  /**
+   * The Learn slides, one per line, written for someone who has never seen the idea: why it exists, one everyday
+   * picture, that picture mapped onto the code, the catch, and last the zyBook's own wording. (tests/learn.test.ts)
+   */
+  define: string;
   example: string; // short code
   exampleFiles?: Record<string, string>; // files the example reads, if not the do-it sample files
   walkthrough: WalkNote[];

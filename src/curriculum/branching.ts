@@ -23,8 +23,18 @@ export const branching: Concept = {
     {
       subskill: 'if-else',
       title: 'Making a choice with if and else',
-      define:
-        'An if statement runs a group of indented statements only when its expression is True. An if-else statement runs one group when the expression is True and the other group, under else, when it is False. Comparisons like <, >, <=, >=, == and != produce True or False.',
+      define: [
+        'So far your programs run every line, top to bottom, the same way every time. An if lets a program choose what to do.',
+        'Think of the height sign at a ride. If you are tall enough, you get on. Otherwise, you wait outside. One or the other, never both.',
+        'The sign asks a question with a yes or no answer. In Python the answer is True or False, and the question is called an expression.',
+        'battery < 20 is that kind of question. Read it as: battery is less than 20. With battery at 15, the answer is True.',
+        'if battery < 20: means: only when the answer is True, run the lines pushed in under me. That group of indented lines is called a branch.',
+        'else: is the otherwise. Its branch runs only when the answer is False. It has no question of its own.',
+        'Indenting is how Python knows which lines belong to a branch. The last print() starts at the left edge, so it runs every time.',
+        'Other questions: > is greater than, <= is less than or equal to, >= is greater than or equal to, == is equal to, != is not equal to.',
+        'The catch is the edge. At exactly 20, battery < 20 is False, so the else branch runs. To include 20 you would write <= instead.',
+        'Official terms: an if-else statement runs one branch when the expression is True and the other branch, under else, when it is False.',
+      ].join('\n'),
       example: 'battery = 15\nif battery < 20:\n    print("Low battery, plug in soon")\nelse:\n    print("Battery is fine")\nprint(f"Battery: {battery}%")',
       walkthrough: [
         { line: 1, text: 'battery holds the number 15.' },
@@ -73,8 +83,17 @@ export const branching: Concept = {
     {
       subskill: 'elif-ranges',
       title: 'Picking one range with if, elif, and else',
-      define:
-        'elif means "else if": it is checked only when every expression above it was False. Python tests the branches from top to bottom and runs only the first one that is True, then skips the rest. That makes if/elif/else a clean way to sort a number into ranges, as long as you check them in order.',
+      define: [
+        'Sometimes two choices are not enough. A wind speed could be calm, breezy, windy, or a storm. You need to pick one out of many.',
+        'Think of a ticket booth with a price list by age: under 3 is free, under 13 is a kid ticket, under 65 is adult, everyone else is senior.',
+        'The clerk reads the list from the top and stops at the first line that fits you. You get one ticket, never two.',
+        'Python does the same with if, elif, and else. elif means "else if": it is checked only when every question above it was False.',
+        'In the example speed is 45. Is 45 < 10? False. Is 45 < 30? False. Is 45 < 60? True, so it prints Windy and skips the rest.',
+        'An 8 year old is not under 3, so for them under 13 really means 3 to 12. The same way, elif speed < 30 really covers 10 to 29.',
+        'else at the bottom is the everyone else line. It has no question. It catches whatever is left, which here is 60 and up.',
+        'The catch is the order. Put speed < 60 first and a speed of 5 would match it and print Windy, because Python stops at the first True.',
+        'Your zyBook says: elif means "else if". Python tests the branches from top to bottom and runs only the first one that is True.',
+      ].join('\n'),
       example: 'speed = 45\nif speed < 10:\n    print("Calm")\nelif speed < 30:\n    print("Breezy")\nelif speed < 60:\n    print("Windy")\nelse:\n    print("Storm warning")\nprint("Done")',
       walkthrough: [
         { line: 1, text: 'speed is 45, like a wind speed in miles per hour.' },
@@ -142,8 +161,18 @@ export const branching: Concept = {
     {
       subskill: 'logical-ops',
       title: 'Combining checks with and, or, not',
-      define:
-        'A Boolean is a value that is either True or False, with a capital T and F. and is True only when both sides are True. or is True when at least one side is True. not flips True to False and False to True. To test a range, use and, like (x >= 1) and (x <= 9), or chain it: 1 <= x <= 9.',
+      define: [
+        'One question is often not enough. An office is open only when the hour is right and the day is right. You need to join questions.',
+        'Think of the fine print on a coupon: good on orders over $20 and before Friday. Miss either one and it is refused.',
+        'Python writes that with and. An and is True only when both sides are True. One False side makes the whole thing False.',
+        'Another coupon: free drink for students or seniors. One is enough. An or is True when at least one side is True, or both.',
+        'not flips an answer. A coupon works when it is not expired. not True is False, and not False is True.',
+        'True and False are values you can store, like numbers. Python calls them Booleans. Capital T and F, no quotes: is_weekend = False.',
+        '(hour >= 9) and (hour < 17) asks: is it 9 or later, and before 17? With hour at 14 both sides are True, so in_hours is True.',
+        '9 <= hour < 17 asks the same thing in one piece, the way you write a range in math class. This is called operator chaining.',
+        'The catch: no number is under 1 and over 10 at once, so x < 1 and x > 10 is always False. Out of range needs or.',
+        'Official terms: a Boolean is a value that is either True or False. and needs both sides True, or needs at least one, not flips it.',
+      ].join('\n'),
       example: 'hour = 14\nis_weekend = False\nin_hours = (hour >= 9) and (hour < 17)\nprint(in_hours)\nprint(9 <= hour < 17)\nif in_hours and not is_weekend:\n    print("The office is open")\nelse:\n    print("The office is closed")',
       walkthrough: [
         { line: 1, text: 'hour is 14, which is 2 in the afternoon on a 24 hour clock.' },
@@ -200,8 +229,18 @@ export const branching: Concept = {
     {
       subskill: 'multiple-features',
       title: 'Separate ifs and ifs inside ifs',
-      define:
-        'In an if/elif chain only one branch can run. A row of separate if statements is different: each one is checked on its own, so several can run. You can also put an if inside another if\'s branch, called a nested if, when a second question only matters after the first answer.',
+      define: [
+        'Sometimes more than one thing should happen. On a cold, rainy day you need a jacket and an umbrella, not one or the other.',
+        'Think of a form. Some questions say pick one. Others say check all that apply, and you answer each box on its own.',
+        'An if, elif, else chain is a pick one question. Python stops at the first True, so only one branch runs.',
+        'A row of separate if statements is check all that apply. Each if is asked no matter what the others said, so several can run.',
+        'In the example, if temp < 50: and if raining: are two separate ifs. temp is 30 and raining is True, so both of their lines print.',
+        'raining already holds True or False, so if raining: is a complete question. You do not need to add == True.',
+        'Forms also have follow-ups: if yes, answer the next one. You only reach it after a yes. An if inside another if is called a nested if.',
+        'The second if raining: is indented inside if temp < 32: so it is only asked when it is below freezing. Here it prints Watch for ice.',
+        'The catch: an else belongs to the if it lines up with. The else here lines up with the inner if, so it means freezing but not raining.',
+        'Official terms: a nested if is an if statement inside another branch. Separate if statements are each checked on their own.',
+      ].join('\n'),
       example: 'temp = 30\nraining = True\nif temp < 50:\n    print("Wear a jacket")\nif raining:\n    print("Bring an umbrella")\nif temp < 32:\n    if raining:\n        print("Watch for ice")\n    else:\n        print("Cold but dry")',
       walkthrough: [
         { line: 1, text: 'temp is 30 degrees.' },
@@ -257,8 +296,18 @@ export const branching: Concept = {
     {
       subskill: 'equality',
       title: 'Comparing strings, and mistakes to avoid',
-      define:
-        '== asks "are these equal?" while = stores a value, so if x = 5: is a syntax error. Strings are equal only if every character matches, capital letters included. Avoid == on floats, since tiny rounding errors can make it False, and remember input() always gives a string.',
+      define: [
+        'Programs check whether two things match all the time: a typed answer against the right one, a number against a limit.',
+        'Think of a password. Setting a password stores it. Typing it at login checks it against the stored one. Two different jobs.',
+        'Python has a sign for each job. One equals sign stores: answer = "Yes" puts the string "Yes" into answer. Read = as: gets.',
+        'Two equals signs check. answer == "Yes" asks "are these equal?" and gives True or False. != asks the opposite: are these not equal.',
+        'Like a password, strings must match exactly, capital letters included. "Yes" == "yes" is False, because Y and y are different characters.',
+        'The catch: write if answer = "Yes": with one equals sign and Python stops with a syntax error. A check always needs two.',
+        'input() always hands you a string. The string "1" and the number 1 are not equal. Use int() first when you mean a number.',
+        'Do not use == on numbers with a decimal point, called floats. 0.1 + 0.2 comes out as 0.30000000000000004, so it does not equal 0.3.',
+        'Lists are equal when every item matches, in order. Strings also work with <: "apple" < "banana" is True, because a comes before b.',
+        'Your zyBook says: == is the equality operator and asks "are these equal?", while = is assignment and stores a value.',
+      ].join('\n'),
       example: 'answer = "Yes"\nprint(answer == "yes")\nprint(answer != "no")\nprint(0.1 + 0.2 == 0.3)\nprint([1, 2, 3] == [1, 2, 3])\nprint("apple" < "banana")\nif answer == "Yes":\n    print("Thanks for confirming")',
       walkthrough: [
         { line: 1, text: 'One equals sign: assignment. answer now holds the string Yes, with a capital Y.' },
@@ -309,8 +358,18 @@ export const branching: Concept = {
     {
       subskill: 'order-of-evaluation',
       title: 'Which part Python checks first',
-      define:
-        'In a long expression, Python works in a fixed order: parentheses first, then arithmetic, then comparisons like < and ==, then not, then and, and or last. So a or b and c means a or (b and c). When you mean something else, add parentheses.',
+      define: [
+        'Join several checks in one line and Python has to decide which part to work out first. The order can change the answer.',
+        'You know this from math class. In 2 + 3 * 4 you multiply first, so the answer is 14, not 20. You do not go left to right.',
+        'Python has the same kind of fixed order for checks. Parentheses come first, then arithmetic, then comparisons like < and ==.',
+        'After the comparisons come the joining words, always in this order: not, then and, then or last.',
+        'So and goes before or, the way times goes before plus. Python reads a or b and c as a or (b and c).',
+        'In the example, x + 1 > 3 and y < 5 becomes 5 > 3 and 10 < 5. That is True and False, which is False.',
+        'x == 4 or y == 0 and x == 0 is read as x == 4 or (y == 0 and x == 0). x is 4, so the left side is True and the whole line is True.',
+        'Write (x == 4 or y == 0) and x == 0 and the or goes first. Now it is True and False, which is False. Same pieces, different answer.',
+        'not x == 4 does the == first, so it means not (x == 4). That is not True, which is False.',
+        'Official terms: this order is called precedence. Parentheses, then arithmetic, comparisons, not, and, or. When unsure, add parentheses.',
+      ].join('\n'),
       example: 'x = 4\ny = 10\nprint(x + 1 > 3 and y < 5)\nprint(x == 4 or y == 0 and x == 0)\nprint((x == 4 or y == 0) and x == 0)\nprint(not x == 4)',
       walkthrough: [
         { line: 1, text: 'x is 4.' },

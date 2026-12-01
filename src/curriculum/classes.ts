@@ -19,8 +19,17 @@ export const classes: Concept = {
     {
       subskill: 'class-init',
       title: 'Making your own type with a class',
-      define:
-        'A class is "a group of related variables and functions": a new type you make. __init__ is "a constructor method that initializes a class instance": it runs by itself and sets the starting attributes. self is "a method parameter that refers to the class instance", the object being set up.',
+      define: [
+        'Python already knows numbers, strings, and lists. A class lets you invent your own kind of thing, like a time, a student, or a song.',
+        'Think of the Contacts app on your phone. Every contact has the same blanks: a name, a number. The empty New Contact screen is the design.',
+        'A class is that empty design. Each contact you save from it is a real thing you can use. Python calls one an object, or an instance.',
+        'class Time: writes the design. my_time = Time() makes one real Time from it, the way tapping + makes one new contact.',
+        'The blanks are called attributes. my_time.hours is the hours blank on that one object. Read the dot as: my_time, its hours.',
+        '__init__ fills in the starting values the moment a new object is made. Python runs it by itself. You never call it.',
+        'self means this object, the one being set up right now. So self.hours = 0 says: on this one, start hours at 0.',
+        'Make two Time objects and each has its own hours and minutes, like two contacts with different numbers. Changing one never touches the other.',
+        'Your zyBook says: a class is "a group of related variables and functions". __init__ is "a constructor method that initializes a class instance".',
+      ].join('\n'),
       example: 'class Time:\n    """ A class that represents a time of day """\n    def __init__(self):\n        self.hours = 0\n        self.minutes = 0\n\nmy_time = Time()\nmy_time.hours = 7\nmy_time.minutes = 15\n\nprint(f"{my_time.hours} hours", end=" ")\nprint(f"and {my_time.minutes} minutes")',
       walkthrough: [
         { line: 1, text: 'The class keyword makes a new type called Time. Class names start each word with a capital letter.', spoken: 'class Time, colon' },
@@ -87,8 +96,18 @@ export const classes: Concept = {
     {
       subskill: 'methods',
       title: 'Methods: jobs an object knows how to do',
-      define:
-        'A function defined within a class is known as an instance method. Its first parameter is self, so it can use that instance\'s attributes. You call it with dot notation, like alice.calculate_pay(), and Python passes self for you.',
+      define: [
+        'So far an object only holds data, like a wage and hours worked. It is more useful when the object can also do a job with its own data.',
+        'Back to Contacts. Every contact has a Call button. Tap it on Mom and it dials Mom\'s number. Tap it on Sam and it dials Sam\'s.',
+        'The button was built once, in the design. Yet it always uses the number of the contact you tapped it on.',
+        'Python calls a job like that a method. A method is a function written inside the class, so every object made from that class can do it.',
+        'In the example, def calculate_pay(self): sits inside class Employee. Its job is to multiply one employee\'s wage by their hours worked.',
+        'self is the object the job is being done for. self.wage means this employee\'s wage, the way Call uses this contact\'s number.',
+        'You run a method with a dot and parentheses: alice.calculate_pay(). Read it as: alice, calculate your pay.',
+        'The catch: the def line lists self, but the call has empty parentheses. Python fills in self with alice for you. You never pass it.',
+        'return hands the answer back to the line that asked. calculate_pay() prints nothing by itself. The print() around the call does the printing.',
+        'Official terms: a function defined within a class is known as an instance method. Its first parameter is self.',
+      ].join('\n'),
       example: 'class Employee:\n    def __init__(self):\n        self.wage = 0\n        self.hours_worked = 0\n\n    def calculate_pay(self):\n        return self.wage * self.hours_worked\n\nalice = Employee()\nalice.wage = 9.25\nalice.hours_worked = 35\nprint(f"Alice earned {alice.calculate_pay():.2f}")',
       walkthrough: [
         { line: 1, text: 'An Employee class.' },
@@ -167,8 +186,18 @@ export const classes: Concept = {
     {
       subskill: 'class-attrs',
       title: 'Class attributes vs. instance attributes',
-      define:
-        'A class attribute is "a variable shared with all instances of a class". It goes inside the class but outside every method, like race_distance = 42.195. An instance attribute is "a variable that exists in a single instance", like self.speed. Python looks in the instance\'s namespace first, then the class\'s.',
+      define: [
+        'Some facts belong to one object, like one time\'s hours. Other facts are the same for every object of that kind, and you want to store those once.',
+        'In Contacts, each contact has its own name and number. But the default ringtone is one setting for the whole phone. Every contact uses it.',
+        'Change the default ringtone once and every contact rings the new way. You did not open a single contact to do it.',
+        'Python calls a shared value like that a class attribute. You write it inside the class but outside every method, with no self in front.',
+        'In the example, gmt_offset = 0 sits right under class Time: and above the methods. Every Time object shares that one value.',
+        'A value that belongs to one object is called an instance attribute. Those are the self lines in __init__: self.hours and self.minutes.',
+        'Inside a method you still write self.gmt_offset. Python looks on the object first. It finds no gmt_offset there, so it uses the one on the class.',
+        'Time.gmt_offset = -8 changes the shared value through the class name. Now time1 and time2 both print 8 hours earlier. Nobody touched them.',
+        'The catch: time1.gmt_offset = -8 would not change the shared value. It gives time1 a gmt_offset of its own, like a custom ringtone for one contact.',
+        'Your zyBook says a class attribute is "a variable shared with all instances of a class". An instance attribute "exists in a single instance".',
+      ].join('\n'),
       example: 'class Time:\n    gmt_offset = 0 # Class attribute\n\n    def __init__(self):\n        self.hours = 0 # Instance attribute\n        self.minutes = 0 # Instance attribute\n\n    def print_time(self):\n        offset_hours = self.hours + self.gmt_offset\n        print(f"Time -- {offset_hours}:{self.minutes}")\n\ntime1 = Time()\ntime1.hours = 10\ntime1.minutes = 15\n\ntime2 = Time()\ntime2.hours = 12\ntime2.minutes = 45\n\nprint("Greenwich Mean Time (GMT):")\ntime1.print_time()\ntime2.print_time()\n\nTime.gmt_offset = -8 # Change to PST time (-8 GMT)\n\nprint("\\nPacific Standard Time (PST):")\ntime1.print_time()\ntime2.print_time()',
       walkthrough: [
         { line: 1, text: 'The Time class again.' },
@@ -250,8 +279,18 @@ export const classes: Concept = {
     {
       subskill: 'constructor-params',
       title: 'Constructors with parameters and defaults',
-      define:
-        'Give the constructor (__init__) more parameters after self and you can set up an instance in one line, like Student("Ana", 2). A default parameter value, like name="Unknown", is used when the caller leaves that one out. A list attribute has to be made inside __init__ so every instance gets its own list.',
+      define: [
+        'So far you made an empty object, then filled its blanks one line at a time. It is quicker to hand over the values at the moment you make it.',
+        'In Contacts you type the name and number on the New Contact screen, then tap Done. The contact is saved with its blanks already filled.',
+        'To do that in Python, give __init__ more names after self. Those names are parameters: slots that catch the values you hand over.',
+        'Student("Ana", 2) hands over two values. They fill the slots in order, skipping self. So name gets "Ana" and year gets 2.',
+        'Inside, self.name = name saves the value onto the object. Left of the = is the object\'s blank. Right of it is the value that was handed in.',
+        'Leave that line out and the value is gone when __init__ finishes. Only what you store on self stays with the object.',
+        'Some blanks on the New Contact screen come filled in already, like the label mobile beside a number. Leave it alone and that is what gets saved.',
+        'Python calls that a default parameter value. With name="Unknown" and year=1, plain Student() still works. It gets "Unknown" and 1.',
+        'self.grades = [] sits inside __init__ so each student gets a fresh list. Written outside, with no self, every student would share one list.',
+        'Official terms: a constructor can take parameters after self. A default parameter value is used when the caller leaves that value out.',
+      ].join('\n'),
       example: 'class Student:\n    def __init__(self, name="Unknown", year=1):\n        self.name = name\n        self.year = year\n        self.grades = []\n\na = Student("Ana", 2)\nb = Student()\na.grades.append(95)\nprint(a.name, a.year, a.grades)\nprint(b.name, b.year, b.grades)',
       walkthrough: [
         { line: 1, text: 'A Student type.' },
@@ -320,8 +359,18 @@ export const classes: Concept = {
     {
       subskill: 'many-objects',
       title: 'Many objects from one class',
-      define:
-        'A class object acts as "a factory for creating new class instances". Each instance gets its own instance attributes, so changing one doesn\'t touch the others. But time2 = time1 doesn\'t create a new instance: both names refer to the same one.',
+      define: [
+        'One contact is not much of a contact list. The point of a design is that you can make as many things from it as you need.',
+        'Tap + in Contacts twice and you have two contacts. Same blanks, different details. Editing Mom\'s number does nothing to Sam\'s.',
+        'In Python, each time you write Time() with the parentheses, one brand new object is made. Two calls make two objects.',
+        'So time1 = Time() and time2 = Time() are two separate objects. Set time1.hours to 7 and time2.hours to 12, and each keeps its own.',
+        'Now the surprise. The line time3 = time1 has no Time() in it, so no new object is made.',
+        'It is like adding Mom to Favorites. Favorites and the full list both open the same contact. There is still only one Mom.',
+        'Change her number from Favorites and the full list shows the new number too. You changed the one contact that both of them open.',
+        'Same here: time3.hours = 9 changes the one object that both names point to. So print(time1.hours) shows 9, not 7.',
+        'The rule: only calling the class, like Time(), makes a new object. Writing time3 = time1 gives the same object a second name.',
+        'Your zyBook says: a class object acts as "a factory for creating new class instances". Each instance gets its own instance attributes.',
+      ].join('\n'),
       example: 'class Time:\n    """ A class that represents a time of day """\n    def __init__(self):\n        self.hours = 0\n        self.minutes = 0\n\ntime1 = Time() # Create an instance of the Time class called time1\ntime1.hours = 7\ntime1.minutes = 30\n\ntime2 = Time() # Create a second instance called time2\ntime2.hours = 12\ntime2.minutes = 45\n\nprint(f"{time1.hours} hours and {time1.minutes} minutes")\nprint(f"{time2.hours} hours and {time2.minutes} minutes")\n\ntime3 = time1\ntime3.hours = 9\nprint(time1.hours)',
       walkthrough: [
         { line: 1, text: 'The Time class.' },
@@ -390,8 +439,18 @@ export const classes: Concept = {
     {
       subskill: 'objects-in-lists',
       title: 'A list full of objects',
-      define:
-        'Instances can go in a list just like numbers can, like the book\'s airline seat reservation system. Loop through the list and each pass hands you one whole instance, so you can read its attributes or call its instance methods.',
+      define: [
+        'A plane has hundreds of seats. Naming every object by hand, seat1, seat2, seat3, stops working fast. You need one place that holds them all.',
+        'Your Contacts app does not give each person a separate app. It keeps one list, and every row in that list is a whole contact.',
+        'Pick a row and you have that entire contact: its name, its number, its Call button. A list of objects works the same way.',
+        'An object can go in a list the way a number can. available_seats.append(Seat()) makes one new Seat and adds it to the end of the list.',
+        'The example does that 3 times in a loop. Now the list holds 3 separate empty seats, at positions 0, 1, and 2.',
+        'available_seats[1] is the whole Seat at position 1. So you can put a dot right after it and tell that seat to do one of its jobs.',
+        'available_seats[1].reserve("Ana", "Diaz", 150.0) reads left to right: from the list, take seat 1, then reserve it. Seats 0 and 2 stay empty.',
+        'To visit every seat, loop over the positions. On each pass, available_seats[i] is one seat, and you can ask that seat if it is empty.',
+        'The catch: the list is not a seat. It has no reserve and no print_seat. Pick one seat out with square brackets first, then use the dot.',
+        'Official terms: instances can be stored in a list, like its airline seat reservation system. Each item in the list is one whole instance.',
+      ].join('\n'),
       example: 'class Seat:\n    def __init__(self):\n        self.first_name = ""\n        self.last_name = ""\n        self.paid = 0.0\n\n    def reserve(self, f_name, l_name, amt_paid):\n        self.first_name = f_name\n        self.last_name = l_name\n        self.paid = amt_paid\n\n    def is_empty(self):\n        return self.first_name == ""\n\n    def print_seat(self):\n        print(f"{self.first_name} {self.last_name}, Paid: {self.paid:.2f}")\n\navailable_seats = []\nfor i in range(3):\n    available_seats.append(Seat())\n\navailable_seats[1].reserve("Ana", "Diaz", 150.0)\n\nfor i in range(len(available_seats)):\n    if available_seats[i].is_empty():\n        print(f"{i}: empty")\n    else:\n        print(f"{i}:", end=" ")\n        available_seats[i].print_seat()',
       walkthrough: [
         { line: 1, text: 'A Seat class for an airline seat reservation system.' },
@@ -470,8 +529,18 @@ export const classes: Concept = {
     {
       subskill: 'class-with-file',
       title: 'Building objects from a file',
-      define:
-        'A file where each line describes one thing turns into a list of instances: read a line, split it into pieces, and pass the pieces to the class to create one instance.',
+      define: [
+        'Typing every object into your code by hand does not last. Real programs keep the details in a file and build the objects from it.',
+        'When you get a new phone, you do not retype your contacts. The phone reads saved data, one entry at a time, and makes a contact from each.',
+        'Your program does the same with pets.txt. Each line of the file describes one pet, like Rex,dog. One line in, one Pet object out.',
+        'for line in f: hands you one line of the file on each pass. The line is one piece of text, with an invisible end-of-line mark on the end.',
+        'line.strip() removes that mark. Then .split(",") cuts the text at the comma into a list of pieces: first "Rex", then "dog".',
+        'parts[0] is "Rex" and parts[1] is "dog". Pet(parts[0], parts[1]) hands both to __init__, which stores them as the name and the kind.',
+        'pets.append() adds that new Pet to the list. The file has two lines, so the list ends up holding two Pet objects.',
+        'The catch: make the empty list once, before the loop. Make it inside the loop and it is emptied again on every line.',
+        'One more catch: everything read from a file is text. A number arrives as a string, so wrap it in int() before you do math with it.',
+        'Official terms: creating an object from a class is instantiation. Here each line of the file is used to instantiate one object, kept in a list.',
+      ].join('\n'),
       example: 'class Pet:\n    def __init__(self, name, kind):\n        self.name = name\n        self.kind = kind\n\npets = []\nf = open("pets.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    pets.append(Pet(parts[0], parts[1]))\nf.close()\nprint(len(pets), pets[0].name)',
       exampleFiles: { 'pets.txt': 'Rex,dog\nTom,cat\n' },
       walkthrough: [

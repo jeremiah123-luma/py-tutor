@@ -16,8 +16,18 @@ export const files: Concept = {
     {
       subskill: 'open-read',
       title: 'Opening a file and reading it',
-      define:
-        'The open() built-in function creates a file object, so a program can read a file instead of using keyboard entry. file.read() returns the file contents as a string. file.close() closes the file, after which no more reads or writes to the file are allowed.',
+      define: [
+        'Everything in a variable is gone when your program ends. A file is text saved on the computer, so it is still there the next time you run.',
+        'Think of a paper notebook kept on a shelf. What is written in it stays there, whether or not anyone is reading it.',
+        'To read a notebook, you first take it off the shelf and open it. open("myfile.txt") does that for the file named myfile.txt.',
+        'open() hands you back the opened notebook. Python calls that a file object. f = open("myfile.txt") keeps it in the variable f.',
+        'f.read() reads the whole notebook, first line to last, and gives you all of it as one string. contents = f.read() keeps that string.',
+        'f.close() shuts the notebook and puts it back on the shelf. After that, f cannot be used to read or write anymore.',
+        'contents is your own copy of the text, an ordinary string. So print(contents) still works after the file is closed.',
+        'The catch: f is not the text. f is the open notebook. The text only reaches your program when you call f.read().',
+        'The file name is a string. open("myfile.txt") opens that exact name. open(name) opens whatever name the variable name holds.',
+        'Official terms: the open() built-in function creates a file object. file.read() returns the file contents as a string. file.close() closes the file.',
+      ].join('\n'),
       example:
         'print("Opening file myfile.txt.")\nf = open("myfile.txt") # create file object\n\nprint("Reading file myfile.txt.")\ncontents = f.read() # read file text into a string\n\nprint("Closing file myfile.txt.")\nf.close() # close the file\n\nprint("\\nContents of myfile.txt:")\nprint(contents)',
       exampleFiles: { 'myfile.txt': "Because he's the hero Gotham deserves,\nbut not the one it needs right now.\n" },
@@ -70,8 +80,18 @@ export const files: Concept = {
     {
       subskill: 'lines',
       title: 'Going through a file one line at a time',
-      define:
-        'file.readline() returns a single line. file.readlines() returns a list of strings, one per line. for line in f: goes through the file one line per pass until the end-of-file (EOF). Every line keeps its newline "\\n" (except a last line with nothing after it), and .strip() cuts it off.',
+      define: [
+        'f.read() gives you the whole file as one big string. Often you want one line at a time instead, like one name or one pet per line.',
+        'Back to the notebook. When you open it, your finger rests on the first line. As you read, your finger moves down and keeps your place.',
+        'f.readline() reads one line, the one under your finger, then moves your finger down. In pets.txt the first call gives you the cat line.',
+        'for line in f: reads every line that is left, one per pass. The variable line holds the current one. The loop ends when the file runs out.',
+        'Your finger never jumps back to the top. The example already read cat with f.readline(), so the loop starts at dog.',
+        'Lines in a file end with a hidden character that means: start a new line. Python calls it a newline and writes it "\\n".',
+        'The newline comes along with the line. So first is "cat\\n", and len(first) is 4, not 3. Three letters plus the newline.',
+        'The catch: print() adds its own newline too, so printing a line as it is leaves a blank line after it.',
+        'line.strip() gives you the line with the newline cut off the end. That is why the example prints line.strip() and not line.',
+        'Official terms: file.readline() returns a single line. file.readlines() returns a list of strings, one per line. EOF means end-of-file.',
+      ].join('\n'),
       example: 'f = open("pets.txt")\nfirst = f.readline()\nprint(len(first))\nfor line in f:\n    print(line.strip())\nf.close()',
       exampleFiles: { 'pets.txt': 'cat\ndog\nfish\n' },
       walkthrough: [
@@ -119,8 +139,18 @@ export const files: Concept = {
     {
       subskill: 'parse',
       title: 'Pulling numbers out of a file',
-      define:
-        'Read the file contents, iterate over each line to process the data values, then compute a result like the average. Every line is a string, even "105", so int() turns it into a number. When a line has several pieces, .split() cuts it apart at the spaces, or .split("\\t") at tabs.',
+      define: [
+        'Files often hold numbers: scores, prices, sales. To total or average them, you first have to get them out of the file as numbers.',
+        'In a notebook, 105 written on a line is ink in the shape of three digits. You can read it, but the page cannot add it to anything.',
+        'A file is the same. Every line you read is a string, even "105". Add two strings and they are glued: "105" + "65" is "10565".',
+        'int() turns a string of digits into a real whole number. int("105") is the number 105, and now you can do math with it.',
+        'lines = f.readlines() reads every line into one list of strings: "105\\n", "65\\n", "78\\n". After that the file can be closed.',
+        'for ln in lines: goes through that list. total += int(ln) turns each line into a number and adds it to the running total.',
+        'int() ignores the newline on the end, so int("105\\n") is still 105. No strip is needed for that line.',
+        'len(lines) is how many lines there were, which is 3. total ends at 248, so total/len(lines) is the average, about 82.67.',
+        'When a line has two pieces, like Mon 12, line.split() cuts it at the space into a list: ["Mon", "12"]. The 12 is still a string.',
+        'Official terms: read the file contents, iterate over each line to process the data values, then compute a result such as the average.',
+      ].join('\n'),
       example: 'f = open("mydata.txt")\nlines = f.readlines()\nf.close()\ntotal = 0\nfor ln in lines:\n    total += int(ln)\navg = total/len(lines)\nprint(f"Average value: {avg}")',
       exampleFiles: { 'mydata.txt': '105\n65\n78\n' },
       walkthrough: [
@@ -174,8 +204,17 @@ export const files: Concept = {
     {
       subskill: 'write',
       title: 'Writing a new file',
-      define:
-        'The mode is the second argument of open(). "w" opens the file for writing: if the file does not exist, it is created, and the contents of an existing file are overwritten. file.write() only accepts string arguments and does not add a newline, so you write "\\n" yourself.',
+      define: [
+        'So far your program has only read files. Writing lets it save its results, so they are still there after the program ends.',
+        'With the notebook, you decide before you open it: am I here to read it, or to write in it. Python makes you say which in open().',
+        'That choice is called the mode. It is the second thing you give open(). Leave it out and you get "r", which means read.',
+        'open("log.txt", "w") opens log.txt for writing. If there is no log.txt yet, Python makes a new empty one.',
+        'The catch with "w": if log.txt already exists, everything in it is erased the moment you open it. You start on a blank first page.',
+        'f.write("first line\\n") puts that text in the file. Unlike print(), write() never starts a new line for you. You add "\\n" yourself.',
+        'write() only takes a string. f.write(42) is an error. So the example writes str(42) + "\\n", which is the string "42\\n".',
+        'f.close() matters most when writing. Python may hold your text in memory for a while. Closing makes sure all of it lands in the file.',
+        'Official terms: mode "w" opens the file for writing. If the file does not exist, it is created. Contents of an existing file are overwritten.',
+      ].join('\n'),
       exampleFiles: {},
       example: 'f = open("log.txt", "w")\nf.write("first line\\n")\nf.write(str(42) + "\\n")\nf.close()\nf = open("log.txt")\nprint(f.read())\nf.close()',
       walkthrough: [
@@ -232,8 +271,18 @@ export const files: Concept = {
     {
       subskill: 'append',
       title: 'Adding to the end of a file',
-      define:
-        'Mode "a" opens the file for appending: writes are added to the end of the existing contents. Mode "w" overwrites the existing contents. Both create the file if it does not exist.',
+      define: [
+        'Some files grow over time: a log, a list of visits, a shopping list. You want to add a line and keep everything already there.',
+        'In the notebook, that means going to the first empty line after the last thing written, and writing from there.',
+        'Python calls this appending, which means adding to the end. The mode for it is "a".',
+        'list.txt already has one line: milk. open("list.txt", "a") opens it, leaves milk alone, and gets ready to write after it.',
+        'f.write("eggs\\n") adds eggs at the end. Now the file has two lines: milk, then eggs.',
+        'The catch: with "w" in place of "a", opening the file would erase milk first. The file would end up with only eggs.',
+        'Both "a" and "w" make a new file if there is none yet. They only act differently when the file already has something in it.',
+        'You still write "\\n" yourself. Leave it off and the next thing you add lands on the same line, right against eggs.',
+        'A file opened with "a" is for writing only. To see the result, the example closes it, then opens it again to read.',
+        'Official terms: mode "a" opens the file for appending. Writes are added to the end of the existing contents. Mode "w" overwrites them.',
+      ].join('\n'),
       example: 'f = open("list.txt", "a")\nf.write("eggs\\n")\nf.close()\nf = open("list.txt")\nprint(f.read())\nf.close()',
       exampleFiles: { 'list.txt': 'milk\n' },
       walkthrough: [
@@ -283,8 +332,18 @@ export const files: Concept = {
     {
       subskill: 'file-to-dict',
       title: 'From a file into a dictionary, and back out',
-      define:
-        'A file of "name,score" lines fits neatly into a dictionary: the name is the key and the score is the value. Once it\'s in a dictionary you can add things up by name, then write a summary file.',
+      define: [
+        'A file keeps its lines in the order they were written. To find one person in it, you have to read down the lines until you hit them.',
+        'Picture a notebook with a name and a score on each line: Ana,90 then Ben,72 then Ana,60. A fine record, but slow to look things up in.',
+        'A dictionary is fast at exactly that. Copy each line in, with the name as the key and the score as the value. Then scores["Ana"] finds her at once.',
+        'scores = {} starts an empty dictionary. for line in f: then hands you the file one line at a time.',
+        'line.strip() cuts the newline off the end. Then .split(",") cuts the line at the comma, so "Ana,90" becomes ["Ana", "90"].',
+        'Two names on the left of = catch the two pieces at once. With name, score on the left, name gets "Ana" and score gets "90".',
+        'scores[name] = int(score) stores it. The name is the key. int() turns the string "90" into the number 90, so you can do math with it.',
+        'The catch: a dictionary holds each key only once. Ana is in the file twice, so her 60 replaces her 90. The example prints Ana with 60.',
+        'To add scores up instead of replacing, check first. If the name is already a key, add to its value. If not, store it as a new key.',
+        'Official terms: a dictionary associates keys with values. Here each line of the file becomes one key-value pair, a name and its score.',
+      ].join('\n'),
       example: 'scores = {}\nf = open("scores.txt")\nfor line in f:\n    name, score = line.strip().split(",")\n    scores[name] = int(score)\nf.close()\nprint(scores)',
       exampleFiles: { 'scores.txt': 'Ana,90\nBen,72\nAna,60\n' },
       walkthrough: [
