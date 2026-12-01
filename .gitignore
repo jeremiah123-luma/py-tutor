@@ -30,3 +30,4 @@ test-results
 playwright-report
 public/vad
 __pycache__
+public/version.json

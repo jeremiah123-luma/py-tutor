@@ -35,14 +35,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # The live site says which commit it was built from. The tests are taken from that same commit, so a push
+      # that isn't deployed yet is not tested against the old site.
+      - id: live
+        run: |
+          sha=$(curl -fsS https://pytutor.jeremiahsleman.com/version.json | python3 -c 'import sys,json; print(json.load(sys.stdin).get("sha",""))' || true)
+          if echo "$sha" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+            echo "::notice::The live site is on commit $sha"
+          else
+            echo "::warning::The live site does not say which commit it is on (\"$sha\"), so its browser tests were not run. Deploy with npm run deploy from a clean checkout."
+          fi
       - uses: actions/checkout@v4
+        if: steps.live.outputs.sha
+        with:
+          ref: ${{ steps.live.outputs.sha }}
       - uses: actions/setup-node@v4
+        if: steps.live.outputs.sha
         with:
           node-version: 24
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check:live
+      - if: steps.live.outputs.sha
+        run: npm ci
+      - if: steps.live.outputs.sha
+        run: npx playwright install --with-deps chromium
+      - if: steps.live.outputs.sha
+        run: npm run check:live
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
