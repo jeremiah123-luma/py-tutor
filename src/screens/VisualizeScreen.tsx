@@ -132,14 +132,45 @@ export function VisualizeScreen({
     [concepts],
   );
 
-  const go = async () => {
+  /** `lines`/`at`: run again with the value he just typed for a waiting input(), and stay on the step he was on. */
+  const go = async (lines?: string[], at = 0) => {
     setBusy(true);
-    const r = await visualize(code, stdin === '' ? [] : stdin.split('\n'), Object.fromEntries(files.filter(([n]) => n.trim())));
+    const r = await visualize(code, lines ?? (stdin === '' ? [] : stdin.split('\n')), Object.fromEntries(files.filter(([n]) => n.trim())));
     setBusy(false);
     setRan(code);
     setRes(r);
-    setI(0);
+    setI(Math.max(0, Math.min(at, r.steps.length - 1)));
   };
+  // The program stopped at an input() with nothing left to read: ask for the value right there instead of an error.
+  const [typed, setTyped] = useState('');
+  const answer = (at: number) => {
+    const lines = [...(stdin === '' ? [] : stdin.split('\n')), typed];
+    setStdin(lines.join('\n'));
+    setTyped('');
+    void go(lines, at);
+  };
+  const askInput = (at: number) => (
+    <form
+      className="mt-2 flex flex-wrap items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!busy) answer(at);
+      }}
+    >
+      <p className="basis-full text-sm text-ink">Your program is waiting at input(). Type a value and press Enter.</p>
+      <input
+        autoFocus
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        aria-label="Type what the program should read"
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        className="min-w-[8rem] flex-1 rounded-md border border-accent/60 bg-surface px-2.5 py-1.5 font-code text-sm text-ink focus-visible:border-accent"
+      />
+      <button type="submit" className="press h-9 rounded-md border border-line bg-surface-2 px-3 text-sm font-medium text-ink hover:border-accent">Enter</button>
+    </form>
+  );
 
   const steps = res?.steps ?? [];
   const stepping = !!res && steps.length > 0;
@@ -234,7 +265,9 @@ export function VisualizeScreen({
                   {res.stopped && ` (stopped after ${res.maxSteps} steps: a loop may never end)`}
                 </p>
                 <p className="mt-1 min-h-[2.75rem] text-[0.9375rem] leading-snug text-ink">{describeStep(step, i)}</p>
-                {step.event === 'error' && res?.error?.friendly && <p className="mt-1 text-sm text-ink-2">{res.error.friendly}</p>}
+                {res?.needsInput && i === steps.length - 1
+                  ? askInput(i)
+                  : step.event === 'error' && res?.error?.friendly && <p className="mt-1 text-sm text-ink-2">{res.error.friendly}</p>}
                 <p className="mt-1 flex gap-4 text-xs text-ink-3">
                   <span><span className="text-ok/80">➜</span> line that just ran</span>
                   <span><span className="text-accent">➜</span> next line to run</span>
@@ -347,7 +380,9 @@ export function VisualizeScreen({
             }}
             onReset={() => setLayout({ lw: undefined })}
           />
-          {res?.error && !stepping ? (
+          {res?.needsInput && !stepping ? (
+            <div className="m-4 rounded-lg border border-line bg-surface p-4">{askInput(0)}</div>
+          ) : res?.error && !stepping ? (
             <div className="m-4 rounded-lg border border-err/40 bg-err-bg p-4">
               <p className="font-medium text-err">{res.error.type}{res.error.line ? ` on line ${res.error.line}` : ''}: {res.error.message}</p>
               {res.error.friendly && <p className="mt-1 text-ink-2">{res.error.friendly}</p>}

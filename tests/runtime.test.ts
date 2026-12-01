@@ -27,6 +27,18 @@ describe('runtime', () => {
     expect(r.error?.line).toBe(2);
   });
 
+  it('says it is waiting for input (not just crashed) when input() has nothing to read', async () => {
+    const r = await py.run('name = input("Name: ")\nprint("Hi", name)', []);
+    expect(r.needsInput).toBe(true);
+    expect(r.stdout).toBe('Name: ');
+    // an EOFError the program raises on its own is a plain error
+    expect((await py.run('raise EOFError("x")', [])).needsInput).toBeUndefined();
+    // typing the value and running again finishes it
+    const again = await py.run('name = input("Name: ")\nprint("Hi", name)', ['Jeremy']);
+    expect(again.needsInput).toBeUndefined();
+    expect(again.stdout).toBe('Name: Hi Jeremy\n');
+  });
+
   it('reads seeded files and writes new ones', async () => {
     const code = 'with open("grades.txt") as f:\n    total = sum(int(x) for x in f.read().split())\nwith open("out.txt","w") as f:\n    f.write(str(total))';
     const r = await py.run(code, [], { 'grades.txt': '90 80\n70' });

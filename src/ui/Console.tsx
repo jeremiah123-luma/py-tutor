@@ -90,11 +90,44 @@ export interface ConsoleProps {
   running?: boolean;
   /** The program input box only matters when he is writing code that calls input(). */
   showInput?: boolean;
+  /** The program stopped at an input(): he typed the value here, so run again with it. */
+  onAnswerInput?: (line: string) => void;
 }
 
-export function Console({ run, grade, programInput, onProgramInputChange, running, showInput = true }: ConsoleProps) {
+/** Where a waiting input() reads from: a line to type on, right after whatever the program printed. */
+function InputLine({ onAnswer }: { onAnswer: (line: string) => void }) {
+  const [v, setV] = useState('');
+  return (
+    <form
+      className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onAnswer(v);
+      }}
+    >
+      <span className="font-code text-accent" aria-hidden="true">›</span>
+      <input
+        autoFocus
+        value={v}
+        onChange={(e) => setV(e.target.value)}
+        aria-label="Type what the program should read"
+        spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        className="min-w-[8rem] flex-1 rounded-md border border-accent/60 bg-code-bg px-2 py-1 font-code text-[13.5px] focus-visible:border-accent"
+      />
+      <button type="submit" className="press rounded-md border border-line bg-surface-2 px-2.5 py-1 font-ui text-sm font-medium text-ink hover:border-accent">
+        Enter
+      </button>
+      <span className="basis-full font-ui text-sm text-ink-2">Your program is waiting at input(). Type a value and press Enter.</span>
+    </form>
+  );
+}
+
+export function Console({ run, grade, programInput, onProgramInputChange, running, showInput = true, onAnswerInput }: ConsoleProps) {
   const [tab, setTab] = useState<'output' | 'tests'>(grade ? 'tests' : 'output');
   const activeTab = grade ? tab : 'output';
+  const waiting = !!run?.needsInput && !!onAnswerInput;
   return (
     <section aria-label="Console" className="flex min-h-0 flex-col">
       <div role="tablist" className="flex items-center gap-1 border-b border-line px-3">
@@ -134,13 +167,14 @@ export function Console({ run, grade, programInput, onProgramInputChange, runnin
                   {'\n'}This kept running for over 3 seconds, so it was stopped. Look for a loop that never ends.
                 </span>
               )}
-              {run.error && !run.timedOut && (
+              {waiting && <InputLine key={programInput} onAnswer={onAnswerInput!} />}
+              {run.error && !run.timedOut && !waiting && (
                 <span className="block pt-1 text-err">
                   {run.error.type}: {run.error.message}
                   {run.error.line ? ` (line ${run.error.line})` : ''}
                 </span>
               )}
-              {run.error?.friendly && !run.timedOut && <span className="block pt-2 font-ui text-sm text-ink">{run.error.friendly}</span>}
+              {run.error?.friendly && !run.timedOut && !waiting && <span className="block pt-2 font-ui text-sm text-ink">{run.error.friendly}</span>}
               {!run.stdout && !run.error && !run.timedOut && !run.changedFiles && <span className="font-ui text-sm text-ink-3">The program ran but printed nothing.</span>}
             </pre>
           ) : (

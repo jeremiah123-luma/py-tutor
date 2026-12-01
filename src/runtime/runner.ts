@@ -122,6 +122,17 @@ export class PyRunner {
         st.out = acc;
       }
     }
+    if (v.needsInput) {
+      // It is waiting at an input(), not crashed: end on the line that asks (with any prompt it printed), so the
+      // screen can take the value there and carry on.
+      let k = v.steps.length;
+      while (k > 0 && v.steps[k - 1].event !== 'line') k--;
+      if (k > 0) {
+        const out = v.steps[v.steps.length - 1].out;
+        v.steps = v.steps.slice(0, k);
+        v.steps[k - 1] = { ...v.steps[k - 1], out };
+      }
+    }
     return v;
   }
 

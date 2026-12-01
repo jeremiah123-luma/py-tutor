@@ -28,3 +28,61 @@ export function draftStore(user: string, concept: string, subskill: string) {
     },
   };
 }
+
+// Everything else worth remembering if the page closes: the conversation with the tutor and the round's counters,
+// what is in the program-input box, a message being typed, and which lesson was open. All per account, on this device.
+function read<T>(k: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(k) ?? 'null') as T | null;
+  } catch {
+    return null;
+  }
+}
+function write(k: string, v: unknown) {
+  try {
+    if (v == null || v === '') localStorage.removeItem(k);
+    else localStorage.setItem(k, JSON.stringify(v));
+  } catch {
+    /* storage full or blocked: it just isn't kept */
+  }
+}
+
+// Writes that happen many times a second (a tutor reply streaming in) are saved a moment later, and always before
+// the page goes away.
+const waiting = new Map<string, unknown>();
+let timer: ReturnType<typeof setTimeout> | undefined;
+export function flushSaved() {
+  clearTimeout(timer);
+  timer = undefined;
+  for (const [k, v] of waiting) write(k, v);
+  waiting.clear();
+}
+function writeSoon(k: string, v: unknown) {
+  waiting.set(k, v);
+  timer ??= setTimeout(flushSaved, 400);
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', flushSaved);
+  window.addEventListener('beforeunload', flushSaved);
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flushSaved());
+}
+
+/** One saved value under a key. `soon` batches quick repeated saves. */
+export function saved<T>(k: string) {
+  return {
+    load: () => (waiting.has(k) ? (waiting.get(k) as T | null) : read<T>(k)),
+    save: (v: T | null) => writeSoon(k, v),
+    clear: () => {
+      waiting.delete(k);
+      write(k, null);
+    },
+  };
+}
+
+const lessonKey = (what: string, user: string, concept: string, subskill: string) => `py-tutor.${what}.${user}.${concept}.${subskill}`;
+/** The conversation and round counters for one lesson (the engine's SavedWork). */
+export const workStore = <T>(user: string, concept: string, subskill: string) => saved<T>(lessonKey('work', user, concept, subskill));
+/** What is typed in the program-input box for one lesson. */
+export const inputStore = (user: string, concept: string, subskill: string) => saved<{ text: string }>(lessonKey('input', user, concept, subskill));
+/** The lesson that was open when the page closed, so opening the site again lands back in it. */
+export const openStore = (user: string) => saved<{ concept: string; index: number }>(`py-tutor.open.${user}`);

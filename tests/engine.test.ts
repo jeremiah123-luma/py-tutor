@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { nodeRunner } from './helpers';
 import { concepts } from '../src/curriculum';
-import { Session, codeOnScreen, type EngineDeps } from '../src/loop/engine';
+import { Session, codeOnScreen, sampleInputFor, type EngineDeps } from '../src/loop/engine';
 import { emptyProgress, sub } from '../src/loop/progress';
 import type { TutorAsk } from '../src/loop/api';
 import type { Progress } from '../src/types';
@@ -183,10 +183,16 @@ for (const concept of Object.values(concepts)) {
         expect(s.state.lastRun, 'output from the example must not carry into Try it').toBeUndefined();
         expect(codeOnScreen(lesson, s.state)).toBe(lesson.doit.starter);
         s.setCode(lesson.doit.reference);
-        const t = lesson.doit.tests.find((x) => !x.hidden) ?? lesson.doit.tests[0];
-        const r = await s.run((t.stdin ?? []).join('\n'));
+        // Run on Try it works on the first press: the input box starts with the sample input (regression: it started
+        // empty, so every program that calls input() stopped with EOFError while Check passed).
+        const r = await s.run(sampleInputFor(lesson));
         expect(ran.at(-1)).toBe(lesson.doit.reference);
         expect(r?.error, JSON.stringify(r?.error)).toBeUndefined();
+        // and with the box cleared it waits for the value instead of crashing
+        if (/\binput\s*\(/.test(lesson.doit.reference)) {
+          const empty = await s.run('');
+          if (empty?.error) expect(empty.needsInput, JSON.stringify(empty.error)).toBe(true);
+        }
       }, 30_000);
     });
   });

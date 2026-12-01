@@ -18,6 +18,10 @@ export interface TutorRequest {
   grade?: GradeResult;
   hintsUsed?: number;
   history?: { role: 'tutor' | 'learner'; text: string }[];
+  /** Code they selected in the editor and are asking about (lines are 1-based, in the code on their screen). */
+  selection?: { text: string; fromLine: number; toLine: number };
+  /** A screenshot they attached to the message. */
+  image?: { mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string };
   /** Set by the server from the signed-in account, never by the browser. */
   learnerName?: string;
 }
@@ -103,10 +107,18 @@ const TASK: Record<TutorKind, string> = {
 
 export function buildMessages(req: TutorRequest, concept: Concept, lesson: Lesson) {
   const name = (req.learnerName ?? '').replace(/[<>"]/g, '').trim() || 'Student';
+  // before Try it the code on their screen is the lesson's example, not something they wrote
+  const onExample = !['doit', 'check', 'mastered'].includes(req.step);
   const ctx = [
     `<student name="${name}" />`,
     `<state mode="${req.mode}" step="${req.step}" hints_used="${req.hintsUsed ?? 0}" />`,
-    req.code ? `<student_code>\n${numbered(req.code)}\n</student_code>` : '',
+    req.code ? `<${onExample ? 'code_on_screen' : 'student_code'}>\n${numbered(req.code)}\n</${onExample ? 'code_on_screen' : 'student_code'}>` : '',
+    req.selection
+      ? `<student_selected lines="${req.selection.fromLine}-${req.selection.toLine}">\n${req.selection.text}\n</student_selected>\nThey highlighted that part of the code on their screen and are asking about it. Answer about exactly that part: what it is and what it does there, in plain words.`
+      : '',
+    req.image
+      ? '<attached_screenshot>They attached the screenshot below to this message. Read it and use it to answer. Every rule still applies to what it shows: if it is a graded lab, homework, or exam question, coach the idea with hints only and never write its code.</attached_screenshot>'
+      : '',
     req.grade ? gradeBlock(req.grade) : '',
     `<task>${TASK[req.kind]}</task>`,
   ]
@@ -118,9 +130,21 @@ export function buildMessages(req: TutorRequest, concept: Concept, lesson: Lesso
     ? `<recent_conversation>\n${recent.map((t) => `${t.role === 'tutor' ? 'Tutor' : name}: ${t.text}`).join('\n')}\n</recent_conversation>\n`
     : '';
   const said = req.learnerText ? `\n<student_says>\n${req.learnerText}\n</student_says>` : '';
-  return [{ role: 'user' as const, content: `${ctx}\n${historyText}${said}`.trim() }];
+  const text = `${ctx}\n${historyText}${said}`.trim();
+  if (!req.image) return [{ role: 'user' as const, content: text }];
+  return [
+    {
+      role: 'user' as const,
+      content: [
+        { type: 'image' as const, source: { type: 'base64' as const, media_type: req.image.mediaType, data: req.image.data } },
+        { type: 'text' as const, text },
+      ],
+    },
+  ];
 }
 
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const MAX_IMAGE_B64 = 4_000_000;
 const KINDS: TutorKind[] = ['ask', 'assess-talk', 'explain-grade', 'hint', 'assess-spoken-code'];
 const STEPS = ['define', 'example', 'walkthrough', 'talkthrough', 'feedback', 'doit', 'check', 'mastered', 'quiz'];
 
@@ -152,6 +176,15 @@ export function cleanTutorRequest(v: unknown): TutorRequest | null {
       })),
     };
   }
+  const line = (x: unknown) => Math.max(1, Math.min(5000, Math.floor(Number(x) || 1)));
+  const selText = str(o.selection?.text, 2000);
+  const selection = selText ? { text: selText, fromLine: line(o.selection.fromLine), toLine: Math.max(line(o.selection.fromLine), line(o.selection.toLine)) } : undefined;
+  // one screenshot, a known picture type, real base64, and small enough to be a screenshot (about 3 MB)
+  const img = o.image;
+  const image =
+    img && typeof img === 'object' && IMAGE_TYPES.includes(img.mediaType) && typeof img.data === 'string' && img.data.length > 0 && img.data.length <= MAX_IMAGE_B64 && /^[A-Za-z0-9+/]+={0,2}$/.test(img.data)
+      ? { mediaType: img.mediaType as NonNullable<TutorRequest['image']>['mediaType'], data: img.data as string }
+      : undefined;
   return {
     kind: o.kind,
     concept: o.concept,
@@ -162,6 +195,8 @@ export function cleanTutorRequest(v: unknown): TutorRequest | null {
     code: str(o.code, 8000),
     grade,
     hintsUsed: Math.max(0, Math.min(20, Math.floor(Number(o.hintsUsed) || 0))),
+    selection,
+    image,
     history: (Array.isArray(o.history) ? o.history : [])
       .slice(-8)
       .filter((t: any) => t && typeof t.text === 'string')

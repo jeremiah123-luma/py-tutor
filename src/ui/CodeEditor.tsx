@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import type { CodeQuote } from '../types';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
-import { EditorView, Decoration, type DecorationSet } from '@codemirror/view';
-import { RangeSetBuilder, type Extension } from '@codemirror/state';
+import { EditorView, Decoration, showTooltip, type DecorationSet, type Tooltip } from '@codemirror/view';
+import { RangeSetBuilder, StateField, type EditorState, type Extension } from '@codemirror/state';
 import { HighlightStyle, syntaxHighlighting, indentUnit } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
@@ -32,7 +33,72 @@ const theme = EditorView.theme({
   },
   '.cm-matchingBracket': { backgroundColor: 'var(--surface-2)', outline: '1px solid var(--line-strong)' },
   '.cm-hl-line': { borderRadius: '4px' },
+  '.cm-tooltip.cm-ask-tip': { border: 'none', backgroundColor: 'transparent', zIndex: '20' },
+  '.cm-ask-tip button': {
+    margin: '6px 0',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    height: '32px',
+    padding: '0 12px',
+    borderRadius: '999px',
+    border: '1px solid var(--line-strong)',
+    backgroundColor: 'var(--surface-2)',
+    color: 'var(--ink)',
+    fontFamily: 'var(--font-ui)',
+    fontSize: '13.5px',
+    fontWeight: '500',
+    cursor: 'pointer',
+    boxShadow: '0 6px 24px rgb(0 0 0 / 0.45)',
+    whiteSpace: 'nowrap',
+  },
+  '.cm-ask-tip button:hover': { borderColor: 'var(--accent)' },
 });
+
+/** The selected code and the lines it sits on. */
+function selectionQuote(state: EditorState): CodeQuote | null {
+  const sel = state.selection.main;
+  const text = state.sliceDoc(sel.from, sel.to);
+  if (!text.trim()) return null;
+  // a selection that ends right at the start of a line doesn't include that line
+  const end = sel.to > sel.from && state.doc.lineAt(sel.to).from === sel.to ? sel.to - 1 : sel.to;
+  return { text, fromLine: state.doc.lineAt(sel.from).number, toLine: state.doc.lineAt(end).number };
+}
+
+/** Selecting code brings up "Ask about this" next to it. */
+function askAboutSelection(ask: { current?: (q: CodeQuote) => void }): Extension {
+  const tip = (state: EditorState): Tooltip | null => {
+    const sel = state.selection.main;
+    if (!selectionQuote(state)) return null;
+    return {
+      pos: sel.head,
+      above: sel.head < sel.anchor,
+      strictSide: false,
+      arrow: false,
+      create: (view) => {
+        const dom = document.createElement('div');
+        dom.className = 'cm-ask-tip';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = 'Ask about this';
+        b.setAttribute('aria-label', 'Ask the tutor about the selected code');
+        b.onmousedown = (e) => e.preventDefault(); // keep the selection
+        b.onclick = () => {
+          const q = selectionQuote(view.state);
+          if (q) ask.current?.(q);
+          view.dispatch({ selection: { anchor: view.state.selection.main.head } });
+        };
+        dom.appendChild(b);
+        return { dom };
+      },
+    };
+  };
+  return StateField.define<Tooltip | null>({
+    create: tip,
+    update: (value, tr) => (tr.docChanged || tr.selection ? tip(tr.state) : value),
+    provide: (f) => showTooltip.from(f),
+  });
+}
 
 const highlight = HighlightStyle.define([
   { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.operatorKeyword, t.bool, t.null], color: 'var(--syn-keyword)' },
@@ -66,9 +132,14 @@ export interface CodeEditorProps {
   focus?: boolean;
   label: string;
   minHeight?: string;
+  /** He selected some code and tapped "Ask about this". */
+  onAsk?: (quote: CodeQuote) => void;
 }
 
-export function CodeEditor({ value, onChange, readOnly, highlightLines = [], focus, label, minHeight = '12rem' }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, readOnly, highlightLines = [], focus, label, minHeight = '12rem', onAsk }: CodeEditorProps) {
+  const ask = useRef(onAsk);
+  ask.current = onAsk;
+  const canAsk = !!onAsk;
   const key = highlightLines.join(',');
   const extensions = useMemo(
     () => [
@@ -79,9 +150,10 @@ export function CodeEditor({ value, onChange, readOnly, highlightLines = [], foc
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ 'aria-label': label }),
       lineDecorations(highlightLines, !!focus),
+      ...(canAsk ? [askAboutSelection(ask)] : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, focus, label],
+    [key, focus, label, canAsk],
   );
   return (
     <CodeMirror

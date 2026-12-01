@@ -33,7 +33,7 @@ FRIENDLY = {
     "ValueError": "The value had the right type but the wrong content, like int('abc').",
     "IndexError": "That position doesn't exist in the list. Lists start at 0 and stop at len - 1.",
     "ZeroDivisionError": "Something got divided by zero.",
-    "EOFError": "The program asked for more input than was given. Add another line in the program input box.",
+    "EOFError": "The program asked for input and there was nothing left to read. Type the value under the output, or add a line in the program input box.",
     "UnsupportedOperation": "The file was opened in the wrong mode. 'r' reads, 'w' writes, 'a' adds to the end.",
 }
 
@@ -156,10 +156,14 @@ def run(code, stdin=None, files=None, check=None, trace=False):
     lines = list(stdin or [])
     out, err = io.StringIO(), io.StringIO()
 
+    starved = [False]  # input() was called with nothing left to read: the screen asks for the value and runs again
+
     def fake_input(prompt=""):
         out.write(str(prompt))
         if not lines:
+            starved[0] = True
             raise EOFError("EOF when reading a line")
+        starved[0] = False
         return lines.pop(0)  # zyBooks: prompt is printed, the typed input is not
 
     g = {"__name__": "__main__", "__builtins__": builtins}
@@ -232,6 +236,8 @@ def run(code, stdin=None, files=None, check=None, trace=False):
         res["checkStdout"] = out.getvalue()[before_check:]
     if error:
         res["error"] = error
+        if starved[0] and error["type"] == "EOFError":
+            res["needsInput"] = True
     if trace:
         res["steps"] = steps
     if check is not None:
@@ -305,10 +311,14 @@ def visualize(code, stdin=None, files=None):
     lines = list(stdin or [])
     out = io.StringIO()
 
+    starved = [False]
+
     def fake_input(prompt=""):
         out.write(str(prompt))
         if not lines:
+            starved[0] = True
             raise EOFError("EOF when reading a line")
+        starved[0] = False
         val = lines.pop(0)
         out.write(val + "\n")  # show what was typed, like a real terminal
         return val
@@ -511,6 +521,8 @@ def visualize(code, stdin=None, files=None):
     res = {"steps": steps, "stdout": out.getvalue(), "stopped": stopped, "maxSteps": VIZ_MAX_STEPS, "outDelta": True}
     if error:
         res["error"] = error
+        if starved[0] and error["type"] == "EOFError":
+            res["needsInput"] = True
     return res
 
 def handle(req_json):

@@ -100,7 +100,7 @@ const TTS_INSTRUCTIONS =
   'Voice: a warm, relaxed, encouraging tutor in his twenties sitting next to a friend. Natural conversational pace, slightly slower when reading code aloud. Friendly, never salesy or theatrical. Small natural pauses between ideas.';
 
 const isLocal = (c: C) => ['localhost', '127.0.0.1'].includes(new URL(c.req.url).hostname);
-const budget = (c: C) => Number(c.env.MONTHLY_BUDGET_USD ?? '30');
+const budget = (c: C) => Number(c.env.MONTHLY_BUDGET_USD ?? '40');
 const SID = 'sid';
 /** Holds the restore token on the device that just deleted an account. */
 const RID = 'restore';

@@ -60,6 +60,20 @@ describe('visualizer', () => {
     expect(Object.fromEntries(inInit.frames[1].vars).self[0]).toBe('ref');
   });
 
+  it('stops on the line that waits for input, and carries on once the value is given', async () => {
+    const code = 'a = input("A: ")\nb = input("B: ")\nprint(a, b)\n';
+    const r = await py.visualize(code, ['1'], {});
+    expect(r.needsInput).toBe(true);
+    const last = r.steps[r.steps.length - 1];
+    expect(last.event).toBe('line');
+    expect(last.line).toBe(2);
+    expect(last.out).toBe('A: 1\nB: ');
+    const done = await py.visualize(code, ['1', '2'], {});
+    expect(done.needsInput).toBeUndefined();
+    expect(done.steps[r.steps.length - 1].line).toBe(2);
+    expect(done.stdout).toContain('1 2');
+  });
+
   it('reads files and input like a real run', async () => {
     const r = await py.visualize('f = open("a.txt")\nline = f.readline().strip()\nf.close()\nn = input("N: ")\nprint(line, n)\n', ['7'], { 'a.txt': 'hello\n' });
     expect(r.error).toBeUndefined();

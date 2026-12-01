@@ -17,13 +17,28 @@ export interface DrillScreenProps {
   grade: (code: string, problem: Problem) => Promise<GradeResult>;
   onExit: () => void;
   conceptTitle: (id: ConceptId) => string;
+  /** Keeps the exam in progress on this device, so closing the page doesn't lose it (the clock keeps running). */
+  store?: { save(v: SavedDrill | null): void; clear(): void };
+  /** An exam that was in progress when the page closed. */
+  resume?: SavedDrill | null;
+}
+
+/** A practice exam part-way through: the questions, when it ends, and everything answered so far. */
+export interface SavedDrill {
+  drill: Drill;
+  end: number;
+  i: number;
+  answers: Record<string, ShortAnswer>;
+  codes: string[];
+  grades: (GradeResult | null)[];
+  gradedFor: string[];
 }
 
 
 /** Time left, from a fixed end time (so a locked phone or a background tab can't pause or drift it). */
-function useClock(minutes: number, running: boolean) {
-  const end = useRef(Date.now() + minutes * 60_000);
-  const [left, setLeft] = useState(minutes * 60);
+function useClock(minutes: number, running: boolean, endAt?: number) {
+  const end = useRef(endAt ?? Date.now() + minutes * 60_000);
+  const [left, setLeft] = useState(() => Math.max(0, Math.round((end.current - Date.now()) / 1000)));
   useEffect(() => {
     if (!running) return;
     const tick = () => setLeft(Math.max(0, Math.round((end.current - Date.now()) / 1000)));
@@ -35,23 +50,33 @@ function useClock(minutes: number, running: boolean) {
       document.removeEventListener('visibilitychange', tick);
     };
   }, [running]);
-  return { left, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
+  return { left, end: end.current, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
 }
 
-export function DrillScreen({ drill, grade, onExit, conceptTitle }: DrillScreenProps) {
+export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, resume }: DrillScreenProps) {
+  const onExit = () => {
+    store?.clear(); // left or finished: nothing to come back to
+    exit();
+  };
   const total = drill.short.length + drill.coding.length;
-  const [i, setI] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, ShortAnswer>>({});
-  const [codes, setCodes] = useState<string[]>(() => drill.coding.map((c) => c.problem.starter));
-  const [grades, setGrades] = useState<(GradeResult | null)[]>(() => drill.coding.map(() => null));
+  const [i, setI] = useState(resume?.i ?? 0);
+  const [answers, setAnswers] = useState<Record<string, ShortAnswer>>(resume?.answers ?? {});
+  const [codes, setCodes] = useState<string[]>(() => resume?.codes ?? drill.coding.map((c) => c.problem.starter));
+  const [grades, setGrades] = useState<(GradeResult | null)[]>(() => resume?.grades ?? drill.coding.map(() => null));
   const [checking, setChecking] = useState(false);
-  const gradedFor = useRef<string[]>(drill.coding.map(() => ''));
+  const gradedFor = useRef<string[]>(resume?.gradedFor ?? drill.coding.map(() => ''));
   const codesRef = useRef(codes);
   codesRef.current = codes;
   const [done, setDone] = useState(false);
   const [timeUp, setTimeUp] = useState(false);
   const [finishing, setFinishing] = useState(false);
-  const { left, text: clock } = useClock(drill.minutes, !done);
+  const { left, end, text: clock } = useClock(drill.minutes, !done, resume?.end);
+  // Everything answered so far is saved as it changes; once it is scored there is nothing left to resume.
+  useEffect(() => {
+    if (done) store?.clear();
+    else store?.save({ drill, end, i, answers, codes, grades, gradedFor: gradedFor.current });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done, i, answers, codes, grades]);
 
   // Score it: any coding problem he didn't check (or changed since checking) is graded now, as it stands.
   const finish = async () => {
@@ -74,13 +99,13 @@ export function DrillScreen({ drill, grade, onExit, conceptTitle }: DrillScreenP
 
   // Leaving mid-exam throws the attempt away, so ask once anything is answered.
   const started = Object.keys(answers).length > 0 || codes.some((c, k) => c !== drill.coding[k].problem.starter);
-  // Reloading or closing the tab mid-exam asks first, like the Leave button.
+  // Reloading or closing the tab mid-exam keeps it (saved above); with nowhere to save, it asks first instead.
   useEffect(() => {
-    if (done || !started) return;
+    if (done || !started || store) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [done, started]);
+  }, [done, started, store]);
   const leave = () => {
     if (!done && started && !window.confirm('Leave the practice exam? Your answers will be lost.')) return;
     onExit();

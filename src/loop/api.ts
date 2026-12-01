@@ -22,6 +22,10 @@ export interface TutorAsk {
   grade?: GradeResult;
   hintsUsed?: number;
   history?: { role: 'tutor' | 'learner'; text: string }[];
+  /** The code he selected in the editor and is asking about. */
+  selection?: { text: string; fromLine: number; toLine: number };
+  /** A screenshot he attached (base64). */
+  image?: { mediaType: string; data: string };
 }
 
 export interface Account {

@@ -6,7 +6,7 @@ import { sfx } from '../ui/sfx';
 import type { TraceStep } from '../types';
 import { StepPlayer } from '../ui/StepPlayer';
 import { Splitter, usePanelLayout } from '../ui/Splitter';
-import type { Concept, DrillQuestion, Mode, SessionState } from '../types';
+import type { CodeQuote, Concept, DrillQuestion, Mode, SessionState, Shot } from '../types';
 import { QuizRunner } from '../ui/QuizRunner';
 import { CodeEditor } from '../ui/CodeEditor';
 import { Console } from '../ui/Console';
@@ -32,10 +32,14 @@ export interface LessonScreenProps {
   onProgramInputChange: (v: string) => void;
   onCodeChange: (code: string) => void;
   onRun: () => void;
+  /** He typed the value an input() was waiting for. */
+  onAnswerInput?: (line: string) => void;
   onCheck: () => void;
   /** Ask the tutor (AI, uses today's AI help) to explain the last failed check. */
   onExplainCheck?: () => void;
-  onSend: (text: string) => void;
+  onSend: (text: string, extra?: { quote?: CodeQuote; shot?: Shot }) => void;
+  /** Where a half-typed message to the tutor is kept on this device. */
+  draftKey?: string;
   onStep: (dir: 'next' | 'back') => void;
   onHint?: () => void;
   onModeChange: (m: Mode) => void;
@@ -63,6 +67,8 @@ export function LessonScreen(p: LessonScreenProps) {
   const code = codeOnScreen(lesson, session);
   const defining = session.step === 'define';
   const [player, setPlayer] = useState<TraceStep[] | null>(null);
+  // code he selected in the editor to ask the tutor about
+  const [quote, setQuote] = useState<CodeQuote | null>(null);
   const [playerLine, setPlayerLine] = useState(0);
   const [tracing, setTracing] = useState(false);
   const canPlay = !showsOwnCode(session.step) && !defining && !!p.onTrace;
@@ -173,7 +179,7 @@ export function LessonScreen(p: LessonScreenProps) {
                 <Button variant="ghost" size="sm" onClick={() => setAskOpen(false)} icon={<X className="size-4" strokeWidth={2} />} aria-label="Close" />
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} />
+                <Conversation turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} />
               </div>
             </aside>
           )}
@@ -289,6 +295,7 @@ export function LessonScreen(p: LessonScreenProps) {
               highlightLines={player ? [playerLine] : highlightBase}
               focus={walking}
               label={ownCode ? 'Your code' : 'Example code'}
+              onAsk={setQuote}
             />
           </div>
           {showConsole && (
@@ -317,6 +324,7 @@ export function LessonScreen(p: LessonScreenProps) {
               grade={session.lastGrade}
               programInput={p.programInput}
               onProgramInputChange={p.onProgramInputChange}
+              onAnswerInput={p.onAnswerInput}
               running={session.busy === 'running'}
               showInput={writing}
             />
@@ -341,7 +349,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} />
+          <Conversation turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} />
         </div>
       </main>
       )}

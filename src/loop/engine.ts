@@ -2,7 +2,7 @@
 //   define -> example -> walkthrough(1..n) -> talkthrough -> feedback -> doit -> check -> mastered|next
 // Scripted steps (define/example/walkthrough) come straight from the curriculum: no AI call, no latency.
 import { gradeFeedback } from './feedback';
-import type { Concept, GradeResult, Lesson, Mode, Progress, RunResult, SessionState, TestCase, TutorTurn } from '../types';
+import type { CodeQuote, Concept, GradeResult, Lesson, Mode, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
 import type { TutorAsk, TutorMeta } from './api';
 import { record, sub, withLast } from './progress';
 
@@ -15,6 +15,15 @@ export function isWriting(step: SessionState['step']) {
  * The one source of truth for which code is on screen. The editor shows it and Run runs it,
  * so what he sees is always exactly what runs.
  */
+/**
+ * What the program-input box starts with on Try it: the first visible test's input, so Run works on the first press
+ * (the same sample the first test feeds it). Empty when the problem reads no input.
+ */
+export function sampleInputFor(lesson: Lesson) {
+  const tests = lesson.doit.tests;
+  return ((tests.find((t) => t.stdin?.length && !t.hidden) ?? tests.find((t) => t.stdin?.length))?.stdin ?? []).join('\n');
+}
+
 /**
  * Files a run starts with. His own code (Try it) gets the do-it sample files. The example gets its own files
  * when the lesson lists them (even none, for an example that creates its file), otherwise the do-it samples.
@@ -43,6 +52,17 @@ export interface EngineDeps {
   setProgress: (p: Progress) => void;
   /** Keeps what he typed on Try it between visits (optional). */
   draft?: { load(): string | null; save(code: string): void; clear(): void };
+  /** Keeps the conversation and the round's counters between visits (optional). */
+  work?: { save(w: SavedWork): void };
+}
+
+/** What a lesson remembers besides the code: the conversation with the tutor, and how far this round has got. */
+export interface SavedWork {
+  turns: TutorTurn[];
+  freeHints?: { talk: number; doit: number };
+  talkHints: number;
+  doHints: number;
+  checks: number;
 }
 
 export interface SessionEvents {
@@ -102,7 +122,31 @@ export class Session {
   private set(patch: Partial<SessionState>) {
     if (patch.step && !(this.state.seen ?? []).includes(patch.step)) patch = { ...patch, seen: [...(this.state.seen ?? []), patch.step] };
     this.state = { ...this.state, ...patch };
+    if (patch.turns || patch.freeHints || patch.step) this.deps.work?.save(this.snapshot());
     this.listeners.forEach((f) => f());
+  }
+  /** Everything worth keeping if the page closes right now (his code is kept separately, as he types). */
+  snapshot(): SavedWork {
+    return {
+      turns: this.state.turns.filter((t) => !t.scripted && t.text).slice(-40),
+      freeHints: this.state.freeHints,
+      talkHints: this.talkHints,
+      // after a pass the round is over: the next visit starts a fresh one, carrying only hints read since the pass
+      doHints: this.roundDone ? this.hintsAfterPass : this.doHints,
+      checks: this.roundDone ? 0 : this.checks,
+    };
+  }
+  /** Coming back to this lesson: the earlier conversation goes back above anything said since it opened. */
+  restore(w: SavedWork) {
+    const n = (x: unknown) => Math.max(0, Math.floor(Number(x) || 0));
+    this.talkHints = n(w.talkHints);
+    this.doHints = n(w.doHints);
+    this.checks = n(w.checks);
+    const turns = (Array.isArray(w.turns) ? w.turns : []).filter((t) => t && typeof t.text === 'string' && (t.role === 'tutor' || t.role === 'learner'));
+    this.set({
+      turns: [...turns, ...this.state.turns],
+      freeHints: { talk: n(w.freeHints?.talk), doit: n(w.freeHints?.doit) },
+    });
   }
   private push(turn: Omit<TutorTurn, 'at'>) {
     this.set({ turns: [...this.state.turns, { ...turn, at: Date.now() }] });
@@ -276,7 +320,7 @@ export class Session {
     const ctrl = new AbortController();
     this.ctrl = ctrl;
     this.set({ busy: 'thinking' });
-    const history = this.state.turns.slice(-8).map((t) => ({ role: t.role, text: t.text }));
+    const history = this.state.turns.slice(-8).map((t) => ({ role: t.role, text: (t.image ? '[sent a screenshot] ' : '') + (t.quote ? `[about lines ${t.quote.fromLine}-${t.quote.toLine}: ${t.quote.text.slice(0, 200)}] ` : '') + t.text }));
     // Placeholder turn that fills in as text streams.
     const at = Date.now();
     let live = '';
@@ -337,11 +381,23 @@ export class Session {
   }
 
   /** He said or typed something. What it means depends on the step. */
-  async say(text: string) {
-    const t = text.trim();
+  async say(text: string, extra: { quote?: CodeQuote; shot?: Shot } = {}) {
+    const t = text.trim() || (extra.quote ? 'Can you explain this part?' : extra.shot ? 'Can you help me with this?' : '');
     if (!t) return;
-    this.push({ role: 'learner', text: t });
+    this.push({ role: 'learner', text: t, quote: extra.quote, image: extra.shot?.thumb });
     const step = this.state.step;
+    if (extra.quote || extra.shot) {
+      // A question about selected code or a screenshot is a question, whatever step he is on: it is answered, never
+      // graded as his Talk it through answer.
+      await this.callTutor({
+        kind: 'ask',
+        learnerText: t,
+        code: extra.quote || isWriting(step) ? codeOnScreen(this.lesson, this.state) : undefined,
+        selection: extra.quote,
+        image: extra.shot && { mediaType: extra.shot.mediaType, data: extra.shot.data },
+      });
+      return;
+    }
     if (step === 'talkthrough') {
       const res = await this.callTutor({ kind: 'assess-talk', learnerText: t, hintsUsed: this.talkHints });
       if (!res) return;
@@ -427,10 +483,10 @@ export class Session {
   }
 
   /** Run whatever code is on screen (the example, or his code) with the program-input box contents. */
-  async run(stdinText: string) {
+  async run(stdinText: string | string[]) {
     if (this.state.step === 'define') return this.state.lastRun;
     this.set({ busy: 'running' });
-    const stdin = stdinText === '' ? [] : stdinText.split('\n');
+    const stdin = Array.isArray(stdinText) ? stdinText : stdinText === '' ? [] : stdinText.split('\n');
     const files = this.runFiles();
     const result = await this.deps.run(codeOnScreen(this.lesson, this.state), stdin, files);
     const changed = Object.fromEntries(Object.entries(result.files ?? {}).filter(([name, text]) => files?.[name] !== text));

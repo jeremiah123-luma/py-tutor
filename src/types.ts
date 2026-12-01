@@ -90,6 +90,8 @@ export interface RunResult {
   stderr: string;
   error?: { type: string; message: string; line?: number; friendly?: string };
   timedOut: boolean;
+  /** It stopped at an input() with nothing left to read: the screen asks for the value, then runs again with it. */
+  needsInput?: boolean;
   files: Record<string, string>;
   ms: number;
   /** Files the program created or changed (set by the lesson engine), so Run can show what it wrote. */
@@ -120,6 +122,21 @@ export interface GradeResult {
   notes?: string[];
 }
 
+/** Code selected in the editor to ask about. Lines are 1-based. */
+export interface CodeQuote {
+  text: string;
+  fromLine: number;
+  toLine: number;
+}
+
+/** A screenshot sent to the tutor: the full picture for the tutor, and a small copy to show in the conversation. */
+export interface Shot {
+  mediaType: 'image/jpeg' | 'image/png' | 'image/webp';
+  /** base64, no data: prefix */
+  data: string;
+  thumb: string;
+}
+
 /** One tutor turn, as the UI renders it. */
 export interface TutorTurn {
   role: 'tutor' | 'learner';
@@ -127,6 +144,10 @@ export interface TutorTurn {
   nailed?: string[];
   fix?: string[];
   highlightLines?: number[];
+  /** The code he selected in the editor and asked about. */
+  quote?: CodeQuote;
+  /** A small copy of the screenshot he sent with this message (a data URL). */
+  image?: string;
   /** Came straight from the curriculum (already shown on the lesson stage). */
   scripted?: boolean;
   at: number;
@@ -238,4 +259,6 @@ export interface VizResult {
   maxSteps: number;
   error?: RunResult['error'];
   timedOut?: boolean;
+  /** It stopped at an input() with nothing left to read. */
+  needsInput?: boolean;
 }

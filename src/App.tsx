@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import type { Concept, ConceptId, DrillQuestion, Mode, Progress } from './types';
 import { concepts as conceptMap, conceptOrder } from './curriculum';
 import { drill as drillBank } from './curriculum/drill';
-import { Session } from './loop/engine';
+import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
 import { addPasskey, askTutor, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, signInWithGoogle, signOut, type Account, type Usage } from './loop/api';
 import { GoogleButton, GoogleG } from './ui/GoogleButton';
@@ -15,7 +15,8 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { DeleteAccount } from './ui/DeleteAccount';
 import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
-import { draftStore } from './loop/drafts';
+import { draftStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
+import type { SavedDrill } from './screens/DrillScreen';
 import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, saveProgress, setProgressUser, spotFor, sub, withSlide } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
@@ -169,8 +170,15 @@ export default function App() {
   const [talk, setTalk] = useState<TalkController | null>(null);
   const talkRef = useRef<TalkController | null>(null);
   talkRef.current = talk;
-  const [programInput, setProgramInput] = useState('');
+  const [programInput, setProgramInputState] = useState('');
+  const inputSave = useRef<ReturnType<typeof inputStore> | null>(null);
+  /** The program-input box, saved as it changes so it is still there after the page closes. */
+  const setProgramInput = (text: string, keep = true) => {
+    setProgramInputState(text);
+    if (keep) inputSave.current?.save({ text });
+  };
   const [drill, setDrill] = useState<Drill | null>(null);
+  const [drillResume, setDrillResume] = useState<SavedDrill | null>(null);
   const [viz, setViz] = useState<{ init?: VizInit; from: 'home' | 'lesson' } | null>(null);
   const openViz = (from: 'home' | 'lesson', init?: VizInit) => {
     runner(); // warm Python
@@ -295,6 +303,7 @@ export default function App() {
         setTalk(null);
       }
       const concept = conceptMap[conceptId]!;
+      const work = workStore<SavedWork>(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? '');
       const s = new Session(concept, index, m, {
         tutor: askTutor,
         run: (code, stdin, files, trace) => runner().run(code, stdin, files, trace),
@@ -302,9 +311,16 @@ export default function App() {
         getProgress: () => progressRef.current,
         setProgress,
         draft: draftStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? ''),
+        work,
       });
+      // the conversation so far and this round's hints and checks come back with the lesson
+      const before = work.load();
+      if (before) s.restore(before);
       setSession(s);
-      setProgramInput('');
+      // the input box comes back as he left it; a lesson he hasn't run yet starts with the sample input
+      const input = inputStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? '');
+      inputSave.current = input;
+      setProgramInputState(input.load()?.text ?? sampleInputFor(concept.lessons[index]!));
       if (m === 'talk' && keep) {
         setScreen('talk');
         void keep.adopt(s);
@@ -386,6 +402,33 @@ export default function App() {
     stopEverything();
     setScreen('home');
   };
+
+  // Closing the page in the middle of a lesson and opening the site again lands back in that lesson, on the step
+  // he was on (the lesson itself restores its step, code, conversation and input).
+  const reopened = useRef('');
+  useEffect(() => {
+    if (!unlocked || !account || reopened.current === account.id) return;
+    reopened.current = account.id;
+    const o = openStore(account.id).load();
+    const c = o && Object.hasOwn(conceptMap, o.concept) ? conceptMap[o.concept as ConceptId] : undefined;
+    // a practice exam in progress comes first: its clock is still running
+    const d = saved<SavedDrill>(`py-tutor.drill.${account.id}`).load();
+    if (d?.drill?.short && Array.isArray(d.codes) && d.codes.length === d.drill.coding?.length && typeof d.end === 'number' && screen === 'home') {
+      runner();
+      setDrillResume(d);
+      setDrill(d.drill);
+      setScreen('drill');
+      return;
+    }
+    if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') startLesson(c.id, o.index, 'type');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unlocked, account]);
+  useEffect(() => {
+    if (!unlocked || !account || reopened.current !== account.id) return;
+    const store = openStore(account.id);
+    if (screen === 'lesson' && session) store.save({ concept: session.concept.id, index: session.state.lessonIndex });
+    else if (screen === 'home') store.clear();
+  }, [screen, session, unlocked, account]);
 
   const nextSkill = () => {
     if (!session) return;
@@ -567,6 +610,7 @@ export default function App() {
             const { restoreUntil } = await deleteAccount(account.username); // throws if it didn't happen
             // nothing of theirs stays on this device either: saved progress, code drafts, half-finished quizzes
             try {
+              flushSaved();
               for (const k of Object.keys(localStorage)) if (id && k.startsWith('py-tutor.') && k.includes(id)) localStorage.removeItem(k);
             } catch {
               /* storage blocked */
@@ -618,6 +662,7 @@ export default function App() {
           }}
           onDrill={() => {
             runner();
+            setDrillResume(null);
             setDrill(buildDrill(drillBank, CONCEPTS.filter((c) => FOCUS.includes(c.id)), Math.random, REVIEW));
             setScreen('drill');
           }}
@@ -642,9 +687,16 @@ export default function App() {
           onProgramInputChange={setProgramInput}
           onCodeChange={(c) => session.setCode(c)}
           onRun={() => void session.run(programInput)}
+          onAnswerInput={(line) => {
+            // the program stopped at an input(): what he typed joins the input box and the program runs again
+            const lines = [...(programInput === '' ? [] : programInput.split('\n')), line];
+            setProgramInput(lines.join('\n'));
+            void session.run(lines);
+          }}
           onCheck={() => void session.check()}
           onExplainCheck={() => void session.explainCheck()}
-          onSend={(t) => void session.say(t)}
+          onSend={(t, extra) => void session.say(t, extra)}
+          draftKey={`py-tutor.msg.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
           onStep={(dir) => {
             if (dir === 'back') session.back();
             else if (state.step === 'check' || state.step === 'mastered' || state.step === 'quiz') nextSkill();
@@ -702,6 +754,8 @@ export default function App() {
         <DrillScreen
           drill={drill}
           grade={(code, problem) => runner().grade(code, problem.tests, [])}
+          store={saved<SavedDrill>(`py-tutor.drill.${account?.id ?? ''}`)}
+          resume={drillResume}
           onExit={goHome}
           conceptTitle={(id) => conceptMap[id]?.title ?? id}
         />
