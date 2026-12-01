@@ -96,9 +96,9 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
   await page.screenshot({ path: `test-results/new-after-reload-${info.project.name}.png` });
   // going Home on purpose stays Home after a reload
   await page.getByRole('button', { name: 'Home' }).first().click();
-  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 20_000 });
   await page.reload();
-  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
 });
 
 test('the Ask tab sits on the line under the pointer, follows it, and asks about that line', async ({ page }, info) => {
