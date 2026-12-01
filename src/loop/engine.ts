@@ -333,6 +333,36 @@ export class Session {
     this.set({ lastRun: undefined, lastGrade: undefined, gradeExplained: false });
   }
 
+  // The full-size pictures he sent, by message time, so a message with a screenshot can be sent again or edited.
+  // Only for this visit: after a reload the small copy in the conversation is all that is left.
+  private sentShots = new Map<number, Shot>();
+
+  /** The message he can still change: his last one, if he is still on the step he sent it from. */
+  get editable(): TutorTurn | undefined {
+    const last = this.state.turns.findLast((t) => t.role === 'learner');
+    return last && last.sentOn === this.state.step ? last : undefined;
+  }
+
+  /**
+   * Take his last message back (and the tutor's reply to it, finished or not), so he can change it or send it
+   * again. Returns what the message was.
+   */
+  takeBack(at: number): { text: string; quote?: CodeQuote; shot?: Shot } | null {
+    const turn = this.editable;
+    if (!turn || turn.at !== at) return null;
+    this.interrupt();
+    const i = this.state.turns.indexOf(turn);
+    this.set({ turns: this.state.turns.slice(0, i) });
+    const stock = turn.text === 'Can you explain this part?' || turn.text === 'Can you help me with this?';
+    return { text: stock ? '' : turn.text, quote: turn.quote, shot: this.sentShots.get(at) };
+  }
+
+  /** Send his last message again, for a fresh answer. */
+  async retry(at: number) {
+    const m = this.takeBack(at);
+    if (m) await this.say(m.text, { quote: m.quote, shot: m.shot });
+  }
+
   /** The feedback card under a message was sent: keep it marked, so it doesn't ask again after a reload. */
   feedbackSent(at: number) {
     this.set({ turns: this.state.turns.map((t) => (t.at === at && t.feedback ? { ...t, feedback: 'sent' as const } : t)) });
@@ -422,8 +452,9 @@ export class Session {
   async say(text: string, extra: { quote?: CodeQuote; shot?: Shot } = {}) {
     const t = text.trim() || (extra.quote ? 'Can you explain this part?' : extra.shot ? 'Can you help me with this?' : '');
     if (!t) return;
-    this.push({ role: 'learner', text: t, quote: extra.quote, image: extra.shot?.thumb });
     const step = this.state.step;
+    this.push({ role: 'learner', text: t, quote: extra.quote, image: extra.shot?.thumb, sentOn: step });
+    if (extra.shot) this.sentShots.set(this.state.turns.at(-1)!.at, extra.shot);
     if (extra.quote || extra.shot) {
       // A question about selected code or a screenshot is a question, whatever step he is on: it is answered, never
       // graded as his Talk it through answer.

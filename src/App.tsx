@@ -761,6 +761,10 @@ export default function App() {
           onProgramInputChange={setProgramInput}
           onCodeChange={(c) => session.setCode(c)}
           onStartOver={() => session.startOver()}
+          onStop={() => session.interrupt()}
+          editableAt={session.editable?.at}
+          onRetry={(at) => void session.retry(at)}
+          onEdit={(at) => session.takeBack(at)}
           feedbackContext={feedbackContext}
           onFeedbackSent={(at) => session.feedbackSent(at)}
           onRun={() => void session.run(programInput)}

@@ -157,6 +157,8 @@ export interface TutorTurn {
    * the reply itself failed ('error'). 'sent' once they sent it.
    */
   feedback?: 'tutor' | 'error' | 'sent';
+  /** A message he typed and sent himself: the step he was on. Only these can be edited or sent again. */
+  sentOn?: LoopStep;
   /** Came straight from the curriculum (already shown on the lesson stage). */
   scripted?: boolean;
   at: number;

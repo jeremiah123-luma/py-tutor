@@ -1,6 +1,6 @@
 import { sfx } from './sfx';
-import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Check, CornerDownRight, ImagePlus, MonitorUp, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowUp, Check, Copy, CornerDownRight, ImagePlus, MonitorUp, Pencil, RefreshCw, Square, X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CodeQuote, Shot, TutorTurn } from '../types';
 import { FeedbackCard } from './Feedback';
@@ -8,37 +8,85 @@ import type { FeedbackContext } from '../loop/api';
 import { canCaptureScreen, captureScreen, pictureIn, shotFromFile } from './shots';
 import { Spinner } from './primitives';
 
+/** What the tutor found, as one card: what was right, then what to fix as a short numbered list (it is a to-do). */
 export function FeedbackBlock({ nailed = [], fix = [] }: { nailed?: string[]; fix?: string[] }) {
   if (!nailed.length && !fix.length) return null;
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-3 overflow-hidden rounded-xl border border-line-strong bg-surface animate-[pop-in_220ms_var(--ease-out)_both]">
       {nailed.length > 0 && (
-        <div className="rounded-xl bg-nail-bg px-3.5 py-3 animate-[pop-in_420ms_var(--ease-out)_both]">
-          <p className="mb-1.5 text-sm font-medium text-ok">What you nailed</p>
-          <ul className="flex flex-col gap-1">
+        <section className="relative px-4 py-3.5 pl-5">
+          <span className="absolute inset-y-3.5 left-0 w-[3px] rounded-r-full bg-ok" aria-hidden="true" />
+          <h4 className="text-[0.8125rem] font-medium tracking-wide text-ok">What you nailed</h4>
+          <ul className="mt-2 flex flex-col gap-2">
             {nailed.map((n) => (
-              <li key={n} className="flex gap-2 text-[0.9375rem] text-ink">
-                <Check className="mt-1 size-4 shrink-0 text-ok" strokeWidth={2} aria-hidden="true" />
-                {n}
+              <li key={n} className="flex items-start gap-2.5 text-[0.9375rem] leading-snug text-ink">
+                <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-nail-bg text-ok" aria-hidden="true">
+                  <Check className="size-3.5" strokeWidth={2.5} />
+                </span>
+                <span>{richText(n)}</span>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
       {fix.length > 0 && (
-        <div className="rounded-xl bg-fix-bg animate-[pop-in_420ms_var(--ease-out)_120ms_both] px-3.5 py-3">
-          <p className="mb-1.5 text-sm font-medium text-fix">What to fix</p>
-          <ul className="flex flex-col gap-1">
-            {fix.map((f) => (
-              <li key={f} className="flex gap-2 text-[0.9375rem] text-ink">
-                <CornerDownRight className="mt-1 size-4 shrink-0 text-fix" strokeWidth={2} aria-hidden="true" />
-                {f}
+        <section className={`relative px-4 py-3.5 pl-5 ${nailed.length ? 'border-t border-line' : ''}`}>
+          <span className="absolute inset-y-3.5 left-0 w-[3px] rounded-r-full bg-fix" aria-hidden="true" />
+          <h4 className="text-[0.8125rem] font-medium tracking-wide text-fix">What to fix</h4>
+          <ol className="mt-2 flex flex-col gap-2">
+            {fix.map((f, k) => (
+              <li key={f} className="flex items-start gap-2.5 text-[0.9375rem] leading-snug text-ink">
+                <span className="tnum mt-px grid size-5 shrink-0 place-items-center rounded-full bg-fix-bg text-xs font-semibold text-fix" aria-hidden="true">
+                  {fix.length > 1 ? k + 1 : <CornerDownRight className="size-3" strokeWidth={2.5} />}
+                </span>
+                <span>{richText(f)}</span>
               </li>
             ))}
-          </ul>
-        </div>
+          </ol>
+        </section>
       )}
     </div>
+  );
+}
+
+/** The tutor writes short code in backticks: show it as code, not with the backticks. */
+export function richText(text: string): ReactNode[] {
+  return text.split(/(`[^`\n]+`)/g).map((part, i) =>
+    part.length > 2 && part.startsWith('`') && part.endsWith('`') ? (
+      <code key={i} className="rounded bg-surface-2 px-1 py-0.5 font-code text-[0.875em] text-ink">
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
+
+/** A small icon button under a message (copy, edit, send again). */
+function Act({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={label} title={label} className="press grid size-7 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent">
+      {children}
+    </button>
+  );
+}
+function CopyAct({ text, what }: { text: string; what: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <Act
+      label={done ? 'Copied' : `Copy ${what}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(text).then(
+          () => {
+            setDone(true);
+            window.setTimeout(() => setDone(false), 1400);
+          },
+          () => toast.error('Copying didn’t work. Select the text and copy it instead.'),
+        );
+      }}
+    >
+      {done ? <Check className="size-4 text-ok" strokeWidth={2} /> : <Copy className="size-4" strokeWidth={1.75} />}
+    </Act>
   );
 }
 
@@ -52,11 +100,25 @@ export interface ConversationProps {
   onQuoteClear?: () => void;
   /** Where a half-typed message is kept on this device, so closing the page doesn't lose it. */
   draftKey?: string;
+  /** Stop the tutor's answer while it is still coming. */
+  onStop?: () => void;
+  /** The one message that can still be changed (his last, on this step): its time stamp. */
+  editableAt?: number;
+  /** Send that message again for a fresh answer. */
+  onRetry?: (at: number) => void;
+  /** Take that message back to change it: returns what it was, to put back in the box. */
+  onEdit?: (at: number) => { text: string; quote?: CodeQuote; shot?: Shot } | null;
+  /** Put a quote back above the box (after Edit on a message that had one). */
+  onQuoteSet?: (q: CodeQuote) => void;
   /** What he was doing, for a feedback card under a message (lesson, step, code, last messages). */
   feedbackContext?: () => FeedbackContext;
   /** A feedback card was sent (the message's time stamp). */
   onFeedbackSent?: (at: number) => void;
 }
+
+// The row of small buttons under a message shows when the pointer is on that message (or a key reaches it). On a
+// touch screen nothing hovers, so there it is always shown.
+const ACTS_SHOW = 'opacity-100 transition-opacity duration-150 [@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover/turn:opacity-100 focus-within:!opacity-100';
 
 const lineLabel = (q: CodeQuote) => (q.fromLine === q.toLine ? `Line ${q.fromLine}` : `Lines ${q.fromLine}–${q.toLine}`);
 
@@ -87,7 +149,7 @@ function loadDraft(key?: string) {
 const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything, or explain your thinking…';
 
-export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent }: ConversationProps) {
+export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));
   const setDraft = (t: string) => {
     setDraftState(t);
@@ -122,6 +184,45 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
     setGrabbing(false);
     box.current?.focus();
   };
+  // Paste works from anywhere on the lesson, not only inside the message box: a pasted picture is attached, and
+  // pasted text lands in the box when nothing else has the cursor.
+  const attachRef = useRef(attach);
+  attachRef.current = attach;
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const el = box.current;
+      if (!el || el.offsetParent === null) return; // this box isn't on screen
+      const t = e.target as HTMLElement | null;
+      if (t === el) return; // the box has its own handler
+      const inEditor = !!t?.closest?.('.cm-editor');
+      const inField = !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      const f = pictureIn(e.clipboardData);
+      if (f) {
+        // a picture means nothing to the code editor (which swallows the paste): it goes to the tutor.
+        // Another text field, or a form that took the picture itself (the feedback card), keeps it.
+        if (!inEditor && (inField || e.defaultPrevented)) return;
+        e.preventDefault();
+        void attachRef.current(f);
+        return;
+      }
+      if (inField || inEditor || e.defaultPrevented) return;
+      const text = e.clipboardData?.getData('text/plain');
+      if (!text) return;
+      e.preventDefault();
+      setDraftState((d) => {
+        const next = d ? `${d}${d.endsWith(' ') || d.endsWith('\n') ? '' : ' '}${text}` : text;
+        try {
+          if (draftKey) localStorage.setItem(draftKey, next);
+        } catch {
+          /* storage blocked */
+        }
+        return next;
+      });
+      el.focus();
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [draftKey]);
   // Selecting code and tapping "Ask about this" puts the cursor in the message box, ready for the question.
   useEffect(() => {
     if (quote) box.current?.focus();
@@ -150,8 +251,8 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
       <ol className="flex flex-1 flex-col gap-5 px-5 py-4 md:min-h-0 md:overflow-y-auto" aria-live="polite">
         {turns.map((turn, i) =>
           turn.role === 'tutor' ? (
-            <li key={i} className="max-w-[60ch]">
-              <p className="text-[0.9375rem] leading-relaxed text-ink">{turn.text}</p>
+            <li key={i} className="group/turn max-w-[60ch]">
+              <p className="text-[0.9375rem] leading-relaxed text-ink">{richText(turn.text)}</p>
               {/* a one-line result isn't repeated in a card right under itself */}
               <FeedbackBlock nailed={turn.nailed} fix={turn.fix?.filter((f) => f.trim() !== turn.text.trim())} />
               {turn.feedback && (
@@ -164,12 +265,46 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
                   onSent={() => onFeedbackSent?.(turn.at)}
                 />
               )}
+              {turn.text && !(thinking && i === turns.length - 1) && (
+                <div className={`mt-1 -ml-1.5 flex ${ACTS_SHOW}`}>
+                  <CopyAct text={turn.text} what="the tutor’s answer" />
+                </div>
+              )}
             </li>
           ) : (
-            <li key={i} className="ml-auto flex max-w-[85%] flex-col gap-2 rounded-2xl rounded-br-md bg-surface-2 px-3.5 py-2.5 text-[0.9375rem] text-ink">
-              {turn.image && <img src={turn.image} alt="Screenshot you sent" className="max-h-48 w-auto self-start rounded-lg border border-line" />}
-              {turn.quote && <QuoteBlock quote={turn.quote} />}
-              <span>{turn.text}</span>
+            <li key={i} className="group/turn ml-auto flex max-w-[85%] flex-col items-end">
+              <div className="flex flex-col gap-2 rounded-2xl rounded-br-md bg-surface-2 px-3.5 py-2.5 text-[0.9375rem] text-ink">
+                {turn.image && <img src={turn.image} alt="Screenshot you sent" className="max-h-48 w-auto self-start rounded-lg border border-line" />}
+                {turn.quote && <QuoteBlock quote={turn.quote} />}
+                <span className="break-words whitespace-pre-wrap">{turn.text}</span>
+              </div>
+              {/* his last message can be sent again or changed; any message can be copied */}
+              <div className={`mt-1 flex ${turn.at === editableAt ? '' : ACTS_SHOW}`}>
+                {turn.at === editableAt && onRetry && (
+                  <Act label="Send it again for a new answer" onClick={() => onRetry(turn.at)}>
+                    <RefreshCw className="size-4" strokeWidth={1.75} />
+                  </Act>
+                )}
+                {turn.at === editableAt && onEdit && (
+                  <Act
+                    label="Edit your message"
+                    onClick={() => {
+                      const m = onEdit(turn.at);
+                      if (!m) return;
+                      setDraft(m.text);
+                      setShot(m.shot ?? null);
+                      if (m.quote) onQuoteSet?.(m.quote);
+                      requestAnimationFrame(() => {
+                        box.current?.focus();
+                        box.current?.setSelectionRange(m.text.length, m.text.length);
+                      });
+                    }}
+                  >
+                    <Pencil className="size-4" strokeWidth={1.75} />
+                  </Act>
+                )}
+                <CopyAct text={turn.text} what="your message" />
+              </div>
             </li>
           ),
         )}
@@ -253,6 +388,11 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
           <button type="button" onClick={() => picker.current?.click()} aria-label="Attach a picture" title="Attach a picture (or paste one)" className="press grid size-9 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink">
             <ImagePlus className="size-4.5" strokeWidth={1.75} />
           </button>
+          {thinking && onStop ? (
+            <button type="button" onClick={onStop} aria-label="Stop the answer" title="Stop the answer" className="press grid size-9 shrink-0 place-items-center rounded-md bg-ink text-paper">
+              <Square className="size-3.5 fill-current" strokeWidth={2} />
+            </button>
+          ) : (
           <button
             type="submit"
             disabled={(!draft.trim() && !quote && !shot) || thinking}
@@ -261,6 +401,7 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
           >
             <ArrowUp className="size-4.5" strokeWidth={2} />
           </button>
+          )}
         </div>
       </form>
     </section>

@@ -140,3 +140,87 @@ test('the Ask tab sits on the line under the pointer, follows it, and asks about
   await page.mouse.move(5, 5);
   await expect(page.locator('.cm-ask-tab')).toHaveAttribute('data-on', '0');
 });
+
+test('stop an answer, send a message again, edit it, copy it, and paste from anywhere', async ({ page, context }, info) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
+  let n = 0;
+  await page.route('**/api/tutor', async (route) => {
+    n++;
+    const body = route.request().postDataJSON();
+    asks.push(body);
+    if (n === 1) await new Promise((r) => setTimeout(r, 4000)); // slow enough to press Stop
+    await route.fulfill({ status: 200, contentType: 'text/plain', body: `Answer ${n} to: ${body.learnerText}. Use \`capitals["France"]\` here.\n${SEP}${JSON.stringify({ verdict: 'partial', nailed: ['Used dict[key] = value shape'], fix: ['Key must match case: "Ana"', 'Read the old value with `scores["Ana"]`'], highlightLines: [], next: 'stay' })}` }).catch(() => {});
+  });
+  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
+  await skipTour(page);
+  await signInApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
+  const composer = page.locator('#composer');
+  const talk = page.getByLabel('Conversation with your tutor').locator('ol'); // the messages, not the box
+
+  // Stop: the Send button turns into Stop while the answer is on its way
+  await composer.fill('frist question');
+  await composer.press('Enter');
+  await page.getByRole('button', { name: 'Stop the answer' }).click();
+  await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+  await expect(talk.getByText('Thinking')).toHaveCount(0);
+
+  // Edit: the message comes back into the box, and it and its (stopped) answer leave the conversation
+  await talk.getByText('frist question').hover();
+  await page.getByRole('button', { name: 'Edit your message' }).click();
+  await expect(composer).toHaveValue('frist question');
+  await expect(talk.getByText('frist question')).toHaveCount(0);
+  await composer.fill('first question');
+  await composer.press('Enter');
+  await expect(talk.getByText(/Answer 2 to: first question/)).toBeVisible();
+  // code in backticks is shown as code, without the backticks
+  await expect(talk.locator('code', { hasText: 'capitals["France"]' }).first()).toBeVisible();
+  await expect(talk.getByText('`')).toHaveCount(0);
+  await expect(talk.getByText('What to fix')).toBeVisible();
+  await page.screenshot({ path: `test-results/message-actions-${info.project.name}.png` });
+
+  // Send it again: one copy of the message, a fresh answer
+  await talk.getByText('first question', { exact: true }).hover();
+  await page.getByRole('button', { name: 'Send it again for a new answer' }).click();
+  await expect(talk.getByText(/Answer 3 to: first question/)).toBeVisible();
+  await expect(talk.getByText(/Answer 2 to/)).toHaveCount(0);
+  await expect(talk.getByText('first question', { exact: true })).toHaveCount(1);
+  expect(asks.at(-1).learnerText).toBe('first question');
+
+  if (info.project.name === 'laptop') {
+    // Copy the tutor's answer
+    await talk.getByText(/Answer 3 to/).hover();
+    await page.getByRole('button', { name: 'Copy the tutor’s answer' }).click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Answer 3 to: first question');
+    // the keyboard works in the editor: select all, copy, paste twice
+    await page.locator('.cm-content').click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Delete');
+    await page.keyboard.insertText('x = 1');
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('ControlOrMeta+c');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(page.locator('.cm-line')).toHaveText(['x = 1', 'x = 1']);
+  }
+  // Paste with the cursor nowhere in particular: text lands in the message box, a picture is attached
+  await page.evaluate(async () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    const dt = new DataTransfer();
+    dt.setData('text/plain', 'pasted words');
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+    const c = document.createElement('canvas');
+    c.width = 300; c.height = 200;
+    c.getContext('2d')!.fillRect(0, 0, 300, 200);
+    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/png'));
+    const img = new DataTransfer();
+    img.items.add(new File([blob], 'p.png', { type: 'image/png' }));
+    document.querySelector('.cm-content')!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: img, bubbles: true, cancelable: true }));
+  });
+  await expect(composer).toHaveValue('pasted words');
+  await expect(page.getByAltText('Screenshot to send')).toBeVisible();
+});

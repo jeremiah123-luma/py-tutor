@@ -34,6 +34,11 @@ export interface LessonScreenProps {
   onCodeChange: (code: string) => void;
   /** The tutor inside Quick check: a nudge before answering, an explanation after a miss. */
   quizHelp?: QuizRunnerProps['help'];
+  /** Stop the tutor's answer; send his last message again; take it back to edit. */
+  onStop?: () => void;
+  editableAt?: number;
+  onRetry?: (at: number) => void;
+  onEdit?: (at: number) => { text: string; quote?: CodeQuote; shot?: Shot } | null;
   feedbackContext?: () => FeedbackContext;
   onFeedbackSent?: (at: number) => void;
   /** Clear Try it back to the starter code. */
@@ -186,7 +191,7 @@ export function LessonScreen(p: LessonScreenProps) {
                 <Button variant="ghost" size="sm" onClick={() => setAskOpen(false)} icon={<X className="size-4" strokeWidth={2} />} aria-label="Close" />
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} />
+                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} />
               </div>
             </aside>
           )}
@@ -370,7 +375,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} />
+          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} />
         </div>
       </main>
       )}
