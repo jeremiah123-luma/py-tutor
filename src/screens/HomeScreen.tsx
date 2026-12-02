@@ -7,6 +7,7 @@ import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Mode, Progress } from '../types';
 import { ModeToggle } from '../ui/primitives';
 import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
+import { topicArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
@@ -227,9 +228,13 @@ export function HomeScreen(p: HomeScreenProps) {
             >
           <span className="halftone halftone-corner" aria-hidden="true" />
               <span className="flex w-full items-center gap-3">
-                <span className={`grid size-9 place-items-center rounded-lg bg-surface-2 ${TINT[c.id] ?? ''}`} aria-hidden="true">
-                  <Icon className="size-[18px]" strokeWidth={1.75} />
-                </span>
+                {topicArt(c.id) ? (
+                  <img src={topicArt(c.id)!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
+                ) : (
+                  <span className={`grid size-9 place-items-center rounded-lg bg-surface-2 ${TINT[c.id] ?? ''}`} aria-hidden="true">
+                    <Icon className="size-[18px]" strokeWidth={1.75} />
+                  </span>
+                )}
                 <span className="text-md font-semibold tracking-[-0.02em]">{short(c)}</span>
                 <span className="tnum ml-auto text-sm text-ink-3">
                   {mastered(c.id)}/{names.length}

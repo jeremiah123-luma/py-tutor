@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Footprints, X, Eye, MessageCircleQuestion } from 'lucide-react';
 import type { FeedbackContext } from '../loop/api';
 import { SlideDeck } from '../ui/SlideDeck';
+import { lessonArt } from '../curriculum/art';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { distortionWave, recentTap } from '../ui/wave';
 import { sfx } from '../ui/sfx';
@@ -180,6 +181,7 @@ export function LessonScreen(p: LessonScreenProps) {
             onAsk={() => setAskOpen(true)}
             start={p.slideStart}
             onSlide={p.onSlide}
+            art={lessonArt(concept.id, lesson.subskill)}
           />
           {askOpen && (
             <aside

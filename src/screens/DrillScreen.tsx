@@ -1,4 +1,5 @@
 // Exam Drill: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
+import { HaloCard } from '../ui/Halo';
 import { ArrowLeft, ArrowRight, Check, ListChecks, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { ConceptId, GradeResult, Problem } from '../types';
@@ -137,13 +138,15 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
     return (
       <Shell clock={null} label="Results" onExit={onExit}>
         {timeUp && <p className="mb-3 text-sm font-medium text-fix">Time’s up. Here’s how you did.</p>}
-        <h1 className="font-voice text-2xl font-medium md:text-3xl">
-          {shortRight + codingRight} of {total}
-        </h1>
-        <p className="mt-3 text-md text-ink-2">
-          {shortRight} of {drill.short.length} short questions, {codingRight} of {drill.coding.length} coding problems.
-          {weakest ? ` Spend your next session on ${conceptTitle(weakest).toLowerCase()}.` : ' Clean sweep. That is exam-ready.'}
-        </p>
+        <HaloCard>
+          <h1 className="font-voice text-2xl font-medium md:text-3xl">
+            {shortRight + codingRight} of {total}
+          </h1>
+          <p className="mt-3 text-md text-ink-2">
+            {shortRight} of {drill.short.length} short questions, {codingRight} of {drill.coding.length} coding problems.
+            {weakest ? ` Spend your next session on ${conceptTitle(weakest).toLowerCase()}.` : ' Clean sweep. That is exam-ready.'}
+          </p>
+        </HaloCard>
         <ul className="mt-8 divide-y divide-line border-y border-line">
           {drill.short.map((x, k) => (
             <li key={x.id} className="flex items-start gap-3 py-3">

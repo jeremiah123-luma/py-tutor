@@ -3,6 +3,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
 import { Button } from './primitives';
+import { LessonArt } from './LessonArt';
+import { Halo } from './Halo';
+import type { LessonArt as Art } from '../curriculum/art';
 
 /**
  * A lesson's Learn text as slides. Written as one slide per line, it is used exactly as written (each lesson is a
@@ -52,6 +55,7 @@ export function SlideDeck({
   onAsk,
   start = 0,
   onSlide,
+  art,
 }: {
   eyebrow: string;
   title: string;
@@ -62,6 +66,8 @@ export function SlideDeck({
   start?: number;
   /** told every time the slide changes, so the place can be saved */
   onSlide?: (i: number) => void;
+  /** the lesson's picture: a chrome object and a code glyph */
+  art?: Art | null;
 }) {
   const slides = useMemo(() => toSlides(text), [text]);
   const clampTo = (n: number) => Math.max(0, Math.min(slides.length - 1, Math.floor(n) || 0));
@@ -98,20 +104,13 @@ export function SlideDeck({
 
   return (
     <section aria-label="Lesson slides" className="relative isolate flex flex-1 flex-col overflow-hidden">
-      {/* soft light + dots behind the slide */}
-      <div
-        className="pointer-events-none absolute inset-0 -z-10 opacity-70"
-        aria-hidden="true"
-        style={{
-          background:
-            'radial-gradient(45% 60% at 15% 10%, rgb(129 140 248 / 0.22), transparent), radial-gradient(40% 55% at 90% 90%, rgb(244 114 182 / 0.18), transparent), radial-gradient(50% 60% at 60% 40%, rgb(167 139 250 / 0.12), transparent)',
-        }}
-      />
-      <span className="halftone halftone-field -z-10" aria-hidden="true" />
+      {/* bands of colour flowing round a dark stage with a lit rim */}
+      <Halo className="-z-10" />
+      {art && <LessonArt art={art} beat={i} />}
 
-      <div className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center px-6 py-10 md:px-10">
-        <p className="text-sm font-medium tracking-wide text-accent uppercase">{eyebrow}</p>
-        <h2 className="mt-2 text-lg text-ink-2 md:text-xl">{title}</h2>
+      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-9 py-12 md:px-16">
+        <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
+        <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art ? 'max-lg:pr-28' : ''}`}>{title}</h2>
 
         <div className="relative mt-8 min-h-[12rem] md:min-h-[14rem]">
           <AnimatePresence mode="wait" custom={dir} initial={false}>
