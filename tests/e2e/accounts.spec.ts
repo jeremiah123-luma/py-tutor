@@ -8,6 +8,7 @@ const shot = (name: string) => `test-results/onboarding-${name}-${test.info().pr
 
 test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context }, info) => {
   test.skip(info.project.name !== 'laptop' && info.project.name !== 'phone', 'Chromium only (virtual passkey)');
+  test.skip(!local, 'the live site refuses e2e- usernames, so test accounts are only made on a dev machine');
   // A virtual Face ID / Touch ID so passkeys work headless.
   const cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable');
@@ -77,6 +78,14 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
   expect((await (await page.request.get('/api/me')).json()).user.passkeys).toBe(0);
   await page.getByRole('button', { name: /^Account:/ }).click();
   await expect(page.getByRole('menuitem', { name: /Add a passkey/ })).toBeVisible();
+});
+
+test('sign-up answers on the live site without making an account', async ({ request }, info) => {
+  test.skip(info.project.name !== 'laptop', 'one browser is enough');
+  // a password that is too short is turned down by the server before any account exists
+  const r = await request.post('/api/auth/signup', { data: { name: 'Jordan Test', username: `check-${Date.now().toString(36)}`, password: 'short' } });
+  expect(r.status()).toBe(400);
+  expect((await r.json()).field).toBe('password');
 });
 
 test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, browser }, info) => {
