@@ -51,9 +51,11 @@ test('every lesson works end to end', async ({ page }) => {
       await fits(page, `${where} example`, problems);
       // walk every line; the last button says I've got it
       await tab(page, 'Line by line');
-      for (let n = 1; n <= l.walkthrough.length; n++) {
+      // blank lines are skipped
+      const stops = l.walkthrough.map((w) => w.line).filter((n) => l.example.split('\n')[n - 1].trim() !== '');
+      for (const [k, n] of stops.entries()) {
         await expect(page.getByText(`Line ${n} of ${l.walkthrough.length}`), `${where}: walkthrough line ${n}`).toBeVisible();
-        if (n < l.walkthrough.length) await page.getByRole('button', { name: 'Next line' }).click();
+        if (k < stops.length - 1) await page.getByRole('button', { name: 'Next line' }).click();
       }
       await tab(page, 'Try it');
       const editor = page.getByLabel('Your code');

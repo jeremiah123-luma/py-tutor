@@ -27,7 +27,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-continue',
     placement: 'bottom',
     title: 'Pick up where you left off',
-    body: 'Tap here to start or continue your next lesson. Each one goes Learn, Example, Line by line, Talk it through, then Try it.',
+    body: 'Tap here to start or continue your next lesson. Each one goes Learn, Example, Line by line, Talk it through, Try it, then a Quick check.',
   },
   {
     id: 'home-lessons',

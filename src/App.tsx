@@ -344,9 +344,17 @@ export default function App() {
     setDrillRun((n) => n + 1);
     setScreen('drill');
   };
-  const openPractice = (id: ConceptId) => {
+  // Practice opened from the cheat sheet goes back to the cheat sheet; from anywhere else, back to Home.
+  const [practiceFrom, setPracticeFrom] = useState<'home' | 'cheat'>('home');
+  const [cheatRestore, setCheatRestore] = useState(false);
+  const backToCheat = () => {
+    setCheatRestore(true);
+    setScreen('cheat');
+  };
+  const openPractice = (id: ConceptId, from: 'home' | 'cheat' = 'home') => {
     track('practice:start', id);
     setPractice(id);
+    setPracticeFrom(from);
     setScreen('practice');
   };
 
@@ -397,9 +405,12 @@ export default function App() {
   const backRef = useRef<() => void>(() => {});
   backRef.current = () => {
     if (feedbackOpen) {
-      // Back from the Feedback page lands on the screen under it, which keeps its history entry
-      window.history.pushState({ pyInner: true }, '');
-      inner.current = true;
+      // Back from the Feedback page lands on the screen under it: an inner screen keeps its history entry; Home has
+      // none (the entry Back just used up was the Feedback page's)
+      if (screen !== 'home') {
+        window.history.pushState({ pyInner: true }, '');
+        inner.current = true;
+      } else inner.current = false;
       setFeedbackOpen(false);
     } else if (screen === 'drill') {
       // the exam decides (it asks first if there are answers); keep the entry until it actually leaves
@@ -407,19 +418,25 @@ export default function App() {
       inner.current = true;
       window.dispatchEvent(new Event('py-tutor:back'));
     } else if (screen === 'viz') setScreen(viz?.from === 'lesson' && session ? 'lesson' : 'home');
-    else goHome();
+    else if (screen === 'practice' && practiceFrom === 'cheat') {
+      window.history.pushState({ pyInner: true }, ''); // still on an inner screen: keep its entry
+      inner.current = true;
+      backToCheat();
+    } else goHome();
   };
   useEffect(() => {
     if (!account) return;
-    if (screen !== 'home' && !inner.current) {
+    // the Feedback page sits on top of Home, so it needs its own history entry too, or Back would leave the site
+    const away = screen !== 'home' || feedbackOpen;
+    if (away && !inner.current) {
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
-    } else if (screen === 'home' && inner.current) {
+    } else if (!away && inner.current) {
       inner.current = false;
       ignorePop.current = true;
       window.history.back(); // drop the entry the in-app back button made unnecessary
     }
-  }, [screen, account]);
+  }, [screen, account, feedbackOpen]);
   useEffect(() => {
     // Reloaded on an inner screen: the app starts on Home, so step off that leftover entry.
     if ((window.history.state as { pyInner?: boolean } | null)?.pyInner) {
@@ -475,6 +492,12 @@ export default function App() {
     setAccount((a) => (a && a.id === id ? { ...a, news: NEWS.id } : a));
     void newsSeen(NEWS.id).catch(() => undefined);
   }, [newsReady, account]);
+
+  // Each visit to a screen gets a new key, so going back to a screen that is still fading out opens a fresh copy
+  // of it instead of reusing the leaving one (which the page transition has pinned and hidden).
+  const visitRef = useRef({ screen, n: 0 });
+  if (visitRef.current.screen !== screen) visitRef.current = { screen, n: visitRef.current.n + 1 };
+  const visit = visitRef.current.n;
 
   if (unlocked === null) return <div className="min-h-dvh bg-paper" />; // the start-up screen (index.html) covers this
   // (also on the sign-in screen, for "Your sign-in ran out")
@@ -607,7 +630,7 @@ export default function App() {
       )}
       <AnimatePresence initial={false}>
       {screen === 'home' && (
-        <Reveal key="home">
+        <Reveal key={`home-${visit}`}>
         <HomeScreen
           name={account?.name}
           returning={returning}
@@ -634,6 +657,7 @@ export default function App() {
           }}
           onCheatSheet={() => {
             track('cheat:open');
+            setCheatRestore(false);
             setScreen('cheat');
           }}
           onVisualize={() => openViz('home')}
@@ -645,7 +669,7 @@ export default function App() {
       )}
 
       {screen === 'lesson' && session && state && (
-        <Reveal key={`lesson-${session.concept.id}-${session.state.lessonIndex}`}>
+        <Reveal key={`lesson-${session.concept.id}-${session.state.lessonIndex}-${visit}`}>
         <LessonScreen
           startAsk={askFromHome}
           session={state}
@@ -696,15 +720,15 @@ export default function App() {
       )}
 
       {screen === 'practice' && practice && conceptMap[practice] && (
-        <Reveal key={`practice-${practice}`}>
-          <PracticeScreen concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={goHome} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
+        <Reveal key={`practice-${practice}-${visit}`}>
+          <PracticeScreen concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={practiceFrom === 'cheat' ? backToCheat : goHome} backLabel={practiceFrom === 'cheat' ? 'Cheat sheet' : 'Home'} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
             help={(q, mode, given, onText, signal) => quizHelp({ concept: practice, subskill: QUIZ_LESSON[q.id] ?? conceptMap[practice]!.lessons[0].subskill }, q, mode, given, onText, signal)}
           />
         </Reveal>
       )}
 
       {screen === 'drill' && drill && (
-        <Reveal key={`drill-${drillRun}`}>
+        <Reveal key={`drill-${drillRun}-${visit}`}>
         <DrillScreen
           drill={drill}
           onPractice={openPractice}
@@ -719,7 +743,7 @@ export default function App() {
       )}
 
       {screen === 'viz' && viz && (
-        <Reveal key="viz">
+        <Reveal key={`viz-${visit}`}>
           <VisualizeScreen
             init={viz.init}
             concepts={CONCEPTS}
@@ -731,13 +755,13 @@ export default function App() {
       )}
 
       {screen === 'cheat' && (
-        <Reveal key="cheat">
-          <CheatSheetScreen concepts={CONCEPTS} onBack={goHome} onPractice={openPractice} />
+        <Reveal key={`cheat-${visit}`}>
+          <CheatSheetScreen restore={cheatRestore} concepts={CONCEPTS} onBack={goHome} onPractice={(id) => openPractice(id, 'cheat')} />
         </Reveal>
       )}
 
       {screen === 'admin' && account?.admin && (
-        <Reveal key="admin">
+        <Reveal key={`admin-${visit}`}>
           <AdminScreen onBack={() => setScreen('home')} onFeedbackRead={setFeedbackNew} />
         </Reveal>
       )}

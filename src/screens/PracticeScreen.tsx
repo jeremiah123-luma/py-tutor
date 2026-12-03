@@ -15,7 +15,7 @@ export function shuffled<T>(a: T[]): T[] {
   return b;
 }
 
-export function PracticeScreen({ concept, questions, onExit, saveKey, help }: { concept: Concept; questions: DrillQuestion[]; onExit: () => void; saveKey?: string; help?: QuizRunnerProps['help'] }) {
+export function PracticeScreen({ concept, questions, onExit, saveKey, help, backLabel = 'Home' }: { concept: Concept; questions: DrillQuestion[]; onExit: () => void; saveKey?: string; help?: QuizRunnerProps['help']; backLabel?: string }) {
   const first = useMemo(() => shuffled(questions), [questions]);
   const name = concept.title.replace(' and objects', '');
   return (
@@ -25,8 +25,8 @@ export function PracticeScreen({ concept, questions, onExit, saveKey, help }: { 
           crumbs={[name, 'Practice questions']}
           onHome={onExit}
           right={
-            <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
-              <span className="hidden sm:inline">Home</span>
+            <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={backLabel === 'Home' ? 'Back to home' : `Back to the ${backLabel.toLowerCase()}`}>
+              <span className="hidden sm:inline">{backLabel}</span>
             </Button>
           }
         />
@@ -34,7 +34,7 @@ export function PracticeScreen({ concept, questions, onExit, saveKey, help }: { 
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">
         <p className="text-sm text-ink-3">All {questions.length} questions from this topic, mixed up. Practice only, not graded.</p>
         <h1 className="mt-1 mb-8 font-voice text-2xl font-medium tracking-[-0.02em]">{name} practice</h1>
-        <QuizRunner help={help} saveKey={saveKey} questions={first} doneLabel="Back to Home" onDone={onExit} reshuffle={shuffled} practice />
+        <QuizRunner help={help} saveKey={saveKey} questions={first} doneLabel={backLabel === 'Home' ? 'Back to Home' : `Back to the ${backLabel.toLowerCase()}`} onDone={onExit} reshuffle={shuffled} practice />
       </main>
     </div>
   );

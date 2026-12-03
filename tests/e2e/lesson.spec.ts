@@ -215,8 +215,27 @@ test('cheat sheet: every topic, chips jump to a section', async ({ page }) => {
   await expectFitsScreen(page, 'cheat sheet');
   await page.getByRole('navigation', { name: 'Topics on this page' }).getByRole('button', { name: 'Exceptions' }).click();
   await expect(page.getByRole('heading', { name: 'Exceptions', level: 2 })).toBeInViewport({ timeout: 5000 });
+  // a topic's practice, then Back: the same section of the cheat sheet, not Home
+  await page.getByRole('button', { name: 'Practice exceptions' }).click();
+  await expect(page.getByText(/questions from this topic, mixed up/)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Exceptions', level: 2 })).toBeInViewport({ timeout: 5000 });
   await page.getByRole('button', { name: 'Back to home' }).click();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
+});
+
+test('Back from the Feedback page stays in the app', async ({ page }) => {
+  await unlock(page);
+  await page.getByRole('button', { name: /^Account:/ }).click();
+  await page.getByRole('menuitem', { name: /feedback/i }).click();
+  await expect(page.getByRole('dialog', { name: 'Feedback' })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog', { name: 'Feedback' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible(); // Home, not a blank page
+  // and Back again from Home still works the way a browser does (leaves the page), not stuck on a blank screen
+  await page.getByRole('button', { name: 'Cheat sheet', exact: true }).click();
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Cheat sheet', exact: true })).toBeVisible(); // back on Home
 });
 
 test('visualize: step through code with frames, objects, and arrows', async ({ page }) => {

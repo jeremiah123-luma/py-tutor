@@ -13,13 +13,37 @@ import { TopBar } from '../ui/TopBar';
 
 const short = (c: Concept) => c.title.replace(' and objects', '');
 
-export function CheatSheetScreen({ concepts, onBack, onPractice }: { concepts: Concept[]; onBack: () => void; onPractice: (id: ConceptId) => void }) {
+// The section a topic's practice was opened from, so coming back lands on it again.
+let lastAt: ConceptId | null = null;
+
+export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false }: { concepts: Concept[]; onBack: () => void; onPractice: (id: ConceptId) => void; restore?: boolean }) {
   const reduce = useReducedMotion();
   const byId = new Map(concepts.map((c) => [c.id, c]));
   const sections = cheatsheet.filter((s) => byId.has(s.concept));
   const [active, setActive] = useState<ConceptId | undefined>(sections[0]?.concept);
   const chips = useRef<HTMLDivElement>(null);
   const jumping = useRef(false);
+
+  useEffect(() => {
+    if (!restore || !lastAt) {
+      lastAt = null;
+      return;
+    }
+    // back from that topic's practice: return to its section. While the screen opens, the page above it can still
+    // grow, so check again a few times and correct.
+    const id = lastAt;
+    const place = () => {
+      const el = document.getElementById(`cheat-${id}`);
+      const header = document.querySelector<HTMLElement>('[data-cheat-header]');
+      if (!el) return;
+      const off = el.getBoundingClientRect().top - (header?.offsetHeight ?? 0) - 16;
+      if (Math.abs(off) > 4) window.scrollTo(0, window.scrollY + off);
+    };
+    setActive(id);
+    const timers = [0, 120, 300, 600, 1000, 1500].map((ms) => window.setTimeout(place, ms));
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // the chip for the section on screen lights up (a band across the upper part of the page decides which one)
   useEffect(() => {
@@ -132,7 +156,10 @@ export function CheatSheetScreen({ concepts, onBack, onPractice }: { concepts: C
                 </>
               )}
               <button
-                onClick={() => onPractice(s.concept)}
+                onClick={() => {
+                  lastAt = s.concept; // remembered, so Back from that practice lands on this section again
+                  onPractice(s.concept);
+                }}
                 className="press group mt-5 inline-flex h-10 items-center gap-2 rounded-lg px-1 text-[0.9375rem] font-medium text-ink-2 hover:text-ink"
               >
                 Practice {short(c).toLowerCase()}
