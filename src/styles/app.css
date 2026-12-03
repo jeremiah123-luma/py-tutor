@@ -482,5 +482,15 @@ h1[tabindex="-1"]:focus,
   .auth-art img:nth-child(2) { right: 9%; top: 16%; width: 6.5rem; height: 6.5rem; }
 }
 
+/* score cards: soft rings spread up through the card once while the number counts, then the line under it fades in */
+.halo-pulses { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.halo-pulses span { position: absolute; left: 50%; bottom: -9rem; width: 18rem; height: 18rem; margin-left: -9rem; border-radius: 50%; opacity: 0;
+  border: 14px solid #A78BFA; filter: blur(10px); animation: halo-pulse 1700ms var(--ease-out) both; }
+.halo-pulses span:nth-child(2) { border-color: #F9A8D4; animation-delay: 220ms; }
+.halo-pulses span:nth-child(3) { border-color: #93C5FD; animation-delay: 440ms; }
+@keyframes halo-pulse { from { opacity: 0.55; transform: scale(0.25); } to { opacity: 0; transform: scale(2.6); } }
+.reveal-late { animation: reveal-late 600ms var(--ease-out) 650ms both; }
+@keyframes reveal-late { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
+
 .topic-art { transition: transform 420ms var(--ease-out); filter: drop-shadow(0 6px 10px rgb(167 139 250 / 0.25)); }
 .group:hover .topic-art { transform: translate3d(0, -2px, 0) rotate(-8deg) scale(1.08); }

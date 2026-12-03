@@ -2,6 +2,7 @@
 // The score is what was right the first time. Missed questions come back once at the end, so each missed idea is
 // seen twice, and the score is saved as soon as the first pass ends (leaving during the second look loses nothing).
 import { HaloCard } from './Halo';
+import { CountUp } from './CountUp';
 import { uiArt } from '../curriculum/art';
 import { ArrowRight, Check, Minus, RotateCcw, SkipForward, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -183,16 +184,16 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     const missedNow = order.filter((x) => !answers[x.id]?.correct);
     return (
       <div ref={top} className="flex flex-col gap-5 animate-[stage-in_220ms_var(--ease-out)]" role="status">
-        <HaloCard art={uiArt(perfect ? 'star' : 'target')}>
+        <HaloCard pulse art={uiArt(perfect ? 'star' : 'target')}>
           <div className="flex flex-col gap-3">
             <p className="text-sm text-ink-3">{retry ? 'Second go at the ones you missed' : practice ? 'Practice done' : 'Quick check done'}</p>
             <h2 className="font-voice text-3xl font-medium tracking-[-0.02em]">
               <span className="tnum">
-                {right} of {n}
+                <CountUp to={right} /> of {n}
               </span>
               {perfect && <Check className="ml-2 inline size-7 align-[-0.1em] text-ok" strokeWidth={2.5} aria-hidden="true" />}
             </h2>
-            <p className="max-w-[46ch] text-md text-ink-2">
+            <p className="reveal-late max-w-[46ch] text-md text-ink-2">
               {perfect
                 ? practice || retry
                   ? 'Perfect. Every question right.'

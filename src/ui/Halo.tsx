@@ -24,7 +24,7 @@ export function Halo({ className = '' }: { className?: string }) {
 }
 
 /** `art` is a picture from /art shown on the card's right, floating a little. */
-export function HaloCard({ children, className = '', art }: { children: ReactNode; className?: string; art?: string | null }) {
+export function HaloCard({ children, className = '', art, pulse }: { children: ReactNode; className?: string; art?: string | null; /** soft rings spread through the card once, as it appears */ pulse?: boolean }) {
   return (
     <div className={`halo-card ${className}`}>
       <div className="halo" aria-hidden="true">
@@ -32,6 +32,13 @@ export function HaloCard({ children, className = '', art }: { children: ReactNod
       </div>
       <div className={`halo-card-body halo-rim ${art ? 'halo-card-with-art' : ''}`}>
         <span className="halftone halftone-card" aria-hidden="true" />
+        {pulse && (
+          <span className="halo-pulses" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+        )}
         {art && <img src={art} alt="" aria-hidden="true" draggable={false} className="halo-card-art" />}
         {children}
       </div>

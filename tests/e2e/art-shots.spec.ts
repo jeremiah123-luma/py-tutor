@@ -23,6 +23,8 @@ test('learn slides with lesson art', async ({ page }, info) => {
   await page.getByRole('button', { name: /Practice questions/ }).first().click();
   const score = page.getByRole('heading', { name: /^\d+ of \d+/ });
   for (let k = 0; k < 80 && !(await score.isVisible()); k++) await page.getByRole('button', { name: /^Skip/ }).first().click();
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: `test-results/art-score-mid-${info.project.name}.png` });
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `test-results/art-score-${info.project.name}.png` });
   await page.locator('.halo-card').screenshot({ path: `test-results/art-score-card-${info.project.name}.png` });

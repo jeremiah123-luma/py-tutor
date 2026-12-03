@@ -1,5 +1,6 @@
 // Exam Drill: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
 import { HaloCard } from '../ui/Halo';
+import { CountUp } from '../ui/CountUp';
 import { uiArt } from '../curriculum/art';
 import { ArrowLeft, ArrowRight, Check, ListChecks, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -139,11 +140,11 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
     return (
       <Shell clock={null} label="Results" onExit={onExit}>
         {timeUp && <p className="mb-3 text-sm font-medium text-fix">Time’s up. Here’s how you did.</p>}
-        <HaloCard art={uiArt(shortRight + codingRight === total ? 'trophy' : 'stopwatch')}>
+        <HaloCard pulse art={uiArt(shortRight + codingRight === total ? 'trophy' : 'stopwatch')}>
           <h1 className="font-voice text-2xl font-medium md:text-3xl">
-            {shortRight + codingRight} of {total}
+            <CountUp to={shortRight + codingRight} ms={1200} /> of {total}
           </h1>
-          <p className="mt-3 text-md text-ink-2">
+          <p className="reveal-late mt-3 text-md text-ink-2">
             {shortRight} of {drill.short.length} short questions, {codingRight} of {drill.coding.length} coding problems.
             {weakest ? ` Spend your next session on ${conceptTitle(weakest).toLowerCase()}.` : ' Clean sweep. That is exam-ready.'}
           </p>
