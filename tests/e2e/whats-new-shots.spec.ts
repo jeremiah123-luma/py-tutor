@@ -106,7 +106,7 @@ test('practice exam', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await home(page);
   await page.getByRole('button', { name: /Exam drill/ }).click();
-  for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.goto('about:blank');
   await page.goto('/');
   await expect(page.getByText('17 of 18')).toBeVisible({ timeout: 30_000 });

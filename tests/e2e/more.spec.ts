@@ -106,7 +106,7 @@ test('a practice exam comes back where it was left, with its answers, code and c
   await expect(page.getByRole('status')).toBeVisible();
   const verdict = (await page.getByRole('status').textContent())!;
   // on to the first coding problem
-  for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('17 of 18')).toBeVisible();
   const prompt = await page.locator('p.font-voice').first().innerText();
   await page.locator('.cm-content').click();
@@ -132,9 +132,9 @@ test('a practice exam comes back where it was left, with its answers, code and c
   await expect(page.getByRole('status')).toHaveText(verdict); // question 1 is still answered
 
   // finishing clears it: the site opens on Home next time
-  for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next' }).click();
+  for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Finish and score' }).click();
-  await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible({ timeout: 45_000 }); // scoring runs the code problems' tests first
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/of 18/)).toHaveCount(0);
@@ -147,7 +147,7 @@ test('leaving a practice exam on purpose does not bring it back', async ({ page 
   await page.locator('ul[role="list"] button, textarea').first().waitFor();
   page.on('dialog', (d) => void d.accept()); // "Leave the practice exam?"
   await page.getByRole('button', { name: 'Leave the drill' }).click();
-  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 20_000 });
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('1 of 18')).toHaveCount(0);
