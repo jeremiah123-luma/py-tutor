@@ -89,8 +89,8 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   };
   useEffect(() => () => aidCtrl.current?.abort(), []);
   const askAid = async (question: DrillQuestion, mode: QuizHelpMode, given?: string | number) => {
-    track(`quiz:${mode}`);
     if (!help) return;
+    track(`quiz:${mode}`);
     aidCtrl.current?.abort();
     const ctrl = new AbortController();
     aidCtrl.current = ctrl;

@@ -492,5 +492,9 @@ h1[tabindex="-1"]:focus,
 .reveal-late { animation: reveal-late 600ms var(--ease-out) 650ms both; }
 @keyframes reveal-late { from { opacity: 0; transform: translate3d(0, 6px, 0); } to { opacity: 1; transform: none; } }
 
+/* sign-up's name page: the hand waves twice, then rests */
+.wave-hand { display: inline-block; transform-origin: 70% 80%; animation: wave-hand 1.6s ease-in-out 300ms 1 both; }
+@keyframes wave-hand { 0%, 60%, 100% { transform: none; } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+
 .topic-art { transition: transform 420ms var(--ease-out); filter: drop-shadow(0 6px 10px rgb(167 139 250 / 0.25)); }
 .group:hover .topic-art { transform: translate3d(0, -2px, 0) rotate(-8deg) scale(1.08); }

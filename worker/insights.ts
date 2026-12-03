@@ -2,6 +2,8 @@
 // one record per day; this file checks what comes in, adds it to a day, and turns days plus everyone's progress into
 // the page's numbers. Admins and test accounts are never counted.
 
+import { nyDate } from './budget';
+
 export type Ev = { name: string; lesson?: string };
 export type Err = { kind: string; msg: string };
 /** One day: f = features (times, who), l = per lesson (feature -> times), e = errors by kind (times, who). */
@@ -162,7 +164,7 @@ export function summarize(range: { date: string; day?: DayUse }[], progress: Pro
     lessons,
     errors: [...errs].map(([kind, r]) => ({ kind, n: r.n, students: r.u.size })).sort((a, b) => b.n - a.n),
     errlog: errlog
-      .filter((e) => range.length && e.at >= Date.parse(`${range[0].date}T00:00:00-05:00`))
+      .filter((e) => range.length && nyDate(new Date(e.at)) >= range[0].date)
       .slice(-25)
       .reverse()
       .map((e) => ({ at: e.at, kind: e.kind, msg: e.msg, who: names[e.userId] ?? 'someone' })),

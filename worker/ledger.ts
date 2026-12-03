@@ -155,7 +155,7 @@ export class Ledger extends DurableObject<Env> {
     }
     await s.put(put);
     // nothing older than 120 days is kept
-    await s.delete(`use:${nyDate(new Date(Date.now() - 121 * 86_400_000))}`);
+    await s.delete(Array.from({ length: 10 }, (_, k) => `use:${nyDate(new Date(Date.now() - (121 + k) * 86_400_000))}`));
   }
   async usageFor(dates: string[]): Promise<{ days: Record<string, DayUse>; errlog: ErrLog[] }> {
     const got = await this.getMany<DayUse>(dates.map((d) => `use:${d}`));

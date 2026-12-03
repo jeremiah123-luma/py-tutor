@@ -253,7 +253,6 @@ export default function App() {
   }, []);
 
   const setMode = (m: Mode) => {
-    if (m !== mode) track(`mode:${m}`);
     setModeState(m);
     try {
       localStorage.setItem(MODE_KEY, m);
@@ -478,6 +477,7 @@ export default function App() {
   nextSkillRef.current = () => nextSkill();
 
   const switchMode = (m: Mode) => {
+    if (m !== mode) track(`mode:${m}`);
     setMode(m);
     if (!session) return;
     session.mode = m;
@@ -719,6 +719,7 @@ export default function App() {
           subskills={SUBSKILLS}
           mode={mode}
           onModeChange={(m) => {
+            if (m !== mode) track(`mode:${m}`);
             setMode(m);
             if (m === 'talk') void loadTalk(); // warm the voice chunk
           }}

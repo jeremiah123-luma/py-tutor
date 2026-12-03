@@ -173,7 +173,9 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                     <p className="text-sm text-ink-3">
                       Step 2 of 2 · <span className="text-ink-2">@{f.username.trim().toLowerCase()}</span>
                     </p>
-                    <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em]">What should we call you?</h2>
+                    <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em]">
+                      What should we call you? <span className="wave-hand" aria-hidden="true">👋</span>
+                    </h2>
                   </div>
                   <Field id="name" label="Your name" hint="The tutor uses it when it talks to you. You can use just your first name." error={err('name')}>
                     <input id="name" name="name" autoComplete="name" autoFocus value={f.name} onChange={set('name')} aria-invalid={!!err('name')} className={inputCls} />

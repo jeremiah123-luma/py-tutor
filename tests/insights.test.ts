@@ -62,3 +62,11 @@ describe('deleted accounts', () => {
     expect(s.features).toEqual([{ name: 'run', n: 2, students: 1 }]);
   });
 });
+
+describe('error messages', () => {
+  it('never carry a Python traceback (it can hold a student’s code)', async () => {
+    const { safeMsg } = await import('../src/loop/track');
+    expect(safeMsg('PythonError: Traceback (most recent call last):\n  File "<exec>", line 3\n    secret = "my answer"\nNameError: name x is not defined')).toBe('python: NameError');
+    expect(safeMsg('Cannot read properties of undefined @ index.js:10\nmore')).toBe('Cannot read properties of undefined @ index.js:10');
+  });
+});
