@@ -8,7 +8,7 @@ import { pictureIn, shotFromFile } from './shots';
 import type { Shot } from '../types';
 
 const KINDS: { id: FeedbackKind; label: string; icon: typeof Bug; ask: string }[] = [
-  { id: 'bug', label: 'Something broke', icon: Bug, ask: 'What happened, and what did you expect to happen?' },
+  { id: 'bug', label: 'Something broke 🫪', icon: Bug, ask: 'What happened, and what did you expect to happen?' },
   { id: 'idea', label: 'An idea', icon: Lightbulb, ask: 'What would make py-tutor better for you?' },
   { id: 'other', label: 'Something else', icon: MessageSquare, ask: 'What’s on your mind?' },
 ];
