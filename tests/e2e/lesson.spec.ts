@@ -264,3 +264,24 @@ test('visualize: step through code with frames, objects, and arrows', async ({ p
   await page.getByRole('button', { name: /Back to home/ }).click();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
 });
+
+test('the tutor chat can be cleared, and Undo brings it back', async ({ page }) => {
+  await mockTutor(page);
+  await unlock(page);
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
+  await page.locator('#composer').fill('what is a key?');
+  await page.locator('#composer').press('Enter');
+  await expect(page.getByText('Good question. Keys are labels.')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await expect(page.getByText('Good question. Keys are labels.')).toHaveCount(0);
+  await expect(page.getByText('Stuck, or curious? Ask about anything in this lesson.')).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Good question. Keys are labels.')).toBeVisible();
+  // cleared stays cleared after a reload
+  await page.getByRole('button', { name: 'Clear chat' }).click();
+  await page.waitForTimeout(800);
+  await page.reload();
+  await expect(page.locator('#composer')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('Good question. Keys are labels.')).toHaveCount(0);
+});

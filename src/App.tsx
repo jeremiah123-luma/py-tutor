@@ -678,6 +678,11 @@ export default function App() {
           onProgramInputChange={setProgramInput}
           onCodeChange={(c) => session.setCode(c)}
           onStartOver={() => session.startOver()}
+          onClearChat={() => {
+            track('chat:clear', `${session.concept.id}/${session.lesson.subskill}`);
+            const before = session.clearChat();
+            toast('Chat cleared', { action: { label: 'Undo', onClick: () => session.restoreChat(before) }, duration: 6000 });
+          }}
           onStop={() => session.interrupt()}
           editableAt={session.editable?.at}
           onRetry={(at) => void session.retry(at)}

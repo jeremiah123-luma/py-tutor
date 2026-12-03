@@ -32,6 +32,8 @@ export interface LessonScreenProps {
   programInput: string;
   onProgramInputChange: (v: string) => void;
   onCodeChange: (code: string) => void;
+  /** Clear the tutor conversation for this lesson (App offers Undo). */
+  onClearChat?: () => void;
   /** The tutor inside Quick check: a nudge before answering, an explanation after a miss. */
   quizHelp?: QuizRunnerProps['help'];
   /** Stop the tutor's answer; send his last message again; take it back to edit. */
@@ -188,7 +190,7 @@ export function LessonScreen(p: LessonScreenProps) {
                 <Button variant="ghost" size="sm" onClick={() => setAskOpen(false)} icon={<X className="size-4" strokeWidth={2} />} aria-label="Close" />
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
+                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
               </div>
             </aside>
           )}
@@ -373,7 +375,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
+          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
         </div>
       </main>
       )}

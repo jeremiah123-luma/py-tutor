@@ -1,6 +1,6 @@
 import { sfx } from './sfx';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, Check, Copy, CornerDownRight, ImagePlus, MonitorUp, Pencil, RefreshCw, Square, X } from 'lucide-react';
+import { ArrowUp, Check, Copy, CornerDownRight, ImagePlus, MonitorUp, Pencil, RefreshCw, Square, X, Eraser } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CodeQuote, Shot, TutorTurn } from '../types';
 import { FeedbackCard } from './Feedback';
@@ -110,6 +110,8 @@ export interface ConversationProps {
   onEdit?: (at: number) => { text: string; quote?: CodeQuote; shot?: Shot } | null;
   /** Put a quote back above the box (after Edit on a message that had one). */
   onQuoteSet?: (q: CodeQuote) => void;
+  /** Clear the whole conversation (the screen offers Undo). */
+  onClear?: () => void;
   /** What he was doing, for a feedback card under a message (lesson, step, code, last messages). */
   feedbackContext?: () => FeedbackContext;
   /** A feedback card was sent (the message's time stamp). */
@@ -149,7 +151,7 @@ function loadDraft(key?: string) {
 const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything…';
 
-export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet }: ConversationProps) {
+export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));
   const setDraft = (t: string) => {
     setDraftState(t);
@@ -248,6 +250,17 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
   };
   return (
     <section aria-label="Conversation with your tutor" className="flex min-h-0 flex-1 flex-col">
+      {onClear && turns.length > 0 && !thinking && (
+        <div className="flex justify-end px-3 pt-2">
+          <button
+            type="button"
+            onClick={onClear}
+            className="press inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm text-ink-3 hover:bg-surface-2 hover:text-ink"
+          >
+            <Eraser className="size-4" strokeWidth={1.75} aria-hidden="true" /> Clear chat
+          </button>
+        </div>
+      )}
       <ol className="flex flex-1 flex-col gap-5 px-5 py-4 md:min-h-0 md:overflow-y-auto" aria-live="polite">
         {turns.length === 0 && !thinking && (
           <li className="chat-empty m-auto flex flex-col items-center gap-3 py-6 text-center">

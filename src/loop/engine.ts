@@ -339,6 +339,19 @@ export class Session {
     return { text: stock ? '' : turn.text, quote: turn.quote, shot: this.sentShots.get(at) };
   }
 
+  /** Clear the conversation (what he and the tutor said; the lesson's own notes stay). Returns it, for Undo. */
+  clearChat(): TutorTurn[] {
+    this.interrupt();
+    const before = this.state.turns;
+    this.set({ turns: before.filter((t) => t.scripted) });
+    return before;
+  }
+
+  /** Put a cleared conversation back (Undo). */
+  restoreChat(turns: TutorTurn[]) {
+    this.set({ turns });
+  }
+
   /** Send his last message again, for a fresh answer. */
   async retry(at: number) {
     const m = this.takeBack(at);
