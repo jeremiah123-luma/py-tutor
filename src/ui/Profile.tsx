@@ -129,7 +129,7 @@ export function ProfileMenu() {
           )}
           {p.onWhatsNew && (
             <Menu.Item onSelect={p.onWhatsNew} className={item}>
-              <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" /> What’s new
+              <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" /> See what’s new
             </Menu.Item>
           )}
           {p.onReplayTour && (
