@@ -64,7 +64,6 @@ test('every screen', async ({ page }, info) => {
   await shot('exam-q1', false);
   for (let k = 0; k < 16; k++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await shot('exam-coding', false);
-  page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   page.once('dialog', (d) => d.accept());
   await page.getByRole('button', { name: /^Finish/ }).click();
