@@ -143,8 +143,9 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Ask the tutor about this' })).toHaveCount(0);
   gradeCalls = 0;
 
-  // Fix it: real Pyodide grading passes.
+  // Fix it: real Pyodide grading passes. Editing first marks the old results as out of date.
   await setCode(page, lesson.doit.reference);
+  await expect(page.getByText('You changed your code since this check')).toBeVisible();
   // The pass sends the green distortion wave through the code panel. It only lasts a moment, so note when it
   // appears rather than hoping to catch it on screen.
   await page.evaluate(() => {

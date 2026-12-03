@@ -345,6 +345,7 @@ export function LessonScreen(p: LessonScreenProps) {
               key={session.lastGrade ? 'graded' : 'run'}
               run={session.lastRun}
               grade={session.lastGrade}
+              gradeOutdated={!!session.lastGrade && session.gradedCode !== undefined && session.gradedCode !== session.code}
               programInput={p.programInput}
               onProgramInputChange={p.onProgramInputChange}
               onAnswerInput={p.onAnswerInput}

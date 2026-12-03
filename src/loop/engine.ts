@@ -544,7 +544,8 @@ export class Session {
     if (this.state.busy === 'running') return; // a double tap grades once
     this.interrupt(); // a reply still streaming stops; the check result comes next
     this.set({ busy: 'running' });
-    const lastGrade = await this.deps.grade(this.state.code, this.lesson.doit.tests);
+    const gradedCode = this.state.code;
+    const lastGrade = await this.deps.grade(gradedCode, this.lesson.doit.tests);
     this.checks++;
     track(lastGrade.passed ? 'check:pass' : 'check:fail', this.where);
     // He jumped to another step (say, Quick check) while it graded: the attempt still counts, but it mustn't pull
@@ -555,7 +556,7 @@ export class Session {
       this.finishDoit(lastGrade.passed, false);
       return;
     }
-    this.set({ lastGrade, busy: 'idle', gradeExplained: false });
+    this.set({ lastGrade, gradedCode, busy: 'idle', gradeExplained: false });
     this.push({ role: 'learner', text: 'Check my code.' });
     const fb = gradeFeedback(lastGrade, this.state.code);
     this.push({ role: 'tutor', text: fb.text, nailed: fb.nailed, fix: fb.fix });

@@ -208,6 +208,8 @@ export interface SessionState {
   code: string;
   lastRun?: RunResult;
   lastGrade?: GradeResult;
+  /** The exact code lastGrade graded: once the editor holds something else, those results are out of date. */
+  gradedCode?: string;
   /** The tutor already explained lastGrade (he tapped "Ask the tutor about this"). */
   gradeExplained?: boolean;
   busy: 'idle' | 'thinking' | 'running';

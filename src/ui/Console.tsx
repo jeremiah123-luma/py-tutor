@@ -23,10 +23,16 @@ function Visible({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-export function TestResults({ grade }: { grade: GradeResult }) {
+export function TestResults({ grade, outdated }: { grade: GradeResult; /** the code changed since this check */ outdated?: boolean }) {
   const passed = grade.results.filter((r) => r.passed).length;
   return (
     <div className="flex flex-col gap-3">
+      {outdated && (
+        <p role="status" className="rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink-2">
+          You changed your code since this check, so these results are for the old version. Press <span className="font-medium text-ink">Check my code</span> to test what’s there now.
+        </p>
+      )}
+      <div className={`flex flex-col gap-3 transition-opacity duration-200 ${outdated ? 'opacity-45' : ''}`}>
       <p className="text-sm text-ink-2">
         <span className={`font-medium ${grade.passed ? 'text-ok' : 'text-ink'}`}>
           {passed} of {grade.results.length} tests pass
@@ -78,6 +84,7 @@ export function TestResults({ grade }: { grade: GradeResult }) {
           </li>
         ))}
       </ul>
+      </div>
     </div>
   );
 }
@@ -85,6 +92,8 @@ export function TestResults({ grade }: { grade: GradeResult }) {
 export interface ConsoleProps {
   run?: RunResult;
   grade?: GradeResult;
+  /** The code was edited after `grade` was made. */
+  gradeOutdated?: boolean;
   programInput: string;
   onProgramInputChange: (v: string) => void;
   running?: boolean;
@@ -124,7 +133,7 @@ function InputLine({ onAnswer }: { onAnswer: (line: string) => void }) {
   );
 }
 
-export function Console({ run, grade, programInput, onProgramInputChange, running, showInput = true, onAnswerInput }: ConsoleProps) {
+export function Console({ run, grade, gradeOutdated, programInput, onProgramInputChange, running, showInput = true, onAnswerInput }: ConsoleProps) {
   const [tab, setTab] = useState<'output' | 'tests'>(grade ? 'tests' : 'output');
   const activeTab = grade ? tab : 'output';
   const waiting = !!run?.needsInput && !!onAnswerInput;
@@ -155,7 +164,7 @@ export function Console({ run, grade, programInput, onProgramInputChange, runnin
       <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0 ${showInput ? 'md:grid-cols-[minmax(0,1fr)_14rem]' : ''}`}>
         <div className="min-h-[7rem] min-w-0 overflow-auto p-3" role="tabpanel">
           {activeTab === 'tests' && grade ? (
-            <TestResults grade={grade} />
+            <TestResults grade={grade} outdated={gradeOutdated} />
           ) : running ? (
             <p className="text-sm text-ink-3">Running…</p>
           ) : run ? (
