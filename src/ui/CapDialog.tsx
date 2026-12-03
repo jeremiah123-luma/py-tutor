@@ -41,7 +41,7 @@ export function CapDialog({ open, usage, onClose }: { open: boolean; usage?: Usa
             <div role="status" className="mt-4 rounded-xl bg-surface-2 p-4 text-[0.9375rem]">
               <p className="font-medium">Request saved.</p>
               <p className="mt-1 text-ink-2">
-                Your email app should open with a draft to Jeremy. Hit send and Jeremy will review it, usually the same day. If no draft opened, email {draft.to || 'Jeremy'} with the subject “{draft.subject}”.
+                Your email app should open with a draft to us. Hit send and we will review it, usually the same day. If no draft opened, email {draft.to || 'us'} with the subject “{draft.subject}”.
               </p>
             </div>
           )}

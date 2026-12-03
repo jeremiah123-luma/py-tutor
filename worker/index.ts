@@ -436,7 +436,7 @@ app.post('/api/feedback', async (c) => {
   const store = c.get('store');
   const r = await addFeedback(store.raw(), c.get('user'), await c.req.json().catch(() => null), randomId(10));
   if (r === 'bad') return c.json({ error: 'Write a few words about what happened first.', field: 'text' }, 400);
-  if (r === null) return c.json({ error: 'That is a lot of feedback for one day. Send more tomorrow, or email Jeremy.' }, 429);
+  if (r === null) return c.json({ error: 'That is a lot of feedback for one day. Send more tomorrow.' }, 429);
   return c.json({ ok: true, id: r.id });
 });
 app.get('/api/feedback/mine', async (c) => c.json({ items: await myFeedback(c.get('store').raw(), c.get('user').id) }));

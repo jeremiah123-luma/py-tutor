@@ -33,15 +33,15 @@ test('send feedback from the profile menu, and see it listed', async ({ page }, 
   await start(page, () => ({ status: 200, body: `ok\n${SEP}${meta()}` }));
   await page.getByRole('button', { name: /^Account:/ }).click();
   await page.getByRole('menuitem', { name: 'Send feedback' }).click();
-  await expect(page.getByRole('heading', { name: 'Tell Jeremy' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Tell us' })).toBeVisible();
   // nothing typed yet: it says so instead of sending
-  await page.getByRole('button', { name: 'Send to Jeremy' }).click();
+  await page.getByRole('button', { name: 'Send to us' }).click();
   await expect(page.getByRole('alert')).toHaveText('Write a few words about it first.');
   await page.getByText('An idea', { exact: true }).click();
   const note = `Let me pick my own practice topics (${Date.now()})`;
   await page.getByLabel('What would make py-tutor better for you?').fill(note);
   await page.screenshot({ path: `test-results/feedback-page-${info.project.name}.png` });
-  await page.getByRole('button', { name: 'Send to Jeremy' }).click();
+  await page.getByRole('button', { name: 'Send to us' }).click();
   await expect(page.getByText('Sent. Thank you.')).toBeVisible();
   await expect(page.getByRole('list').getByText(note)).toBeVisible(); // under "What you've sent"
   const body = sent.at(-1);
@@ -56,7 +56,7 @@ test('send feedback from the profile menu, and see it listed', async ({ page }, 
 });
 
 test('telling the tutor about a glitch opens a card that sends it, and it stays sent after a reload', async ({ page }, info) => {
-  await start(page, () => ({ status: 200, body: `That sounds like a glitch on our side. A card just opened below so you can send it straight to Jeremy.\n${SEP}${meta({ feedback: true })}` }));
+  await start(page, () => ({ status: 200, body: `That sounds like a glitch on our side. A card just opened below so you can send it straight to us.\n${SEP}${meta({ feedback: true })}` }));
   await tryIt(page);
   const composer = page.locator('#composer');
   await composer.fill('the run button is glitching, it does nothing when I press it');
@@ -67,7 +67,7 @@ test('telling the tutor about a glitch opens a card that sends it, and it stays 
   await expect(card.getByRole('textbox')).toHaveValue('the run button is glitching, it does nothing when I press it');
   await card.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/feedback-card-${info.project.name}.png` });
-  await card.getByRole('button', { name: 'Send to Jeremy' }).click();
+  await card.getByRole('button', { name: 'Send to us' }).click();
   await expect(card.getByText('Sent. Thank you.')).toBeVisible();
   const body = sent.at(-1);
   expect(body).toMatchObject({ kind: 'bug', source: 'tutor' });
@@ -94,9 +94,9 @@ test('a reply that fails twice says it is on our side and offers to report it; o
   await composer.press('Enter');
   await expect(page.getByText('The tutor hit a problem on our side, not yours. Try again in a moment.')).toBeVisible({ timeout: 15_000 });
   const card = page.getByRole('region', { name: 'Send feedback' });
-  await expect(card.getByText('Report this to Jeremy')).toBeVisible();
+  await expect(card.getByText('Report this to us')).toBeVisible();
   await card.getByRole('textbox').fill('the tutor would not answer');
-  await card.getByRole('button', { name: 'Send to Jeremy' }).click();
+  await card.getByRole('button', { name: 'Send to us' }).click();
   await expect(card.getByText('Sent. Thank you.')).toBeVisible();
   const body = sent.at(-1);
   expect(body.source).toBe('error');

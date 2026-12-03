@@ -1,4 +1,4 @@
-// Sending feedback to Jeremy: what broke, an idea, or anything else. One form, used on the Feedback page and (in its
+// Sending feedback: what broke, an idea, or anything else. One form, used on the Feedback page and (in its
 // small form) in the card that opens under a tutor message when a student says something is broken.
 import { useId, useRef, useState } from 'react';
 import { Bug, Check, ImagePlus, Lightbulb, MessageSquare, Send, X } from 'lucide-react';
@@ -166,7 +166,7 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
       {hasContext && (
         <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-2">
           <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
-          <span>Include my code and my last few messages with the tutor, so Jeremy can see what happened.</span>
+          <span>Include my code and my last few messages with the tutor, so we can see what happened.</span>
         </label>
       )}
 
@@ -178,7 +178,7 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="submit" variant="primary" loading={state === 'busy'} icon={<Send className="size-4" strokeWidth={1.75} />}>
-          Send to Jeremy
+          Send to us
         </Button>
         {onCancel && (
           <Button type="button" variant="ghost" onClick={onCancel}>
@@ -198,13 +198,13 @@ export function FeedbackSent({ compact }: { compact?: boolean }) {
       </span>
       <div className="text-[0.9375rem]">
         <p className="font-medium">Sent. Thank you.</p>
-        <p className="mt-0.5 text-ink-2">It went straight to Jeremy, who built py-tutor. He reads every one.</p>
+        <p className="mt-0.5 text-ink-2">It went straight to the people who build py-tutor. We read every one.</p>
       </div>
     </div>
   );
 }
 
-/** The card under a tutor message: "Send this to Jeremy". Opens the small form in place. */
+/** The card under a tutor message: "Send this to us". Opens the small form in place. */
 export function FeedbackCard({ state, source, initialText, context, onSent }: { state: 'tutor' | 'error' | 'sent'; source: 'tutor' | 'error'; initialText?: string; context?: () => FeedbackContext; onSent?: () => void }) {
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
@@ -216,7 +216,7 @@ export function FeedbackCard({ state, source, initialText, context, onSent }: { 
         <>
           <p className="mb-3 flex items-center gap-2 text-sm font-medium">
             <Bug className="size-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-            {source === 'error' ? 'Report this to Jeremy' : 'Send this to Jeremy'}
+            {source === 'error' ? 'Report this to us' : 'Send this to us'}
           </p>
           <FeedbackForm source={source} compact initialKind="bug" initialText={initialText} context={context} onSent={onSent} onCancel={() => setHidden(true)} />
         </>

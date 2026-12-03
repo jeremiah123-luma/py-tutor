@@ -110,8 +110,8 @@ export const NEWS: {
     },
     {
       id: 'feedback',
-      title: 'Tell Jeremy what broke',
-      body: 'There is now a Feedback page. Anything you send goes straight to Jeremy, who built py-tutor, and you can see when he has read it. Tell the tutor something is glitching and it opens the same form for you.',
+      title: 'Tell us what broke',
+      body: 'There is now a Feedback page. Anything you send goes straight to the people who build py-tutor, and you can see when we have read it. Tell the tutor something is glitching and it opens the same form for you.',
       how: 'Tap your initial in the top corner, then Send feedback. Add a screenshot if it helps.',
       image: '/whats-new/feedback.jpg',
       alt: 'The Feedback page with a form to say what broke',

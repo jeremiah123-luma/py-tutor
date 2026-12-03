@@ -1,4 +1,4 @@
-// Feedback page (profile menu → Send feedback): tell Jeremy what broke or what would make py-tutor better, and see
+// Feedback page (profile menu → Send feedback): say what broke or what would make py-tutor better, and see
 // what became of what you sent before.
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
@@ -11,7 +11,7 @@ import { myFeedback, type FeedbackContext, type FeedbackStatus, type MyFeedback 
 const KIND = { bug: 'Something broke', idea: 'An idea', other: 'Something else' } as const;
 const STATUS: Record<FeedbackStatus, { label: string; tone: string }> = {
   new: { label: 'Sent', tone: 'text-ink-2' },
-  seen: { label: 'Jeremy read it', tone: 'text-accent' },
+  seen: { label: 'We read it', tone: 'text-accent' },
   done: { label: 'Taken care of', tone: 'text-ok' },
 };
 const when = (at: number) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -36,9 +36,9 @@ export function FeedbackScreen({ onBack, context, backLabel = 'Home' }: { onBack
         </Button>
         <header className="relative sm:pr-28">
           <img src={uiArt('bubble')!} alt="" aria-hidden="true" draggable={false} className="feedback-art" />
-          <h1 className="font-voice text-3xl leading-tight md:text-4xl">Tell Jeremy</h1>
+          <h1 className="font-voice text-3xl leading-tight md:text-4xl">Tell us</h1>
           <p className="mt-2 max-w-[52ch] text-[0.9375rem] text-ink-2">
-            Something broke, a test marked you wrong, or you have an idea? This goes straight to Jeremy, who built py-tutor. He reads every one.
+            Something broke, a test marked you wrong, or you have an idea? This goes straight to the people who build py-tutor. We read every one.
           </p>
         </header>
 
