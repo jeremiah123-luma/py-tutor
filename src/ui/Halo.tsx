@@ -16,7 +16,9 @@ export function Halo({ className = '' }: { className?: string }) {
   return (
     <div className={`halo ${className}`} aria-hidden="true">
       <Bands />
-      <span className="halo-stage halo-rim" />
+      <span className="halo-stage halo-rim">
+        <span className="halftone halftone-stage" />
+      </span>
     </div>
   );
 }
@@ -27,7 +29,10 @@ export function HaloCard({ children, className = '' }: { children: ReactNode; cl
       <div className="halo" aria-hidden="true">
         <Bands />
       </div>
-      <div className="halo-card-body halo-rim">{children}</div>
+      <div className="halo-card-body halo-rim">
+        <span className="halftone halftone-card" aria-hidden="true" />
+        {children}
+      </div>
     </div>
   );
 }

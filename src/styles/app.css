@@ -414,8 +414,13 @@ h1[tabindex="-1"]:focus,
 .halo-stage { position: absolute; inset: 14px; border-radius: 44px; pointer-events: none; }
 .halo-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 40px; padding: 12px; --halo-size: 26rem; }
 .halo-card > .halo { z-index: -1; }
-.halo-card-body { position: relative; border-radius: 28px; padding: 1.5rem 1.625rem; }
+.halo-card-body { position: relative; isolation: isolate; border-radius: 28px; padding: 1.5rem 1.625rem; }
 @keyframes halo-rim { from { opacity: 0.55; } to { opacity: 1; } }
+/* the printed dots from the rest of the site, kept quiet: they come in from two corners of the dark panel and leave the middle clear for the words */
+.halftone-stage { inset: 0; border-radius: inherit; --ht-gap: 12px; --ht-dot: 1.1px; --ht-depth: 0.4; opacity: 0.42;
+  --ht-fade: linear-gradient(32deg, #000 0%, rgb(0 0 0 / 0.35) 16%, transparent 36%, transparent 66%, rgb(0 0 0 / 0.3) 86%, rgb(0 0 0 / 0.75) 100%); }
+.halftone-card { inset: 0; border-radius: inherit; z-index: -1; --ht-gap: 9px; --ht-dot: 1.1px; --ht-depth: 0.3; opacity: 0.4;
+  --ht-fade: radial-gradient(90% 120% at 100% 0%, #000 0%, transparent 58%); }
 @media (min-width: 768px) { .halo-stage { inset: 28px; border-radius: 64px; } }
 
 /* ---------- Lesson art: the chrome object and code glyph beside the Learn slides ---------- */
