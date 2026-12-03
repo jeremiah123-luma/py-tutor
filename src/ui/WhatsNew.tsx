@@ -110,6 +110,7 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
                 </ol>
               </>
             )}
+            <p className="border-t border-line pt-5 text-[0.9375rem] text-ink-2">We also fixed bugs. Spot one we missed? Tell us with Send feedback in your profile menu.</p>
           </div>
           </div>
           <footer className="flex shrink-0 justify-end border-t border-line px-5 py-3.5 sm:px-6">

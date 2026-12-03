@@ -33,9 +33,9 @@ export const NEWS: {
   id: '2026-12-03',
   // Accounts made after this moment are new users: they get the tutorial instead.
   released: RELEASED, // when this round went live (never a future time)
-  title: 'What’s new in py-tutor',
+  title: 'What’s new 🤔',
   headline: 'A better practice exam, and a cheat sheet',
-  summary: 'The practice exam now ramps from warm-up to exam-hard, covers the whole course, and has coding problems you haven’t seen. Plus a cheat sheet and the Exceptions topic.',
+  summary: 'The practice exam now ramps from warm-up to exam-hard, covers the whole course, and has coding problems you haven’t seen. Plus a cheat sheet, the Exceptions topic, and we fixed bugs.',
   fresh: 3,
   earlier: 'Also new this week',
   items: [
@@ -81,8 +81,8 @@ export const NEWS: {
     },
     {
       id: 'run-input',
-      title: 'Run asks for input instead of crashing',
-      body: 'Run used to fail with an EOFError when your program called input() and the Program input box was empty. Now the box starts with a sample, and if your program needs more, it asks.',
+      title: 'Run asks for input when your program needs it',
+      body: 'When your program calls input(), the Program input box starts with a sample. If your program needs more, Run asks you for it.',
       how: 'Press Run. When a line appears under the output, type the value and press Enter. Visualize does the same.',
       image: '/whats-new/run-input.jpg',
       alt: 'The output panel with a box under it for typing what the program should read',
@@ -114,7 +114,7 @@ export const NEWS: {
     {
       id: 'quiz',
       title: 'Quick check is faster, and the tutor is in it',
-      body: 'Answer from the keyboard, skip any question, and see every answer with its reason on the score screen. A missed capital letter no longer counts as wrong. Line by line also skips blank lines now.',
+      body: 'Answer from the keyboard, skip any question, and see every answer with its reason on the score screen.',
       how: 'Press Enter to lock in and move on, or 1 to 4 to pick a choice. Tap Give me a nudge before you answer, or Explain it to me after a miss.',
       image: '/whats-new/quiz.jpg',
       alt: 'A Quick check question answered wrong, showing exactly where the answer was different',
