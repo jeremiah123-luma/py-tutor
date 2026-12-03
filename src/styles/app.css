@@ -457,6 +457,11 @@ h1[tabindex="-1"]:focus,
 .news-objects img:nth-child(3) { left: 5.75rem; top: 2.5rem; width: 2.75rem; height: 2.75rem; animation-name: art-fade, art-float-b; animation-duration: 700ms, 8s; }
 @media (min-width: 640px) { .news-head .halo-card-art { right: 4.25rem; } }
 @media (max-width: 639px) { .news-head .halo-card-art { right: 3.25rem; } }
+/* What's new: a sheet on a phone, inside the safe area (status bar, Dynamic Island, home indicator); a centred card from 640px */
+.news-dialog { top: calc(env(safe-area-inset-top) + 0.75rem); bottom: calc(env(safe-area-inset-bottom) + 0.75rem); left: 0.75rem; right: 0.75rem; }
+@media (min-width: 640px) {
+  .news-dialog { top: 50%; bottom: auto; left: 50%; right: auto; width: calc(100% - 1.5rem); max-width: 48rem; max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); translate: -50% -50%; }
+}
 
 /* the mark in the top bar */
 .logo-mark { filter: drop-shadow(0 2px 6px rgb(167 139 250 / 0.45)); }

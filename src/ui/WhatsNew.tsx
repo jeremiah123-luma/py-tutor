@@ -56,10 +56,13 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
     <Dialog.Root open={open} onOpenChange={(o) => !o && onClose()}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] max-w-3xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-[28px] border border-line-strong bg-surface shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] data-[state=open]:animate-[pop-in_220ms_var(--ease-out)]">
+        {/* a phone gets a sheet that stays clear of the status bar and the home indicator; bigger screens, a centred card */}
+        <Dialog.Content className="news-dialog fixed z-50 flex flex-col rounded-[28px] border border-line-strong bg-surface shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] data-[state=open]:animate-[pop-in_220ms_var(--ease-out)]">
+          {/* everything above the button scrolls together, the heading card too, so the changes get the whole screen */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-t-[28px] outline-none" tabIndex={0} aria-label="Changes">
           <header className="news-head relative p-2.5 pb-0">
             <HaloCard art={uiArt('sparkle')}>
-              <Dialog.Title className="font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">{NEWS.title}</Dialog.Title>
+              <Dialog.Title className="font-voice text-xl font-medium tracking-[-0.02em] sm:text-2xl md:text-3xl">{NEWS.title}</Dialog.Title>
               <Dialog.Description className="mt-1.5 max-w-[44ch] text-[0.9375rem] text-ink-2">
                 {NEWS.items.length} changes, and how to use each one. You can open this again from your profile menu.
               </Dialog.Description>
@@ -68,7 +71,7 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
               <X className="size-4.5" strokeWidth={2} />
             </Dialog.Close>
           </header>
-          <div className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-5 py-5 sm:px-6" tabIndex={0} aria-label="Changes">
+          <div className="flex flex-col gap-7 px-5 py-5 sm:px-6">
             {/* this round's changes, big */}
             <ol className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {fresh.map((it) => (
@@ -108,7 +111,8 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
               </>
             )}
           </div>
-          <footer className="flex justify-end border-t border-line px-5 py-3.5 sm:px-6">
+          </div>
+          <footer className="flex shrink-0 justify-end border-t border-line px-5 py-3.5 sm:px-6">
             <Dialog.Close asChild>
               <Button variant="primary">Got it</Button>
             </Dialog.Close>
