@@ -37,7 +37,7 @@ test('send feedback from the profile menu, and see it listed', async ({ page }, 
   // nothing typed yet: it says so instead of sending
   await page.getByRole('button', { name: 'Send to us' }).click();
   await expect(page.getByRole('alert')).toHaveText('Write a few words about it first.');
-  await page.getByText('An idea', { exact: true }).click();
+  await page.getByText('An idea 💡', { exact: true }).click();
   const note = `Let me pick my own practice topics (${Date.now()})`;
   await page.getByLabel('What would make py-tutor better for you?').fill(note);
   await page.screenshot({ path: `test-results/feedback-page-${info.project.name}.png` });

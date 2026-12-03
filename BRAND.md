@@ -33,6 +33,37 @@ Messaging, in order of weight:
 5. Study in the car.
 6. Built for Dec 19.
 
+### From one student to another
+py-tutor is made by a student for students, so it talks like one. Hype a win, keep a miss light, never lecture.
+
+**Lines we use**
+- What's new banner: "PY-TUTOR GOT UPDATES BABBYYYY 🤔". The What's new window title: "What's new 🤔".
+- A right answer in Quick check or topic practice: "Perfect!", "Awesome sauce!!!", "First try, ur tuff", "Big brain move", "Too easy", "Locked in".
+- A streak: "3 in a row, you're on fire", and from 5: "5 in a row. Unreal". Right on the second look: "There it is. Got it this time".
+- A perfect score: "Perfect score! It shows as a check on Home 🎉". One miss: "So close 😮‍💨". More misses: "Worth another pass 💪".
+- A miss: "Not quite 😅". A skip: "Skipped 👀".
+- After feedback is sent: "Sent. Thank you. We're working on it as soon as possible."
+- A near miss on Check my code says exactly what's off in plain words ("your output is just missing an apostrophe"), never a lecture about the wrong thing.
+
+The practice exam stays plain ("Right.", "Not quite."): it should feel like the real final.
+Bug fixes are never listed one by one in What's new: one line says "we fixed bugs".
+
+**Our emoji**
+
+| Emoji | Where |
+|---|---|
+| 🤔 | What's new (title and banner) |
+| 🫪 | Something broke (Feedback), and "Send this to us" when the tutor offers the form |
+| 💡 💬 | Feedback: An idea, Something else |
+| 🎯 🥳 💪 🧠 😎 🚀 | Right answers in Quick check (animated, from public/cheer) |
+| 🔥 🤯 | Streaks of 3+ and 5+ (animated) |
+| 🙌 | Right on the second look, perfect retry (animated) |
+| 🏆 🎉 | Perfect score (trophy animated) |
+| 😮‍💨 😅 👀 | So close, not quite, skipped |
+| 👀 👆 🐛 | Quick check labels: What does this print?, Pick one, Find the bug |
+
+Animated emoji are Noto Emoji animations by Google (CC BY 4.0), saved small in `public/cheer` (credit in `CREDITS.txt` there). With reduced motion they show as plain emoji. Emoji sit at the end of a line, one per line, never in the middle of a sentence.
+
 ## Name and mark
 - The name is always lowercase with a hyphen: **py-tutor**.
 - The mark is a `>_` prompt in Geist Mono Bold on a rounded square filled with the aurora (violet base, periwinkle top-left, pink bottom-right). Radius 8 at 28 px.

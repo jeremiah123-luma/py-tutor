@@ -24,7 +24,7 @@ export function WhatsNewBanner({ onOpen, onDismiss }: { onOpen: () => void; onDi
         <div className="flex flex-col gap-4 pr-8 sm:flex-row sm:items-center sm:gap-6 sm:pr-9">
           <Objects />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium tracking-wide text-accent uppercase">New since you were last here</p>
+            <p className="text-sm font-semibold tracking-wide text-accent">PY-TUTOR GOT UPDATES BABBYYYY 🤔</p>
             <p className="mt-1.5 font-voice text-xl leading-snug font-medium tracking-[-0.02em] text-balance md:text-2xl">{NEWS.headline}</p>
             <p className="mt-1.5 max-w-[58ch] text-[0.9375rem] text-ink-2">{NEWS.summary}</p>
           </div>

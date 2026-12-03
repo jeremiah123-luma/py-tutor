@@ -1,16 +1,16 @@
 // Sending feedback: what broke, an idea, or anything else. One form, used on the Feedback page and (in its
 // small form) in the card that opens under a tutor message when a student says something is broken.
 import { useId, useRef, useState } from 'react';
-import { Bug, Check, ImagePlus, Lightbulb, MessageSquare, Send, X } from 'lucide-react';
+import { Check, ImagePlus, Send, X } from 'lucide-react';
 import { Button } from './primitives';
 import { sendFeedback, type FeedbackContext, type FeedbackKind } from '../loop/api';
 import { pictureIn, shotFromFile } from './shots';
 import type { Shot } from '../types';
 
-const KINDS: { id: FeedbackKind; label: string; icon: typeof Bug; ask: string }[] = [
-  { id: 'bug', label: 'Something broke 🫪', icon: Bug, ask: 'What happened, and what did you expect to happen?' },
-  { id: 'idea', label: 'An idea', icon: Lightbulb, ask: 'What would make py-tutor better for you?' },
-  { id: 'other', label: 'Something else', icon: MessageSquare, ask: 'What’s on your mind?' },
+const KINDS: { id: FeedbackKind; label: string; ask: string }[] = [
+  { id: 'bug', label: 'Something broke 🫪', ask: 'What happened, and what did you expect to happen?' },
+  { id: 'idea', label: 'An idea 💡', ask: 'What would make py-tutor better for you?' },
+  { id: 'other', label: 'Something else 💬', ask: 'What’s on your mind?' },
 ];
 
 export interface FeedbackFormProps {
@@ -31,11 +31,9 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
   const [kind, setKind] = useState<FeedbackKind>(initialKind);
   const [text, setText] = useState(initialText);
   const [shot, setShot] = useState<Shot | null>(null);
-  const [include, setInclude] = useState(true);
   const [state, setState] = useState<'idle' | 'busy' | 'sent'>('idle');
   const [error, setError] = useState('');
   const picker = useRef<HTMLInputElement>(null);
-  const hasContext = !!context;
 
   const attach = async (f: File | null) => {
     if (!f) return;
@@ -61,7 +59,7 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
         text: text.trim(),
         source,
         where: ctx.where,
-        details: include ? ctx.details : undefined,
+        details: ctx.details, // always: his code and the last few messages are what show us what happened
         image: shot ? { mediaType: shot.mediaType, data: shot.data } : undefined,
       });
       setState('sent');
@@ -109,7 +107,6 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
                 className={`press flex min-h-10 cursor-pointer items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent ${on ? 'border-accent bg-surface-2 text-ink' : 'border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink'}`}
               >
                 <input type="radio" name={`${id}-kind`} value={k.id} checked={on} onChange={() => setKind(k.id)} className="sr-only" />
-                <k.icon className={`size-4 ${on ? 'text-accent' : ''}`} strokeWidth={1.75} aria-hidden="true" />
                 {k.label}
               </label>
             );
@@ -130,7 +127,7 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
           }}
           rows={compact ? 3 : 6}
           maxLength={4000}
-          placeholder={kind === 'bug' ? 'I pressed Run and…' : ''}
+          placeholder={kind === 'bug' ? 'I pressed Run and… (you can paste a screenshot here too)' : 'You can paste a screenshot here too'}
           aria-invalid={!!error || undefined}
           aria-describedby={error ? `${id}-err` : undefined}
           className="w-full resize-y rounded-lg border border-line-strong bg-surface p-3 text-[0.9375rem] leading-relaxed placeholder:text-ink-3 focus-visible:border-accent focus-visible:outline-none"
@@ -159,16 +156,9 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
           <Button type="button" size="sm" variant="ghost" onClick={() => picker.current?.click()} icon={<ImagePlus className="size-4" strokeWidth={1.75} />}>
             Add a screenshot
           </Button>
-          <span className="ml-1 text-sm text-ink-3 max-sm:hidden">or paste or drag one in</span>
         </div>
       )}
 
-      {hasContext && (
-        <label className="flex cursor-pointer items-start gap-2.5 text-sm text-ink-2">
-          <input type="checkbox" checked={include} onChange={(e) => setInclude(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" />
-          <span>Include my code and my last few messages with the tutor, so we can see what happened.</span>
-        </label>
-      )}
 
       {error && (
         <p id={`${id}-err`} role="alert" className="text-sm text-err">
@@ -186,6 +176,7 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
           </Button>
         )}
       </div>
+      {context && <p className="-mt-2 text-xs text-ink-3">Your code and your last few messages with the tutor come along, so we can see what happened.</p>}
     </form>
   );
 }
@@ -215,8 +206,7 @@ export function FeedbackCard({ state, source, initialText, context, onSent }: { 
       ) : (
         <>
           <p className="mb-3 flex items-center gap-2 text-sm font-medium">
-            <Bug className="size-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
-            {source === 'error' ? 'Report this to us' : 'Send this to us'}
+            {source === 'error' ? 'Report this to us 🫪' : 'Send this to us 🫪'}
           </p>
           <FeedbackForm source={source} compact initialKind="bug" initialText={initialText} context={context} onSent={onSent} onCancel={() => setHidden(true)} />
         </>

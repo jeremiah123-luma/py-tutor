@@ -136,7 +136,7 @@ test('quick check and feedback', async ({ page }) => {
   await page.route('**/api/tutor', (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: `You read 3 as a position. In a dictionary the number in the brackets is a key, so grades[3] is the value stored under 3.\n${SEP}${JSON.stringify({ verdict: 'none', next: 'stay' })}` }));
   await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   await page.getByRole('tab', { name: /Quick check/ }).or(page.getByRole('button', { name: /Quick check/ })).first().click();
-  await page.getByRole('button', { name: 'Skip this one' }).click();
+  await page.getByRole('button', { name: 'Show me the answer' }).click();
   const box = page.getByLabel('Exact output, one printed line per line');
   await box.fill('B');
   await box.press('Enter');

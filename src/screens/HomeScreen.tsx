@@ -340,7 +340,7 @@ export function HomeScreen(p: HomeScreenProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
         >
-          All of CS 100, taught just like zyBooks (just better ;)
+          Taught just like your class, just better ;)
         </motion.p>
       </Aurora>
 

@@ -5,7 +5,7 @@ import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowRight, Check, Minus, RotateCcw, SkipForward, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Check, Eye, Minus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { checkShort } from '../loop/drill';
@@ -330,8 +330,8 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <Button variant="ghost" size="sm" onClick={skip} icon={<SkipForward className="size-4" strokeWidth={1.75} />}>
-            {firstPass ? 'Skip this one' : 'Skip'}
+          <Button variant="ghost" size="sm" onClick={skip} icon={<Eye className="size-4" strokeWidth={1.75} />}>
+            {firstPass ? 'Show me the answer' : 'Show me'}
           </Button>
           {!firstPass && (
             <Button variant="ghost" size="sm" onClick={() => { stopAid(); setFinished(true); }}>

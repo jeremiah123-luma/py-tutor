@@ -116,7 +116,7 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
       await expect(page.getByText('Start with what n + 1 works out to.')).toBeVisible();
       expect(asks.at(-1).learnerText).toContain('Do not tell me the answer');
       expect(asks.at(-1).learnerText).not.toContain('The right answer');
-      await page.getByRole('button', { name: 'Skip this one' }).click();
+      await page.getByRole('button', { name: 'Show me the answer' }).click();
       skipped++;
       continue;
     }
