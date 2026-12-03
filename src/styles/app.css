@@ -413,7 +413,8 @@ h1[tabindex="-1"]:focus,
 /* the stage: a dark panel inset from the edges, so the bands show round it */
 .halo-stage { position: absolute; inset: 14px; border-radius: 44px; pointer-events: none; }
 .halo-card { position: relative; isolation: isolate; overflow: hidden; border-radius: 40px; padding: 12px; --halo-size: 26rem; }
-.halo-card > .halo { z-index: -1; }
+/* the card's own rounded clip can leak at the corners while the bands are moving, so the colour layer clips itself too */
+.halo-card > .halo { z-index: -1; border-radius: inherit; clip-path: inset(0 round 40px); }
 .halo-card-body { position: relative; isolation: isolate; border-radius: 28px; padding: 1.5rem 1.625rem; }
 @keyframes halo-rim { from { opacity: 0.55; } to { opacity: 1; } }
 /* the printed dots from the rest of the site, kept quiet: they come in from two corners of the dark panel and leave the middle clear for the words */
@@ -445,5 +446,12 @@ h1[tabindex="-1"]:focus,
   .la-glyph .la-nudge { --px: -18px; }
 }
 /* the topic's object on its Home card: it tips and lifts when the card is hovered */
+@keyframes art-fade { from { opacity: 0; } to { opacity: 1; } }
+.feedback-art { display: none; position: absolute; right: 0; top: 50%; margin-top: -2.75rem; width: 5.5rem; height: 5.5rem; object-fit: contain; pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgb(167 139 250 / 0.3)); animation: art-fade 700ms var(--ease-out) both, art-float-a 7s ease-in-out infinite alternate; }
+@media (min-width: 640px) { .feedback-art { display: block; } }
+.halo-card-art { position: absolute; right: 1rem; top: 0.875rem; width: 4.25rem; height: 4.25rem; object-fit: contain; user-select: none; pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgb(167 139 250 / 0.3)); animation: art-fade 700ms var(--ease-out) both, art-float-a 7s ease-in-out infinite alternate; }
+@media (min-width: 640px) { .halo-card-with-art { padding-right: 9.5rem; } .halo-card-art { right: 1.75rem; top: 50%; margin-top: -3.5rem; width: 7rem; height: 7rem; } }
 .topic-art { transition: transform 420ms var(--ease-out); filter: drop-shadow(0 6px 10px rgb(167 139 250 / 0.25)); }
 .group:hover .topic-art { transform: translate3d(0, -2px, 0) rotate(-8deg) scale(1.08); }

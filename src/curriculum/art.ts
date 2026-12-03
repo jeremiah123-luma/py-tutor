@@ -38,3 +38,9 @@ export function topicArt(concept: string): string | null {
   const o = OBJECTS[TOPIC[concept]];
   return o ? `/art/${o}.webp` : null;
 }
+
+/** Objects for the rest of the app: 'stopwatch' | 'eye' | 'trophy' | 'star' | 'target' | any lesson object. */
+export function uiArt(name: string): string | null {
+  const o = OBJECTS[name];
+  return o ? `/art/${o}.webp` : null;
+}

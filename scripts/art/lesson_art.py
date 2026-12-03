@@ -356,6 +356,44 @@ def o_return():
     cyl(0.12, 0.75, (0.18, 0, -0.36), (0, X90, 0), bevel=0)
     cone(0.32, 0.56, (-0.42, 0, -0.36), (0, -X90, 0))
 
+# ---------- objects for the rest of the app (score screens, Home cards, sign-in) ----------
+def o_stopwatch():
+    cyl(0.72, 0.3, (0, 0, -0.12), (X90, 0, 0), bevel=0.07)
+    torus(0.72, 0.09, (0, -0.02, -0.12), (X90, 0, 0))
+    cyl(0.13, 0.26, (0, 0, 0.72), bevel=0.04)
+    torus(0.17, 0.05, (0, 0, 0.98), (X90, 0, 0))
+    cyl(0.09, 0.2, (0.6, 0, 0.5), (0, math.radians(45), 0), bevel=0.03)
+    box((0.09, 0.06, 0.52), (0.13, -0.19, 0.09), (0, math.radians(30), 0), bevel=0.03, mat=DARK)
+    ball(0.1, (0, -0.17, -0.12), DARK)
+
+def o_eye():
+    up = [(math.cos(math.radians(a)) * 1.0, math.sin(math.radians(a)) * 1.0 - 0.62) for a in range(142, 37, -6)]
+    pts = up + [(x, -y) for x, y in reversed(up)]
+    prism(pts, 0.3, rot=(X90, 0, 0), bevel=0.08)
+    ball(0.33, (0, -0.1, 0), DARK)
+    ball(0.1, (0.1, -0.4, 0.1))
+
+def o_trophy():
+    cyl(0.28, 0.72, (0, 0, 0.32), bevel=0.06, r2=0.6)
+    torus(0.26, 0.07, (0.4, 0, 0.36), (X90, 0, 0), arc=210, start=-115)
+    torus(0.26, 0.07, (-0.4, 0, 0.36), (X90, 0, 0), arc=210, start=85)
+    cyl(0.09, 0.36, (0, 0, -0.2), bevel=0.02)
+    cyl(0.36, 0.14, (0, 0, -0.42), bevel=0.05)
+    box((0.95, 0.7, 0.2), (0, 0, -0.6), bevel=0.06)
+
+def o_star():
+    pts = []
+    for i in range(10):
+        a = math.pi / 5 * i + math.pi / 2
+        q = 0.9 if i % 2 == 0 else 0.42
+        pts.append((math.cos(a) * q, math.sin(a) * q))
+    prism(pts, 0.36, rot=(X90, 0, 0), bevel=0.12)
+
+def o_target():
+    torus(0.82, 0.1, rot=(X90, 0, 0))
+    torus(0.47, 0.1, rot=(X90, 0, 0))
+    ball(0.2)
+
 OBJECTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('o_')}
 
 # ---------- build ----------
@@ -365,7 +403,8 @@ if PIECE.startswith('glyph:'):
 elif PIECE in OBJECTS:
     OBJECTS[PIECE]()
     tilt = (math.radians(rnd.uniform(-24, -10)), math.radians(rnd.uniform(-18, 18)), math.radians(rnd.uniform(-34, 34)))
-    FIXED = {'box': (34, 6, 30), 'nest': (-12, 6, -30), 'loop': (-14, 10, -24), 'return': (-16, -8, 18), 'stairs': (-16, 0, -28)}
+    FIXED = {'box': (34, 6, 30), 'nest': (-12, 6, -30), 'loop': (-14, 10, -24), 'return': (-16, -8, 18), 'stairs': (-16, 0, -28),
+             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20)}
     if PIECE in FIXED:
         tilt = tuple(math.radians(d) for d in FIXED[PIECE])
 else:

@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { concepts } from '../src/curriculum';
-import { lessonArt } from '../src/curriculum/art';
+import { lessonArt, uiArt } from '../src/curriculum/art';
 
 const CONCEPTS = Object.values(concepts);
 
@@ -20,6 +20,12 @@ describe('lesson art', () => {
     for (const c of CONCEPTS) {
       const pairs = c.lessons.map((l) => JSON.stringify(lessonArt(c.id, l.subskill)));
       expect(new Set(pairs).size).toBe(pairs.length);
+    }
+  });
+  it('has the objects the rest of the app shows', () => {
+    for (const name of ['stopwatch', 'eye', 'trophy', 'star', 'target', 'bubble']) {
+      const src = uiArt(name);
+      expect(src && existsSync(`public${src}`), name).toBe(true);
     }
   });
 });

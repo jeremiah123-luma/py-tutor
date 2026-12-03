@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { TopBar } from '../ui/TopBar';
+import { uiArt } from '../curriculum/art';
 import { Button } from '../ui/primitives';
 import { FeedbackForm } from '../ui/Feedback';
 import { myFeedback, type FeedbackContext, type FeedbackStatus, type MyFeedback } from '../loop/api';
@@ -33,7 +34,8 @@ export function FeedbackScreen({ onBack, context, backLabel = 'Home' }: { onBack
         <Button variant="ghost" size="sm" onClick={onBack} icon={<ArrowLeft className="size-4" strokeWidth={1.75} />} className="self-start">
           {backLabel}
         </Button>
-        <header>
+        <header className="relative sm:pr-28">
+          <img src={uiArt('bubble')!} alt="" aria-hidden="true" draggable={false} className="feedback-art" />
           <h1 className="font-voice text-3xl leading-tight md:text-4xl">Tell Jeremy</h1>
           <p className="mt-2 max-w-[52ch] text-[0.9375rem] text-ink-2">
             Something broke, a test marked you wrong, or you have an idea? This goes straight to Jeremy, who built py-tutor. He reads every one.

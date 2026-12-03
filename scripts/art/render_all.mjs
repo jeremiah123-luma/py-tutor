@@ -16,7 +16,9 @@ const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
 const RES = 560, SAMPLES = 128;
 
 const glyphs = [...new Set(Object.values(art).map(([g]) => g))];
-const objects = [...new Set(Object.values(art).map(([, o]) => o))];
+// objects used outside the lessons: Home cards and score screens (src/curriculum/art.ts, uiArt)
+const EXTRA = ['stopwatch', 'eye', 'trophy', 'star', 'target'];
+const objects = [...new Set([...Object.values(art).map(([, o]) => o), ...EXTRA])];
 const files = { glyphs: Object.fromEntries(glyphs.map((g, i) => [g, `g-${i}`])), objects: Object.fromEntries(objects.map((o) => [o, `o-${o}`])) };
 writeFileSync(join(root, 'src/curriculum/art-files.json'), JSON.stringify(files, null, 2) + '\n');
 

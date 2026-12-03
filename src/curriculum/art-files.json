@@ -82,6 +82,11 @@
     "stop": "o-stop",
     "folder": "o-folder",
     "page": "o-page",
-    "key": "o-key"
+    "key": "o-key",
+    "stopwatch": "o-stopwatch",
+    "eye": "o-eye",
+    "trophy": "o-trophy",
+    "star": "o-star",
+    "target": "o-target"
   }
 }

@@ -7,7 +7,7 @@ import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Mode, Progress } from '../types';
 import { ModeToggle } from '../ui/primitives';
 import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
-import { topicArt } from '../curriculum/art';
+import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
@@ -412,9 +412,7 @@ export function HomeScreen(p: HomeScreenProps) {
             >
               <span className="halftone halftone-corner" aria-hidden="true" />
               <span className="flex w-full items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-lg bg-surface-2 text-tag-green" aria-hidden="true">
-                  <Timer className="size-[18px]" strokeWidth={1.75} />
-                </span>
+                <img src={uiArt('stopwatch')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
                 <span className="text-md font-semibold tracking-[-0.02em]">Practice exam</span>
               </span>
               <span className="text-[0.9375rem] text-ink-2">18 timed questions like the final. No tutor and no hints; you see each answer after you lock it in.</span>
@@ -433,9 +431,7 @@ export function HomeScreen(p: HomeScreenProps) {
             >
               <span className="halftone halftone-corner" aria-hidden="true" />
               <span className="flex w-full items-center gap-3">
-                <span className="grid size-9 place-items-center rounded-lg bg-surface-2 text-tag-blue" aria-hidden="true">
-                  <Eye className="size-[18px]" strokeWidth={1.75} />
-                </span>
+                <img src={uiArt('eye')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
                 <span className="text-md font-semibold tracking-[-0.02em]">Visualize code</span>
               </span>
               <span className="text-[0.9375rem] text-ink-2">Paste any program and step through it. See every variable, list, dict, and object, with arrows.</span>
