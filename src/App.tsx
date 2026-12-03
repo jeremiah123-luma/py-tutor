@@ -663,6 +663,7 @@ export default function App() {
           onVisualize={() => openViz('home')}
           onPractice={openPractice}
           news={newsBanner}
+          next={cont}
           continueLabel={`${progress.updatedAt ? 'Continue' : 'Start'}: ${contLesson.title.charAt(0).toLowerCase()}${contLesson.title.slice(1)}`}
         />
         </Reveal>

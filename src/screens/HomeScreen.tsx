@@ -8,7 +8,9 @@ import type { Concept, ConceptId, Progress } from '../types';
 import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
-import { HeroCountdown, HeroHighlight, HeroMargin, HeroTerminal, heroVariant } from '../ui/HeroVariants';
+import { HeroCountdown, HeroHighlight, HeroLive, HeroMap, HeroMargin, HeroNext, HeroTerminal, HeroTerminalLive, heroVariant, previewGeneral, type HeroPlusProps } from '../ui/HeroVariants';
+import { lessonArt } from '../curriculum/art';
+import { FINAL_DATE } from '../ui/TopBar';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
 
@@ -33,6 +35,8 @@ export interface HomeScreenProps {
   /** Ask the tutor something from the home prompt; opens the current lesson with the question. */
   onAsk?: (text: string) => void;
   continueLabel?: string;
+  /** The lesson Continue opens (for the hero previews). */
+  next?: { concept: ConceptId; index: number };
   /** The "What's new" banner, when this person hasn't been shown the latest changes. */
   news?: ReactNode;
 }
@@ -196,6 +200,28 @@ export function HomeScreen(p: HomeScreenProps) {
   const headline = started ? 'Back at it.' : 'Ace the final.';
   const greeting = useGreeting(p.name ?? '', !!p.returning);
   const variant = heroVariant();
+  const nextC = p.concepts.find((c) => c.id === p.next?.concept) ?? p.concepts[0];
+  const nextL = nextC.lessons[p.next?.index ?? 0] ?? nextC.lessons[0];
+  const plus: HeroPlusProps = {
+    greeting,
+    headline,
+    course: previewGeneral() ? null : { name: 'CS 100', examAt: FINAL_DATE, source: 'your zyBook' },
+    next: {
+      topic: short(nextC),
+      title: nextL.title,
+      n: nextC.lessons.indexOf(nextL) + 1,
+      of: nextC.lessons.length,
+      art: lessonArt(nextC.id, nextL.subskill),
+      started,
+      onGo: p.onContinue,
+    },
+    lessons: p.concepts.flatMap((c) =>
+      c.lessons.map((l) => {
+        const st = p.progress.concepts[c.id]?.[l.subskill];
+        return { done: !!st?.mastered, tried: !!st && st.attempts > 0, next: c.id === nextC.id && l === nextL, topic: c.id };
+      }),
+    ),
+  };
   const heroProps = { greeting, headline, tagline: 'Taught just like your class, just better ;)', days: daysToFinal(), lessons: p.concepts.reduce((n, c) => n + c.lessons.length, 0) };
 
   const rise = (i: number) =>
@@ -292,7 +318,15 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
-      {variant === 'b' ? (
+      {variant === 'f' ? (
+        <HeroNext {...plus} />
+      ) : variant === 'g' ? (
+        <HeroLive {...plus} />
+      ) : variant === 'h' ? (
+        <HeroTerminalLive {...plus} />
+      ) : variant === 'i' ? (
+        <HeroMap {...plus} />
+      ) : variant === 'b' ? (
         <HeroMargin {...heroProps} />
       ) : variant === 'c' ? (
         <HeroCountdown {...heroProps} />
@@ -394,6 +428,8 @@ export function HomeScreen(p: HomeScreenProps) {
         {p.news}
 
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
+          {/* the f-i hero previews hold Continue themselves */}
+          {!(variant && 'fghi'.includes(variant)) && (
           <motion.li {...rise(0)} className="sm:col-span-2">
             <button
               data-tour="home-continue"
@@ -411,6 +447,7 @@ export function HomeScreen(p: HomeScreenProps) {
               <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
             </button>
           </motion.li>
+          )}
           {focus.map((c, i) => topicCard(c, i))}
           <motion.li {...rise(p.concepts.length + 1)} data-tour="home-drill">
             <button
