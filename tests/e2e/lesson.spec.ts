@@ -145,10 +145,17 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
 
   // Fix it: real Pyodide grading passes.
   await setCode(page, lesson.doit.reference);
+  // The pass sends the green distortion wave through the code panel. It only lasts a moment, so note when it
+  // appears rather than hoping to catch it on screen.
+  await page.evaluate(() => {
+    const w = window as unknown as { __wave?: boolean };
+    new MutationObserver(() => {
+      if (document.querySelector('canvas[data-wave="success"]')) w.__wave = true;
+    }).observe(document.body, { childList: true, subtree: true });
+  });
   await page.getByRole('button', { name: 'Check my code' }).click();
   await expect(page.getByText(/All \d+ tests pass\. Nice work\./).first()).toBeVisible();
-  // The pass sends the green distortion wave through the code panel.
-  await expect(page.locator('canvas[data-wave="success"]')).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __wave?: boolean }).__wave)).toBe(true);
   await page.screenshot({ path: `test-results/wave-pass-${test.info().project.name}.png` });
   await expect(page.locator('canvas[data-wave]')).toHaveCount(0, { timeout: 3000 });
   expect(gradeCalls).toBe(0);
