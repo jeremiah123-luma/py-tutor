@@ -41,7 +41,7 @@ test('someone who already had an account sees the What’s new banner once, with
   await expect(dialog).toBeVisible();
   for (const it of NEWS.items) await expect(dialog.getByRole('heading', { name: it.title })).toBeAttached();
   // every picture really loads
-  const imgs = dialog.locator('img');
+  const imgs = dialog.locator('ol img'); // the changes' pictures, not the header's object
   await expect(imgs).toHaveCount(NEWS.items.length);
   for (let i = 0; i < NEWS.items.length; i++) {
     await imgs.nth(i).scrollIntoViewIfNeeded();

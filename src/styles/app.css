@@ -453,5 +453,14 @@ h1[tabindex="-1"]:focus,
 .halo-card-art { position: absolute; right: 1rem; top: 0.875rem; width: 4.25rem; height: 4.25rem; object-fit: contain; user-select: none; pointer-events: none;
   filter: drop-shadow(0 10px 18px rgb(167 139 250 / 0.3)); animation: art-fade 700ms var(--ease-out) both, art-float-a 7s ease-in-out infinite alternate; }
 @media (min-width: 640px) { .halo-card-with-art { padding-right: 9.5rem; } .halo-card-art { right: 1.75rem; top: 50%; margin-top: -3.5rem; width: 7rem; height: 7rem; } }
+/* What's new: three objects floating beside the banner's words; in the full list, the sparkle makes room for the close button */
+.news-objects { position: relative; flex: none; width: 8.5rem; height: 5.5rem; }
+.news-objects img { position: absolute; object-fit: contain; user-select: none; pointer-events: none; filter: drop-shadow(0 10px 16px rgb(167 139 250 / 0.3)); animation: art-fade 700ms var(--ease-out) both, art-float-a 7s ease-in-out infinite alternate; }
+.news-objects img:nth-child(1) { left: 1.75rem; top: 0; width: 5rem; height: 5rem; }
+.news-objects img:nth-child(2) { left: 0; top: 2.75rem; width: 4rem; height: 2.75rem; animation-name: art-fade, art-float-b; animation-duration: 700ms, 9s; }
+.news-objects img:nth-child(3) { left: 5.75rem; top: 2.5rem; width: 2.75rem; height: 2.75rem; animation-name: art-fade, art-float-b; animation-duration: 700ms, 8s; }
+@media (min-width: 640px) { .news-head .halo-card-art { right: 4.25rem; } }
+@media (max-width: 639px) { .news-head .halo-card-art { right: 3.25rem; } }
+
 .topic-art { transition: transform 420ms var(--ease-out); filter: drop-shadow(0 6px 10px rgb(167 139 250 / 0.25)); }
 .group:hover .topic-art { transform: translate3d(0, -2px, 0) rotate(-8deg) scale(1.08); }

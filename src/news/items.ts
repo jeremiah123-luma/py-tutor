@@ -14,12 +14,44 @@ export interface NewsItem {
   alt: string;
 }
 
-export const NEWS: { id: string; released: number; title: string; items: NewsItem[] } = {
-  id: '2026-12-01',
+export const NEWS: {
+  id: string;
+  released: number;
+  title: string;
+  /** The banner's headline and the line under it. */
+  headline: string;
+  summary: string;
+  /** How many items at the top are from this round; the rest were in the round before and are listed under them. */
+  fresh: number;
+  /** The heading over the older items. */
+  earlier: string;
+  items: NewsItem[];
+} = {
+  id: '2026-12-02',
   // Accounts made after this moment are new users: they get the tutorial instead.
-  released: Date.UTC(2026, 11, 2, 5, 0), // midnight Eastern, the night of Dec 1 2026
+  released: Date.UTC(2026, 11, 3, 5, 0), // midnight Eastern, the night of Dec 2 2026
   title: 'What’s new in py-tutor',
+  headline: 'A new look, and art for every lesson',
+  summary: 'Every lesson has its own picture now. Plus this week’s changes: Run asks for input, ask about any line, send screenshots, and your work saves itself.',
+  fresh: 2,
+  earlier: 'Also new this week',
   items: [
+    {
+      id: 'look',
+      title: 'Every lesson has its own art',
+      body: 'All 63 lessons now have a picture: an object and a piece of code that stand for the idea, like a key and { } for dictionaries. The Learn slides sit on a new dark stage with colour moving round it.',
+      how: 'Open any lesson and tap Learn. On a laptop, move the pointer and the art leans toward it.',
+      image: '/whats-new/look.jpg',
+      alt: 'A Learn slide on a dark stage with a chrome key and curly braces floating beside the words',
+    },
+    {
+      id: 'objects',
+      title: 'Find your topics by their objects',
+      body: 'Each topic on Home has its own object, and so do the practice exam and Visualize. Finish a Quick check or a practice exam and the score card shows one too: a star for a perfect score.',
+      how: 'Nothing to do. Look for the key for dictionaries, the folder for files, and the cubes for classes.',
+      image: '/whats-new/objects.jpg',
+      alt: 'Home with a chrome object on each topic card',
+    },
     {
       id: 'run-input',
       title: 'Run asks for input instead of crashing',
