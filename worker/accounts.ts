@@ -6,6 +6,7 @@
 //   google:<sub>         -> user id (Sign in with Google)
 //   sess:<token>         -> user id (60 days)
 //   allow:<date>         that day's per-person allowance, fixed once computed
+import type { Err, Ev } from './insights';
 import { dailyAllowance, daysLeftInMonth, isCapped, nyDate } from './budget';
 import type { Ledger } from './ledger';
 
@@ -273,6 +274,12 @@ export class Store {
 
   // ---- "Ask for more" ----
 
+  addUsage(userId: string, events: Ev[], errors: Err[], date: string) {
+    return this.ledger.addUsage(userId, events, errors, date);
+  }
+  usageFor(dates: string[]) {
+    return this.ledger.usageFor(dates);
+  }
   requests(): Promise<CreditRequest[]> {
     return this.ledger.requests();
   }

@@ -1,6 +1,7 @@
 // Exam Drill: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
 import { HaloCard } from '../ui/Halo';
 import { CountUp } from '../ui/CountUp';
+import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
 import { ArrowLeft, ArrowRight, Check, ListChecks, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -83,6 +84,7 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
 
   // Score it: any coding problem he didn't check (or changed since checking) is graded now, as it stands.
   const finish = async () => {
+    track('drill:finish');
     setFinishing(true);
     // a grade only counts for the exact code it graded; anything unchecked or edited since is graded now
     const final = await Promise.all(drill.coding.map((c, k) => (grades[k] && gradedFor.current[k] === codes[k] ? grades[k]! : grade(codes[k], c.problem))));

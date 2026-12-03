@@ -123,7 +123,7 @@ test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, bro
   await ap.addInitScript(() => localStorage.setItem('py-tutor.tour.skip-all', '1'));
   await ap.goto('/');
   await ap.getByRole('button', { name: /^Account:/ }).click();
-  await ap.getByRole('menuitem', { name: 'Class usage' }).click();
+  await ap.getByRole('menuitem', { name: /Admin: how it’s going/ }).click();
   await expect(ap.getByText(name).first()).toBeVisible();
   await ap.screenshot({ path: shot('7-admin'), fullPage: true });
   const row = ap.locator('div', { hasText: `@${username}` }).filter({ has: ap.getByRole('button', { name: '+$0.50' }) }).last();

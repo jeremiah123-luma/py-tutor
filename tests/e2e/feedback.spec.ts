@@ -124,7 +124,7 @@ test('the admin sees feedback in the inbox, with a count on the profile picture'
   await start(page, () => ({ status: 200, body: `ok\n${SEP}${meta()}` }));
   await expect(page.getByLabel('1 new feedback')).toBeVisible();
   await page.getByRole('button', { name: /^Account:/ }).click();
-  await page.getByRole('menuitem', { name: /Class usage and feedback/ }).click();
+  await page.getByRole('menuitem', { name: /Admin: how it’s going/ }).click();
   await expect(page.getByRole('heading', { name: /Feedback \(1 new\)/ })).toBeVisible();
   await expect(page.getByText('Check my code says a test failed but my output matches exactly.')).toBeVisible();
   await page.getByText('What they were doing').first().click();

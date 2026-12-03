@@ -604,7 +604,7 @@ export function Tour({ steps, screen, onDone }: { steps: TourStep[]; screen: Tou
                 Skip<span className="max-[400px]:hidden"> tutorial</span>
               </span>
             </Button>
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-5">
               <Button
                 variant="secondary"
                 size="md"

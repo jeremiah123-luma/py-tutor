@@ -1,5 +1,6 @@
 // Cloudflare Worker: accounts, tutor (Claude), speech in/out (OpenAI), progress (KV).
 // All keys stay here. Every /api route except sign-in needs a signed-in account.
+import { cleanUsage, summarize } from './insights';
 import Anthropic from '@anthropic-ai/sdk';
 import {
   generateAuthenticationOptions,
@@ -618,6 +619,31 @@ app.get('/api/admin/overview', async (c) => {
   return c.json({ date, budget: budget(c), monthSpent: await store.monthSpent(date), allowance, users, requests: (await store.requests()).reverse() });
 });
 
+// How it's going: what students use, where they get stuck, what breaks. ?days=7 (default), 30 or 90.
+app.get('/api/admin/insights', async (c) => {
+  const store = c.get('store');
+  const days = [7, 30, 90].includes(Number(c.req.query('days'))) ? Number(c.req.query('days')) : 7;
+  const dates = Array.from({ length: days }, (_, k) => nyDate(new Date(Date.now() - (days - 1 - k) * 86_400_000)));
+  const { days: byDate, errlog } = await store.usageFor(dates);
+  const ids = await store.userIds();
+  const names: Record<string, string> = {};
+  const progress: unknown[] = [];
+  for (let i = 0; i < ids.length; i += 20) {
+    const batch = await Promise.all(ids.slice(i, i + 20).map((id) => store.user(id)));
+    const counted = batch.filter((u): u is User => !!u && !u.admin && !u.username.startsWith('e2e-'));
+    for (const u of counted) names[u.id] = u.name;
+    const ps = await Promise.all(counted.map((u) => store.raw().get(`progress:${u.id}`)));
+    for (const p of ps) {
+      try {
+        if (p) progress.push(JSON.parse(p));
+      } catch {
+        /* a broken record counts as nothing */
+      }
+    }
+  }
+  return c.json(summarize(dates.map((date) => ({ date, day: byDate[date] })), progress as Parameters<typeof summarize>[1], errlog, names, Object.keys(names).length));
+});
+
 app.get('/api/admin/feedback', async (c) => c.json({ items: await listFeedback(c.get('store').raw()) }));
 app.post('/api/admin/feedback/:id', async (c) => {
   const { status } = ((await c.req.json().catch(() => ({}))) ?? {}) as { status?: string };
@@ -641,6 +667,14 @@ app.post('/api/admin/requests/:id', async (c) => {
   const r = await store.resolveRequest(c.req.param('id'), action, amount);
   if (!r) return c.json({ error: 'not found' }, 404);
   return c.json({ ok: true, request: r });
+});
+
+// ---------- usage counts (the app sends them every 20 seconds or when it is hidden) ----------
+
+app.post('/api/events', async (c) => {
+  const { events, errors } = cleanUsage(await c.req.json().catch(() => null));
+  if (events.length || errors.length) await c.get('store').addUsage(c.get('user').id, events, errors, nyDate());
+  return c.body(null, 204);
 });
 
 // ---------- progress, per account ----------

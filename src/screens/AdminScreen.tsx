@@ -1,9 +1,10 @@
-// Class usage (admins only): the month's budget, today's allowance, everyone's spending,
-// and "Ask for more" requests to approve or decline.
+// Admin page: how it's going (what students use, where they get stuck, what broke), feedback, the month's budget,
+// today's allowance, everyone's spending, and "Ask for more" requests to approve or decline.
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Check, RefreshCw, X } from 'lucide-react';
 import { TopBar } from '../ui/TopBar';
 import { FeedbackInbox } from '../ui/FeedbackInbox';
+import { Insights } from '../ui/Insights';
 import { Button } from '../ui/primitives';
 import { adminOverview, reviewRequest, type AdminOverview } from '../loop/api';
 
@@ -14,6 +15,7 @@ export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; on
   const [data, setData] = useState<AdminOverview | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
+  const [tick, setTick] = useState(0);
 
   const load = useCallback(async () => {
     setError('');
@@ -45,10 +47,10 @@ export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; on
   return (
     <div className="flex min-h-dvh flex-col">
       <TopBar
-        crumbs={['Class usage and feedback']}
+        crumbs={['Admin']}
         onHome={onBack}
         right={
-          <Button size="sm" variant="ghost" onClick={() => void load()} icon={<RefreshCw className="size-4" strokeWidth={1.75} />}>
+          <Button size="sm" variant="ghost" onClick={() => { setTick((t) => t + 1); void load(); }} icon={<RefreshCw className="size-4" strokeWidth={1.75} />}>
             Refresh
           </Button>
         }
@@ -62,6 +64,7 @@ export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; on
             {error}
           </p>
         )}
+        <Insights refresh={tick} />
         <FeedbackInbox onCount={onFeedbackRead} />
         {data && (
           <>

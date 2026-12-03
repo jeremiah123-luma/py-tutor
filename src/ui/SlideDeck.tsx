@@ -128,14 +128,12 @@ export function SlideDeck({
           </AnimatePresence>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center gap-3">
+        {/* Back on the left, Next on the right, the slide dots between them (above them on a phone) */}
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
           <Button variant="ghost" onClick={() => go(-1)} disabled={i === 0} icon={<ArrowLeft className="size-4" strokeWidth={2} />}>
             Back
           </Button>
-          <Button variant="primary" size="lg" onClick={() => go(1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-            {last ? 'Show me an example' : 'Next'}
-          </Button>
-          <div className="ml-1 flex items-center" aria-label={`Slide ${i + 1} of ${slides.length}`}>
+          <div className="order-first flex w-full items-center justify-center sm:order-none sm:w-auto" aria-label={`Slide ${i + 1} of ${slides.length}`}>
             {slides.map((_, k) => (
               <button
                 key={k}
@@ -151,10 +149,13 @@ export function SlideDeck({
               </button>
             ))}
           </div>
-          <Button variant="ghost" className="ml-auto" onClick={onAsk} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
-            Ask a question
+          <Button variant="primary" size="lg" onClick={() => go(1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+            {last ? 'Show me an example' : 'Next'}
           </Button>
         </div>
+        <Button variant="ghost" className="mt-5 self-center" onClick={onAsk} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
+          Ask a question
+        </Button>
       </div>
     </section>
   );

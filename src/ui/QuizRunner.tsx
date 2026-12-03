@@ -3,6 +3,7 @@
 // seen twice, and the score is saved as soon as the first pass ends (leaving during the second look loses nothing).
 import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
+import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
 import { ArrowRight, Check, Minus, RotateCcw, SkipForward, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -88,6 +89,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   };
   useEffect(() => () => aidCtrl.current?.abort(), []);
   const askAid = async (question: DrillQuestion, mode: QuizHelpMode, given?: string | number) => {
+    track(`quiz:${mode}`);
     if (!help) return;
     aidCtrl.current?.abort();
     const ctrl = new AbortController();
@@ -108,7 +110,10 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   useEffect(() => {
     if (Object.keys(answers).length === n && n > 0 && reported.current !== run) {
       reported.current = run;
-      if (!retry) onFinish?.(order.filter((x) => answers[x.id]?.correct).length, n);
+      if (!retry) {
+        track(practice ? 'practice:finish' : 'quiz:finish');
+        onFinish?.(order.filter((x) => answers[x.id]?.correct).length, n);
+      }
     }
   }, [answers, n, order, run, onFinish, retry]);
 

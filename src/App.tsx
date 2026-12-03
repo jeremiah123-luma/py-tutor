@@ -67,6 +67,7 @@ const tourOff = () => {
   }
 };
 import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
+import { track, trackingOn } from './loop/track';
 import { PHASES, phaseIndex } from './ui/StepTrack';
 
 type Screen = 'home' | 'lesson' | 'talk' | 'drill' | 'viz' | 'admin' | 'practice';
@@ -153,6 +154,8 @@ function useTalk(t: TalkController | null) {
 export default function App() {
   const [unlocked, setUnlocked] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  // usage counts for the admin page start once someone is signed in
+  useEffect(() => trackingOn(!!account), [account]);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [cap, setCap] = useState<{ open: boolean; usage?: Usage }>({ open: false });
   const [tourTick, setTourTick] = useState(0);
@@ -203,6 +206,7 @@ export default function App() {
   const [drillResume, setDrillResume] = useState<SavedDrill | null>(null);
   const [viz, setViz] = useState<{ init?: VizInit; from: 'home' | 'lesson' } | null>(null);
   const openViz = (from: 'home' | 'lesson', init?: VizInit) => {
+    track(`visualize:${from}`);
     runner(); // warm Python
     setViz({ init, from });
     setScreen('viz');
@@ -249,6 +253,7 @@ export default function App() {
   }, []);
 
   const setMode = (m: Mode) => {
+    if (m !== mode) track(`mode:${m}`);
     setModeState(m);
     try {
       localStorage.setItem(MODE_KEY, m);
@@ -591,7 +596,7 @@ export default function App() {
       </>
     );
 
-  const newsBanner = account && newsFor === account.id ? <WhatsNewBanner onOpen={() => setNewsOpen(true)} onDismiss={() => setNewsFor(null)} /> : null;
+  const newsBanner = account && newsFor === account.id ? <WhatsNewBanner onOpen={() => { track('whatsnew:banner'); setNewsOpen(true); }} onDismiss={() => setNewsFor(null)} /> : null;
 
   // What he was doing, for a feedback report: which screen and lesson, and (only if he leaves the box ticked) his
   // code and the last few messages with the tutor.
@@ -644,12 +649,17 @@ export default function App() {
       }),
     feedbackNew,
     onFeedback: () => {
+      track('feedback:open');
       session?.interrupt();
       setFeedbackOpen(true);
     },
-    onWhatsNew: () => setNewsOpen(true),
+    onWhatsNew: () => {
+      track('whatsnew:menu');
+      setNewsOpen(true);
+    },
     onReplayTour: () => {
       if (!account) return;
+      track('tour:replay');
       if (screen === 'drill' && !window.confirm('Leave the practice exam? Your answers so far will be lost.')) return;
       resetTour(account.id);
       goHome();
@@ -714,6 +724,7 @@ export default function App() {
           }}
           onContinue={() => startLesson(cont.concept, cont.index, mode)}
           onAsk={(text) => {
+            track('home:ask');
             setMode('type');
             setAskFromHome(true);
             const s = startLesson(cont.concept, cont.index, 'type');
@@ -721,6 +732,7 @@ export default function App() {
           }}
           onTalkNow={() => {
             // a one-off talk session: the saved Type/Talk choice stays as it was
+            track('talk:home');
             unlockAudio();
             void primeMic().catch(() => {});
             void loadTalk();
@@ -734,6 +746,7 @@ export default function App() {
             startLesson(id, at >= 0 && !sub(progress, id, spot!.subskill).mastered ? at : firstOpen(progress, c), mode);
           }}
           onDrill={() => {
+            track('drill:start');
             runner();
             setDrillResume(null);
             setDrill(buildDrill(drillBank, CONCEPTS.filter((c) => FOCUS.includes(c.id)), Math.random, REVIEW));
@@ -741,6 +754,7 @@ export default function App() {
           }}
           onVisualize={() => openViz('home')}
           onPractice={(id) => {
+            track(`practice:start`, id);
             setPractice(id);
             setScreen('practice');
           }}

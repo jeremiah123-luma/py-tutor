@@ -102,7 +102,7 @@ export function ProfileMenu() {
           </div>
           {p.admin && p.onAdmin && (
             <Menu.Item onSelect={p.onAdmin} className={item}>
-              <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Class usage and feedback
+              <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Admin: how it’s going
               {!!p.feedbackNew && <span className="tnum ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-[#111]">{p.feedbackNew}</span>}
             </Menu.Item>
           )}

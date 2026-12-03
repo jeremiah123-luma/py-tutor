@@ -1,4 +1,5 @@
 // Thin client for the Worker API.
+import { trackError } from './track';
 import type { GradeResult, Mode, Progress } from '../types';
 
 export const META_SEP = '␞';
@@ -97,6 +98,7 @@ export class ServerError extends Error {
 let lastError = '';
 export function noteError(what: string) {
   lastError = `${new Date().toISOString()} ${what}`.slice(0, 380);
+  trackError(what.split(':')[0].trim() || 'error', what);
 }
 export const lastErrorNote = () => lastError;
 
@@ -242,6 +244,12 @@ export interface AdminOverview {
 }
 export async function adminOverview(): Promise<AdminOverview> {
   const r = await fetch('/api/admin/overview');
+  if (!r.ok) throw new Error(`admin ${r.status}`);
+  return r.json();
+}
+export type { Insights } from '../../worker/insights';
+export async function adminInsights(days: 7 | 30 | 90): Promise<import('../../worker/insights').Insights> {
+  const r = await fetch(`/api/admin/insights?days=${days}`);
   if (!r.ok) throw new Error(`admin ${r.status}`);
   return r.json();
 }

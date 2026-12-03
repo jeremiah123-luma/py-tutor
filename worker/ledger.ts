@@ -12,11 +12,14 @@
 //   classday:<date>       what the class spent that day (same)
 //   bonus:<id>            extra credit left (USD)
 //   reqs                  "Ask for more" requests
+//   use:<date>            what got used that day, for the admin's "How it's going" (worker/insights.ts)
+//   errlog                the last 40 things that went wrong in someone's app
 //
 // On first start it copies the old KV values in, and once it lists every account record in KV so nobody is missed.
 import { DurableObject } from 'cloudflare:workers';
 import { purgeKv, type CreditRequest, type User } from './accounts';
 import { applyCharge, daysBetween, nyDate } from './budget';
+import { addToDay, forget, type DayUse, type Err, type ErrLog, type Ev } from './insights';
 
 type Env = { KV: KVNamespace };
 type Meta = { admin: boolean; test: boolean };
@@ -131,6 +134,32 @@ export class Ledger extends DurableObject<Env> {
     if ((await s.get<string>(`name:${username}`)) === id) keys.push(`name:${username}`);
     keys.push(...(await s.list({ prefix: `spend:${id}:` })).keys());
     for (let i = 0; i < keys.length; i += 100) await s.delete(keys.slice(i, i + 100));
+    // usage counts keep their totals, without this person in them
+    const days = await s.list<DayUse>({ prefix: 'use:' });
+    const put: Record<string, unknown> = {};
+    for (const [k, d] of days) put[k] = forget(d, id);
+    put.errlog = ((await s.get<ErrLog[]>('errlog')) ?? []).filter((e) => e.userId !== id);
+    await this.putMany(put);
+  }
+
+  // ---- usage counts, for the admin's "How it's going" ----
+  async addUsage(userId: string, events: Ev[], errors: Err[], date: string) {
+    const s = this.ctx.storage;
+    const meta = await s.get<Meta>(`meta:${userId}`);
+    if (!meta || meta.admin || meta.test) return; // only students count
+    const put: Record<string, unknown> = { [`use:${date}`]: addToDay(await s.get<DayUse>(`use:${date}`), userId, events, errors) };
+    if (errors.length) {
+      const log = (await s.get<ErrLog[]>('errlog')) ?? [];
+      const at = Date.now();
+      put.errlog = [...log, ...errors.map((e) => ({ at, kind: e.kind, msg: e.msg, userId }))].slice(-40);
+    }
+    await s.put(put);
+    // nothing older than 120 days is kept
+    await s.delete(`use:${nyDate(new Date(Date.now() - 121 * 86_400_000))}`);
+  }
+  async usageFor(dates: string[]): Promise<{ days: Record<string, DayUse>; errlog: ErrLog[] }> {
+    const got = await this.getMany<DayUse>(dates.map((d) => `use:${d}`));
+    return { days: Object.fromEntries([...got].map(([k, v]) => [k.slice(4), v])), errlog: (await this.ctx.storage.get<ErrLog[]>('errlog')) ?? [] };
   }
 
   // ---- deleted accounts: erased when their restore window runs out ----

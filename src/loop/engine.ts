@@ -1,6 +1,7 @@
 // The learning loop. One Session per lesson; the only code that calls the tutor.
 //   define -> example -> walkthrough(1..n) -> talkthrough -> feedback -> doit -> check -> mastered|next
 // Scripted steps (define/example/walkthrough) come straight from the curriculum: no AI call, no latency.
+import { track } from './track';
 import { gradeFeedback } from './feedback';
 import type { CodeQuote, Concept, GradeResult, Lesson, Mode, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
 import { ServerError, noteError, type TutorAsk, type TutorMeta } from './api';
@@ -109,6 +110,7 @@ export class Session {
     this.events = events;
     this.lesson = concept.lessons[lessonIndex];
     this.wasMastered = sub(deps.getProgress(), concept.id, this.lesson.subskill).mastered;
+    track('lesson:open', `${concept.id}/${this.lesson.subskill}`);
     this.state = {
       concept: concept.id,
       lessonIndex,
@@ -126,7 +128,12 @@ export class Session {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
+  /** "<topic>/<lesson>", for the usage counts */
+  private get where() {
+    return `${this.concept.id}/${this.lesson.subskill}`;
+  }
   private set(patch: Partial<SessionState>) {
+    if (patch.step && patch.step !== this.state.step) track(`step:${patch.step}`, this.where);
     if (patch.step && !(this.state.seen ?? []).includes(patch.step)) patch = { ...patch, seen: [...(this.state.seen ?? []), patch.step] };
     this.state = { ...this.state, ...patch };
     if (patch.turns || patch.freeHints || patch.step) this.deps.work?.save(this.snapshot());
@@ -453,6 +460,7 @@ export class Session {
     const t = text.trim() || (extra.quote ? 'Can you explain this part?' : extra.shot ? 'Can you help me with this?' : '');
     if (!t) return;
     const step = this.state.step;
+    track(extra.quote ? 'ask:selection' : extra.shot ? 'ask:screenshot' : `tutor:${this.mode === 'talk' ? 'spoken' : 'typed'}`, this.where);
     this.push({ role: 'learner', text: t, quote: extra.quote, image: extra.shot?.thumb, sentOn: step });
     if (extra.shot) this.sentShots.set(this.state.turns.at(-1)!.at, extra.shot);
     if (extra.quote || extra.shot) {
@@ -524,6 +532,7 @@ export class Session {
     else if (step === 'check' || step === 'mastered') this.hintsAfterPass++;
     this.push({ role: 'learner', text: 'Can I get a hint?' });
     const { list, used } = this.hintBudget();
+    track(used < list.length ? 'hint:written' : 'hint:ai', this.where);
     if (used < list.length) {
       const text = `Hint ${used + 1} of ${list.length}: ${list[used]}`;
       const fh = this.state.freeHints ?? { talk: 0, doit: 0 };
@@ -554,6 +563,7 @@ export class Session {
   /** Run whatever code is on screen (the example, or his code) with the program-input box contents. */
   async run(stdinText: string | string[]) {
     if (this.state.step === 'define') return this.state.lastRun;
+    track('run', this.where);
     this.set({ busy: 'running' });
     const stdin = Array.isArray(stdinText) ? stdinText : stdinText === '' ? [] : stdinText.split('\n');
     const files = this.runFiles();
@@ -572,6 +582,7 @@ export class Session {
     this.set({ busy: 'running' });
     const lastGrade = await this.deps.grade(this.state.code, this.lesson.doit.tests);
     this.checks++;
+    track(lastGrade.passed ? 'check:pass' : 'check:fail', this.where);
     // He jumped to another step (say, Quick check) while it graded: the attempt still counts, but it mustn't pull
     // him back off the step he's on.
     const s = this.state.step;
@@ -593,6 +604,7 @@ export class Session {
     const grade = this.state.lastGrade;
     if (!grade || grade.passed || this.state.gradeExplained || this.state.step !== 'doit' || this.state.busy !== 'idle') return;
     this.set({ gradeExplained: true });
+    track('explain-check', this.where);
     this.push({ role: 'learner', text: 'Can you explain what went wrong?' });
     const res = await this.callTutor({ kind: 'explain-grade', code: this.state.code, grade, hintsUsed: this.doHints });
     if (res === null) this.set({ gradeExplained: false });
