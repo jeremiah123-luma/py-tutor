@@ -102,10 +102,11 @@ test('ask about a line, send a screenshot, and it is all still there', async ({ 
   await snap(page, 'saved', page.locator('#composer').locator('xpath=ancestor::form'), { w: 640, x: -20, bottom: 20 });
 });
 
-test('practice exam', async ({ page }) => {
+test.skip('practice exam (item retired Dec 3)', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await home(page);
-  await page.getByRole('button', { name: /Exam drill/ }).click();
+  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Start the clock' }).click();
   for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.goto('about:blank');
   await page.goto('/');
@@ -150,4 +151,22 @@ test('quick check and feedback', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 500 });
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'public/whats-new/feedback.jpg', type: 'jpeg', quality: 84, clip: { x: 0, y: 0, width: 800, height: 500 } });
+});
+
+test('exam levels, cheat sheet, exceptions', async ({ page }) => {
+  await home(page);
+  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  const head = page.getByRole('heading', { name: '18 questions. 90 minutes.' });
+  await expect(head).toBeVisible();
+  await page.waitForTimeout(1200);
+  await snap(page, 'exam-levels', head, { w: 760, x: -60, y: -60 });
+  await page.getByRole('button', { name: 'Home' }).first().click();
+  await page.getByRole('button', { name: 'Cheat sheet', exact: true }).click();
+  await page.waitForTimeout(900);
+  await snap(page, 'cheat', page.getByRole('heading', { name: 'Cheat sheet', level: 1 }), { w: 900, x: -120, y: -150 });
+  await page.getByRole('button', { name: 'Home' }).first().click();
+  const card = page.getByRole('button', { name: /^Exceptions/ }).first();
+  await card.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(900);
+  await snap(page, 'exceptions', card, { w: 640, x: -40, y: -60 });
 });

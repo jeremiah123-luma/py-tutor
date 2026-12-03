@@ -429,12 +429,17 @@ h1[tabindex="-1"]:focus,
 @keyframes art-float-a { from { transform: translate3d(0, -5px, 0) rotate(-3deg); } to { transform: translate3d(0, 7px, 0) rotate(4deg); } }
 @keyframes art-float-b { from { transform: translate3d(0, 5px, 0) rotate(3deg); } to { transform: translate3d(0, -6px, 0) rotate(-4deg); } }
 @media (min-width: 1024px) {
-  .lesson-art { top: 50%; right: 5rem; width: 19rem; margin-top: -14.5rem; }
-  .la-object img { width: 15rem; }
+  .lesson-art { position: relative; top: auto; right: auto; flex: none; width: 15rem; }
+  .la-object img { width: 12.5rem; }
   .la-glyph { margin-top: 0.75rem; justify-content: flex-start; }
-  .la-glyph img { height: 6.5rem; max-width: 19rem; }
+  .la-glyph img { height: 5.25rem; max-width: 15rem; }
   .la-nudge { --px: 12px; }
   .la-glyph .la-nudge { --px: -18px; }
+}
+@media (min-width: 1440px) {
+  .lesson-art { width: 18rem; }
+  .la-object img { width: 15rem; }
+  .la-glyph img { height: 6.25rem; max-width: 18rem; }
 }
 /* the topic's object on its Home card: it tips and lifts when the card is hovered */
 @keyframes art-fade { from { opacity: 0; } to { opacity: 1; } }

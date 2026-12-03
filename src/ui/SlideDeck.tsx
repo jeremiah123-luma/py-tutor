@@ -106,9 +106,9 @@ export function SlideDeck({
     <section aria-label="Lesson slides" className="relative isolate flex flex-1 flex-col overflow-hidden">
       {/* bands of colour flowing round a dark stage with a lit rim */}
       <Halo className="-z-10" />
-      {art && <LessonArt art={art} beat={i} />}
-
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center px-9 py-12 md:px-16">
+      {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}
+      <div className="relative mx-auto flex w-full max-w-6xl flex-1 items-center gap-8 px-9 py-12 md:px-16">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center">
         <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
         <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art ? 'max-lg:pr-28' : ''}`}>{title}</h2>
 
@@ -156,6 +156,8 @@ export function SlideDeck({
         <Button variant="ghost" className="mt-5 self-center" onClick={onAsk} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
           Ask a question
         </Button>
+      </div>
+      {art && <LessonArt art={art} beat={i} />}
       </div>
     </section>
   );

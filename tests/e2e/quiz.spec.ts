@@ -36,7 +36,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   await page.getByRole('button', { name: /Quick check/ }).first().click();
   const lesson = dictionaries.lessons[0];
   const qs = dictionariesQuiz[lesson.subskill];
-  await expect(page.getByRole('heading', { name: /^Quick check:/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quick check', exact: true })).toBeVisible();
 
   // First question wrong: it comes back once at the end, and the score counts the first try
   for (let k = 0; k < qs.length; k++) {

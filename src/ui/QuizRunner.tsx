@@ -270,8 +270,8 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         </p>
         <div className="mt-2 h-0.5 w-full rounded-full bg-line" aria-hidden="true">
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-[240ms] ease-out"
-            style={{ width: `${((i + (answered ? 1 : 0)) / queue.length) * 100}%` }}
+            className="h-full origin-left rounded-full bg-accent transition-transform duration-[240ms] ease-[var(--ease-out)]"
+            style={{ transform: `scaleX(${(i + (answered ? 1 : 0)) / queue.length})` }}
           />
         </div>
       </div>

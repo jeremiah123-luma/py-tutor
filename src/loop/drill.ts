@@ -1,5 +1,5 @@
-// Exam Drill: 16 short questions + 2 coding problems, mixed across concepts, like the midterms.
-import type { Concept, ConceptId, DrillQuestion, Problem } from '../types';
+// The practice exam: 16 short questions (warm-up to exam-hard) + 2 coding problems, mixed across topics, like the final.
+import type { Concept, ConceptId, DrillQuestion, ExamProblem, Problem } from '../types';
 
 export interface Drill {
   short: DrillQuestion[];
@@ -16,36 +16,79 @@ function shuffle<T>(a: T[], rand: () => number): T[] {
   return b;
 }
 
+/** The order a level is shown in, and a question with no level counts as core. */
+export const levelOf = (q: DrillQuestion): 1 | 2 | 3 => q.level ?? 2;
+
+export const LEVELS = [
+  { n: 1, name: 'Warm-up', line: 'One step: read it, say what it prints.' },
+  { n: 2, name: 'Core', line: 'A loop or a method call to trace.' },
+  { n: 3, name: 'Exam-hard', line: 'Nested data, files, several steps.' },
+] as const;
+
 /**
- * Deterministic when given a seeded rand (tests); Math.random otherwise. `concepts` are the final's main topics;
- * `review` is a pool of questions from earlier topics, and 3 of them take the place of 3 main-topic questions
- * (the final is cumulative, but leans on the main three).
+ * Deterministic when given a seeded rand (tests); Math.random otherwise. `concepts` are the final's main topics.
+ * 12 short questions come from them, round-robin, and 4 from the rest of the course (the final is cumulative but leans
+ * on the main three): from the bank's earlier-topic questions, one topic each where possible, or `review` (Quick check
+ * questions) when the bank has none. The short questions run warm-up first, exam-hard last. The 2 coding problems
+ * come from `problems` (practice-exam problems that mix topics), from different topics; a lesson's Try it is only
+ * used when there are none.
  */
-export function buildDrill(bank: DrillQuestion[], concepts: Concept[], rand: () => number = Math.random, review: DrillQuestion[] = []): Drill {
+export function buildDrill(
+  bank: DrillQuestion[],
+  concepts: Concept[],
+  rand: () => number = Math.random,
+  review: DrillQuestion[] = [],
+  problems: ExamProblem[] = [],
+): Drill {
   const ids = concepts.map((c) => c.id);
   const byConcept = ids.map((id) => shuffle(bank.filter((q) => q.concept === id), rand));
+  const earlierPool = bank.filter((q) => !ids.includes(q.concept));
+  const others = earlierPool.length ? earlierPool : review;
+  const fromOthers = Math.min(4, others.length);
+  const main = 16 - fromOthers;
   const short: DrillQuestion[] = [];
-  const fromReview = Math.min(3, review.length);
-  const main = 16 - fromReview;
-  // round-robin so every concept is represented evenly
-  for (let i = 0; short.length < main && byConcept.some((l) => l.length > i); i++) {
-    for (const list of byConcept) if (list[i] && short.length < main) short.push(list[i]);
+  // Each main topic gets the same spread of difficulty (a warm-up, two core, one exam-hard, then more core), so every
+  // exam climbs the same way. A topic short of one level gives what it has.
+  const SPREAD: (1 | 2 | 3)[] = [1, 2, 3, 2, 1, 2, 3, 2];
+  const per = Math.ceil(main / Math.max(1, ids.length));
+  for (let k = 0; k < per && short.length < main; k++) {
+    for (const list of byConcept) {
+      if (short.length >= main || !list.length) continue;
+      const want = SPREAD[k % SPREAD.length];
+      const at = list.findIndex((q) => levelOf(q) === want);
+      short.push(list.splice(at >= 0 ? at : 0, 1)[0]);
+    }
   }
   // one each from different earlier topics where possible
+  const topics = new Set(others.map((r) => r.concept)).size;
   const seen = new Set<string>();
-  for (const q of shuffle(review, rand)) {
+  for (const q of shuffle(others, rand)) {
     if (short.length >= 16) break;
-    if (seen.has(q.concept) && seen.size < new Set(review.map((r) => r.concept)).size) continue;
+    if (seen.has(q.concept) && seen.size < topics) continue;
     seen.add(q.concept);
     short.push(q);
   }
-  const twoConcepts = shuffle(concepts.filter((c) => c.lessons.length > 0), rand).slice(0, 2);
-  const coding = twoConcepts.map((c) => {
-    const lessons = c.lessons.slice(-3); // the harder, later lessons
-    const l = lessons[Math.floor(rand() * lessons.length)];
-    return { concept: c.id, problem: l.doit };
-  });
-  return { short: shuffle(short, rand), coding, minutes: 90 };
+  // warm-up first, exam-hard last; shuffled inside each level
+  const ordered = shuffle(short, rand).sort((a, b) => levelOf(a) - levelOf(b));
+
+  let coding: Drill['coding'];
+  if (problems.length) {
+    const picked: ExamProblem[] = [];
+    for (const p of shuffle(problems, rand)) {
+      if (picked.length >= 2) break;
+      if (picked.some((x) => x.concept === p.concept) && new Set(problems.map((x) => x.concept)).size > 1) continue;
+      picked.push(p);
+    }
+    coding = picked.map((p) => ({ concept: p.concept, problem: p }));
+  } else {
+    const twoConcepts = shuffle(concepts.filter((c) => c.lessons.length > 0), rand).slice(0, 2);
+    coding = twoConcepts.map((c) => {
+      const lessons = c.lessons.slice(-3); // the harder, later lessons
+      const l = lessons[Math.floor(rand() * lessons.length)];
+      return { concept: c.id, problem: l.doit };
+    });
+  }
+  return { short: ordered, coding, minutes: 90 };
 }
 
 export function checkShort(q: DrillQuestion, answer: string | number): boolean {

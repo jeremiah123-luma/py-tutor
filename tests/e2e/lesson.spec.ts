@@ -185,14 +185,38 @@ test('Run uses program input, and a runaway loop is stopped', async ({ page }) =
 
 test('exam drill: answer, finish, score', async ({ page }) => {
   await unlock(page);
-  await page.getByRole('button', { name: /Exam drill/ }).click();
+  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  // the start screen first: the clock doesn't run until they press Start
+  await expect(page.getByRole('heading', { name: '18 questions. 90 minutes.' })).toBeVisible();
+  await expectFitsScreen(page, 'exam start');
+  await expect(page.getByLabel('time left')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start the clock' }).click();
+  await expect(page.getByLabel(/^Level 1 of 3/)).toBeVisible(); // it starts with a warm-up
   await expect(page.getByText('1 of 18')).toBeVisible();
   await expectFitsScreen(page, 'drill');
   await expect(page.getByLabel('time left')).toHaveText('90:00');
   await expect(page.getByLabel('time left')).not.toHaveText('90:00', { timeout: 3000 }); // the clock ticks
   for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByRole('button', { name: 'Finish and score' }).click();
+  // nothing answered: it warns before scoring
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Finish (16 unanswered)' }).click();
   await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible();
+  await expect(page.getByLabel('Score by level')).toBeVisible();
+  await expectFitsScreen(page, 'exam results');
+  // the way out is under the score: practise the weakest topic
+  await page.getByRole('button', { name: /^Practice / }).first().click();
+  await expect(page.getByText(/questions from this topic, mixed up/)).toBeVisible();
+});
+
+test('cheat sheet: every topic, chips jump to a section', async ({ page }) => {
+  await unlock(page);
+  await page.getByRole('button', { name: 'Cheat sheet', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Cheat sheet', level: 1 })).toBeVisible();
+  await expectFitsScreen(page, 'cheat sheet');
+  await page.getByRole('navigation', { name: 'Topics on this page' }).getByRole('button', { name: 'Exceptions' }).click();
+  await expect(page.getByRole('heading', { name: 'Exceptions', level: 2 })).toBeInViewport({ timeout: 5000 });
+  await page.getByRole('button', { name: 'Back to home' }).click();
+  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
 });
 
 test('visualize: step through code with frames, objects, and arrows', async ({ page }) => {

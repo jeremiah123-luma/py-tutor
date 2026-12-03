@@ -93,7 +93,8 @@ const secs = async (page: Page) => {
 
 test('a practice exam comes back where it was left, with its answers, code and clock', async ({ page }, info) => {
   await home(page);
-  await page.getByRole('button', { name: /Exam drill/ }).click();
+  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Start the clock' }).click();
   await expect(page.getByText('1 of 18')).toBeVisible();
   // answer question 1, whichever kind it is
   const box = page.locator('main textarea, textarea').first();
@@ -108,7 +109,7 @@ test('a practice exam comes back where it was left, with its answers, code and c
   // on to the first coding problem
   for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('17 of 18')).toBeVisible();
-  const prompt = await page.locator('p.font-voice').first().innerText();
+  const prompt = await page.locator('[data-problem]').first().innerText();
   await page.locator('.cm-content').click();
   await page.keyboard.insertText('total = 41 + 1\nprint(total)');
   await page.waitForTimeout(2500);
@@ -120,7 +121,7 @@ test('a practice exam comes back where it was left, with its answers, code and c
   await page.waitForTimeout(3000);
   await page.goto('/');
   await expect(page.getByText('17 of 18')).toBeVisible({ timeout: 30_000 }); // straight back in the exam, same question
-  await expect(page.locator('p.font-voice').first()).toHaveText(prompt); // the same exam, not a new one
+  expect(await page.locator('[data-problem]').first().innerText()).toBe(prompt); // the same exam, not a new one
   await expect(page.locator('.cm-content')).toContainText('total = 41 + 1');
   const after = await secs(page);
   console.log('clock before', before, 'after', after);
@@ -133,7 +134,8 @@ test('a practice exam comes back where it was left, with its answers, code and c
 
   // finishing clears it: the site opens on Home next time
   for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByRole('button', { name: 'Finish and score' }).click();
+  page.once('dialog', (d) => void d.accept()); // "15 questions have no answer yet. Finish anyway?"
+  await page.getByRole('button', { name: /^Finish/ }).click();
   await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible({ timeout: 45_000 }); // scoring runs the code problems' tests first
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
@@ -142,11 +144,12 @@ test('a practice exam comes back where it was left, with its answers, code and c
 
 test('leaving a practice exam on purpose does not bring it back', async ({ page }) => {
   await home(page);
-  await page.getByRole('button', { name: /Exam drill/ }).click();
+  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Start the clock' }).click();
   await expect(page.getByText('1 of 18')).toBeVisible();
   await page.locator('ul[role="list"] button, textarea').first().waitFor();
   page.on('dialog', (d) => void d.accept()); // "Leave the practice exam?"
-  await page.getByRole('button', { name: 'Leave the drill' }).click();
+  await page.getByRole('button', { name: 'Leave the practice exam' }).click();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 20_000 });
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });

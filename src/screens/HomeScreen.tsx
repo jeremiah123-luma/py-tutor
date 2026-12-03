@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
@@ -27,6 +27,8 @@ export interface HomeScreenProps {
   onPractice?: (id: ConceptId) => void;
   /** Open the visualizer (step through any program, frames and objects drawn). */
   onVisualize?: () => void;
+  /** Every rule and trap on one page. */
+  onCheatSheet?: () => void;
   /** Ask the tutor something from the home prompt; opens the current lesson with the question. */
   onAsk?: (text: string) => void;
   continueLabel?: string;
@@ -123,7 +125,7 @@ function TopicsMenu({
                 style={{ transformOrigin: 'var(--radix-dropdown-menu-content-transform-origin)' }}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.14, ease: 'easeIn' } }}
+                exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: -4, transition: { duration: 0.14, ease: EASE } }}
                 transition={{ duration: reduce ? 0 : 0.26, ease: EASE }}
               >
                 {groups.map((g, gi) => (
@@ -276,7 +278,10 @@ export function HomeScreen(p: HomeScreenProps) {
           </span>
           <TopicsMenu concepts={p.concepts} mastered={mastered} total={(id) => (p.subskills[id] ?? []).length} onStart={p.onStart} />
           <button onClick={p.onDrill} disabled={!p.onDrill} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
-            <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Exam drill
+            <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Practice exam
+          </button>
+          <button onClick={p.onCheatSheet} disabled={!p.onCheatSheet} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
+            <ScrollText className="size-4" strokeWidth={1.75} aria-hidden="true" /> Cheat sheet
           </button>
           <button onClick={p.onVisualize} disabled={!p.onVisualize} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
             <Eye className="size-4" strokeWidth={1.75} aria-hidden="true" /> Visualize
@@ -405,7 +410,7 @@ export function HomeScreen(p: HomeScreenProps) {
                 <img src={uiArt('stopwatch')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
                 <span className="text-md font-semibold tracking-[-0.02em]">Practice exam</span>
               </span>
-              <span className="text-[0.9375rem] text-ink-2">18 timed questions like the final. No tutor and no hints; you see each answer after you lock it in.</span>
+              <span className="text-[0.9375rem] text-ink-2">18 questions in 90 minutes, like the final. It starts easy and ends exam-hard. No tutor, no hints.</span>
               <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
                 Start it
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
@@ -431,6 +436,25 @@ export function HomeScreen(p: HomeScreenProps) {
               </span>
             </button>
           </motion.li>
+          <motion.li {...rise(p.concepts.length + 3)}>
+            <button
+              data-tour="home-cheat"
+              onClick={p.onCheatSheet}
+              disabled={!p.onCheatSheet}
+              className="lift press ht-host group flex h-full w-full flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong"
+            >
+              <span className="halftone halftone-corner" aria-hidden="true" />
+              <span className="flex w-full items-center gap-3">
+                <img src={uiArt('page')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
+                <span className="text-md font-semibold tracking-[-0.02em]">Cheat sheet</span>
+              </span>
+              <span className="text-[0.9375rem] text-ink-2">Every rule and trap from the course on one page, each one checked by running it.</span>
+              <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
+                Open it
+                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
+              </span>
+            </button>
+          </motion.li>
         </ul>
 
         {earlier.length > 0 && (
@@ -440,7 +464,7 @@ export function HomeScreen(p: HomeScreenProps) {
               The final covers the whole course. These come up less than the three above, but they’re all fair game.
             </p>
             <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="The rest of the course">
-              {earlier.map((c, i) => topicCard(c, focus.length + 3 + i, true))}
+              {earlier.map((c, i) => topicCard(c, focus.length + 4 + i, true))}
             </ul>
           </section>
         )}

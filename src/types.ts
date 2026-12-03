@@ -235,6 +235,14 @@ export interface DrillQuestion {
   answer: string | number;
   explain: string; // why, in plain English, 1–2 lines
   files?: Record<string, string>; // seeded files for predict questions that read files
+  /** Practice exam only: 1 = one step (warm-up), 2 = trace a few steps (core), 3 = final-hard (nested, several steps). */
+  level?: 1 | 2 | 3;
+}
+
+/** A practice-exam coding problem: not a lesson's Try it, mixes topics like a final's coding question. */
+export interface ExamProblem extends Problem {
+  /** The main topic it tests (used for the "practise this next" advice). */
+  concept: ConceptId;
 }
 
 /** Visualizer (frames and objects, like Python Tutor). A value is either inline or a reference to a heap object. */

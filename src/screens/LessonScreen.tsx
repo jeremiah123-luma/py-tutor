@@ -161,8 +161,8 @@ export function LessonScreen(p: LessonScreenProps) {
       {session.step === 'quiz' && p.quiz?.length ? (
         <main className="flex-1 md:min-h-0 md:overflow-y-auto">
           <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">
-          <p className="text-sm text-ink-3">Practice, not graded. Five questions like the ones on the final. Skip any you like.</p>
-          <h1 className="mt-1 mb-8 font-voice text-2xl font-medium tracking-[-0.02em]">Quick check: {lesson.title.charAt(0).toLowerCase() + lesson.title.slice(1)}</h1>
+          <h1 className="text-lg font-semibold tracking-[-0.02em]">Quick check</h1>
+          <p className="mt-1 mb-7 text-sm text-ink-3">{p.quiz.length} questions like the final’s. Not graded, and you can skip any.</p>
           <QuizRunner key={session.lessonIndex} help={p.quizHelp} saveKey={p.quizSaveKey} questions={p.quiz} onFinish={p.onQuizScore} doneLabel={p.quizDoneLabel ?? 'Next skill'} onDone={() => p.onStep('next')} />
           </div>
         </main>
@@ -188,7 +188,7 @@ export function LessonScreen(p: LessonScreenProps) {
                 <Button variant="ghost" size="sm" onClick={() => setAskOpen(false)} icon={<X className="size-4" strokeWidth={2} />} aria-label="Close" />
               </div>
               <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} />
+                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
               </div>
             </aside>
           )}
@@ -372,7 +372,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} />
+          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
         </div>
       </main>
       )}

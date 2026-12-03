@@ -43,7 +43,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-drill',
     placement: 'top',
     title: 'Practice exam',
-    body: '18 timed questions, just like the final: no tutor and no hints. Close the page and it picks up where you stopped, with the clock still running. Your score tells you which topic to study next.',
+    body: '18 questions in 90 minutes, like the final: no tutor, no hints. It starts easy and ends exam-hard, and your score takes you to the topic to practice next.',
   },
   {
     id: 'home-visualize',
@@ -52,6 +52,14 @@ export const TOUR_STEPS: TourStep[] = [
     placement: 'top',
     title: 'Watch code run',
     body: 'Paste any program and step through it, like pythontutor.com. You see every variable, list, dict, and object as it changes.',
+  },
+  {
+    id: 'home-cheat',
+    screen: 'home',
+    target: 'home-cheat',
+    placement: 'top',
+    title: 'The night before',
+    body: 'Every rule and trap from the course on one page, each example checked by running it. Read it before the final.',
   },
 
   // Lesson (shown the first time you reach Try it)

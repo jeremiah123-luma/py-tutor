@@ -23,6 +23,8 @@ import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
 import { buildDrill, type Drill } from './loop/drill';
+import { examProblems } from './curriculum/exam-problems';
+import { CheatSheetScreen } from './screens/CheatSheetScreen';
 import { browserRunner, type PyRunner } from './runtime/runner';
 import { releaseMediaAudioSession } from './intro/sound';
 import { HomeScreen } from './screens/HomeScreen';
@@ -63,7 +65,7 @@ const tourOff = () => {
 import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
 import { track, trackingOn } from './loop/track';
 
-type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice';
+type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
 /** Quick check questions from the earlier topics: the practice exam mixes in a few, since the final is cumulative. */
@@ -331,6 +333,21 @@ export default function App() {
   const goHome = () => {
     stopEverything();
     setScreen('home');
+  };
+
+  // A fresh practice exam: it opens on its start screen, and the clock starts from there.
+  const [drillRun, setDrillRun] = useState(0);
+  const newDrill = () => {
+    runner();
+    setDrillResume(null);
+    setDrill(buildDrill(drillBank, CONCEPTS.filter((c) => FOCUS.includes(c.id)), Math.random, REVIEW, examProblems));
+    setDrillRun((n) => n + 1);
+    setScreen('drill');
+  };
+  const openPractice = (id: ConceptId) => {
+    track('practice:start', id);
+    setPractice(id);
+    setScreen('practice');
   };
 
   // Closing the page in the middle of a lesson and opening the site again lands back in that lesson, on the step
@@ -613,17 +630,14 @@ export default function App() {
           }}
           onDrill={() => {
             track('drill:start');
-            runner();
-            setDrillResume(null);
-            setDrill(buildDrill(drillBank, CONCEPTS.filter((c) => FOCUS.includes(c.id)), Math.random, REVIEW));
-            setScreen('drill');
+            newDrill();
+          }}
+          onCheatSheet={() => {
+            track('cheat:open');
+            setScreen('cheat');
           }}
           onVisualize={() => openViz('home')}
-          onPractice={(id) => {
-            track(`practice:start`, id);
-            setPractice(id);
-            setScreen('practice');
-          }}
+          onPractice={openPractice}
           news={newsBanner}
           continueLabel={`${progress.updatedAt ? 'Continue' : 'Start'}: ${contLesson.title.charAt(0).toLowerCase()}${contLesson.title.slice(1)}`}
         />
@@ -690,9 +704,11 @@ export default function App() {
       )}
 
       {screen === 'drill' && drill && (
-        <Reveal key="drill">
+        <Reveal key={`drill-${drillRun}`}>
         <DrillScreen
           drill={drill}
+          onPractice={openPractice}
+          onAgain={newDrill}
           grade={(code, problem) => runner().grade(code, problem.tests, [])}
           store={saved<SavedDrill>(`py-tutor.drill.${account?.id ?? ''}`)}
           resume={drillResume}
@@ -711,6 +727,12 @@ export default function App() {
             backLabel={viz.from === 'lesson' ? 'Lesson' : 'Home'}
             onBack={() => setScreen(viz.from === 'lesson' && session ? 'lesson' : 'home')}
           />
+        </Reveal>
+      )}
+
+      {screen === 'cheat' && (
+        <Reveal key="cheat">
+          <CheatSheetScreen concepts={CONCEPTS} onBack={goHome} onPractice={openPractice} />
         </Reveal>
       )}
 

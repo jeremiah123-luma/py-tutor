@@ -1,11 +1,13 @@
 // One short exam-style question (what does this print / pick one / find the bug). Used by the practice exam and by
 // Quick check. Answers lock in once given; the right answer and why show straight after.
-import { capsOff } from '../loop/drill';
+import { capsOff, LEVELS } from '../loop/drill';
 import { useEffect, useMemo, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { CodeEditor } from './CodeEditor';
 import { FilePreview } from './FilePreview';
 import { Button } from './primitives';
+
+const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 export type ShortAnswer = { given: string | number; correct: boolean; skipped?: boolean };
 
@@ -35,7 +37,10 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
   );
   return (
     <div className="flex flex-col gap-5">
-      <p><span className="glass-dark inline-flex items-center rounded-full px-3 py-1 text-sm text-tag-violet">{kindLabel}</span></p>
+      <p className="flex flex-wrap items-center gap-2">
+        {q.level && <LevelChip level={q.level} />}
+        <span className="glass-dark inline-flex items-center rounded-full px-3 py-1 text-sm text-tag-violet">{kindLabel}</span>
+      </p>
       {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug">{q.prompt}</p>}
       <FilePreview files={q.files} caption="The file it reads:" />
       {q.code && (
@@ -73,7 +78,7 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
               <Button variant="primary" onClick={() => onAnswer(text)} disabled={!text.trim()}>
                 Lock in answer
               </Button>
-              <span className="ml-3 text-sm text-ink-3 max-md:hidden">{oneLine ? 'or press Enter' : 'or press Ctrl + Enter'}</span>
+              <span className="ml-3 text-sm text-ink-3 max-md:hidden">{oneLine ? 'or press Enter' : MAC ? 'or press ⌘ + Enter' : 'or press Ctrl + Enter'}</span>
             </div>
           )}
         </div>
@@ -156,4 +161,24 @@ export function whatDiffered(given: string, answer: string): { got: string; want
     for (let k = 0; k < x.length; k++) if (x[k] !== y[k] && x[k].replace(/"/g, "'") !== y[k].replace(/"/g, "'")) out.push({ got: x[k], want: y[k] });
   }
   return out.length <= 4 ? out : [];
+}
+
+/** "Level 2 · Core": how hard a practice-exam question is. Steps fill in like a little staircase. */
+export function LevelChip({ level, small = false }: { level: 1 | 2 | 3; small?: boolean }) {
+  const name = LEVELS[level - 1].name;
+  return (
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-2 text-ink-2 ${small ? 'h-6 px-2 text-xs' : 'px-3 py-1 text-sm'}`}
+      aria-label={`Level ${level} of 3: ${name}`}
+    >
+      <span className="flex items-end gap-[2px]" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`w-[3px] rounded-[1px] ${n <= level ? 'bg-accent' : 'bg-line-strong'}`} style={{ height: 3 + n * 3 }} />
+        ))}
+      </span>
+      <span aria-hidden="true">
+        {small ? `Level ${level}` : `Level ${level} · ${name}`}
+      </span>
+    </span>
+  );
 }

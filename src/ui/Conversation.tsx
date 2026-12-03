@@ -147,7 +147,7 @@ function loadDraft(key?: string) {
 
 // With a mouse a picture can be dragged in, so the hint says so. On a phone there is nothing to drag (the picture button is right there).
 const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
-const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything, or explain your thinking…';
+const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything…';
 
 export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));

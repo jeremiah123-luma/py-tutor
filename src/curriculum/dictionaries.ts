@@ -376,7 +376,6 @@ export const dictionaries: Concept = {
       title: 'Dictionaries that hold lists',
       define: [
         'So far each key led to one value: one price, one count. Sometimes one name has to lead to many things, like a student and all their scores.',
-        'On the board, the right side of a line does not have to be one number. It can be a whole list of numbers written in a row.',
         'scores = {"Ana": [90, 85]} has one entry. The key is "Ana". The value is the list [90, 85], square brackets and all.',
         'scores["Ana"] gives you that whole list. Anything you can do with a list, you can do with scores["Ana"].',
         'scores["Ana"].append(100) adds 100 to the end of Ana\'s list. Read it left to right: find Ana\'s list, then append to it.',
@@ -384,6 +383,7 @@ export const dictionaries: Concept = {
         'len(scores["Ana"]) counts the scores in Ana\'s list. After the append there are 3. len(scores) would count entries, and there is 1.',
         'The catch: a new name has no list yet, so append on it is a KeyError. Give the name an empty list first, like scores["Ben"] = [].',
         'A second catch: scores["Ana"] = [100] throws away her old list and puts a new one in its place. To keep the old scores, use append.',
+        'A value can be a dictionary too. With grades = {"ana": {"cs": 88}}, grades["ana"]["cs"] is 88. The first key gets the inner dictionary.',
         'Official terms: a key must be an immutable type, like a number or a string. Immutable means it cannot change. A value can be any type, even a list.',
       ].join('\n'),
       example: 'scores = {"Ana": [90, 85]}\nscores["Ana"].append(100)\nprint(scores["Ana"][0])\nprint(len(scores["Ana"]))',

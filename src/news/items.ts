@@ -14,6 +14,9 @@ export interface NewsItem {
   alt: string;
 }
 
+/** When this round went live. Set at deploy, to a moment that has already passed. */
+const RELEASED = Date.UTC(2026, 11, 3, 18, 24); // 1:24 PM Eastern Dec 3 2026, when this round went live
+
 export const NEWS: {
   id: string;
   released: number;
@@ -27,15 +30,39 @@ export const NEWS: {
   earlier: string;
   items: NewsItem[];
 } = {
-  id: '2026-12-02',
+  id: '2026-12-03',
   // Accounts made after this moment are new users: they get the tutorial instead.
-  released: Date.UTC(2026, 11, 3, 1, 10), // 8:10 PM Eastern Dec 2 2026, when this round went live (never a future time)
+  released: RELEASED, // when this round went live (never a future time)
   title: 'What’s new in py-tutor',
-  headline: 'A new look, and art for every lesson',
-  summary: 'Every lesson has its own picture now. Plus this week’s changes: Run asks for input, ask about any line, send screenshots, and your work saves itself.',
-  fresh: 2,
+  headline: 'A better practice exam, and a cheat sheet',
+  summary: 'The practice exam now ramps from warm-up to exam-hard, covers the whole course, and has coding problems you haven’t seen. Plus a cheat sheet and the Exceptions topic.',
+  fresh: 3,
   earlier: 'Also new this week',
   items: [
+    {
+      id: 'exam-levels',
+      title: 'The practice exam starts easy and gets harder',
+      body: 'Each question has a level: Warm-up, Core, or Exam-hard. Questions now come from every topic, and the 2 coding problems are new ones that mix topics, like the final’s.',
+      how: 'Open Practice exam on Home. Read the start screen, then press Start the clock. Your results show your score at each level.',
+      image: '/whats-new/exam-levels.jpg',
+      alt: 'The practice exam start screen with three levels: Warm-up, Core and Exam-hard',
+    },
+    {
+      id: 'cheat',
+      title: 'A cheat sheet for the night before',
+      body: 'Every rule and trap from the course on one page, topic by topic. Each example was run in real Python, so the output shown is exactly what you’d see.',
+      how: 'Open Cheat sheet on Home. Tap a topic at the top to jump to it.',
+      image: '/whats-new/cheat.jpg',
+      alt: 'The cheat sheet with dictionary examples and what each one prints',
+    },
+    {
+      id: 'exceptions',
+      title: 'New topic: Exceptions',
+      body: 'Module 12 is in now: try and except, several excepts, a missing file, raise, and finally. Five lessons, each with a Try it and a Quick check.',
+      how: 'Find Exceptions at the bottom of Home, under The rest of the course.',
+      image: '/whats-new/exceptions.jpg',
+      alt: 'The Exceptions topic card with a chrome padlock',
+    },
     {
       id: 'look',
       title: 'Every lesson has its own art',
@@ -83,14 +110,6 @@ export const NEWS: {
       how: 'Nothing to do. To start somewhere else, tap Home before you leave. To clear a finished answer and write it again, tap Start over.',
       image: '/whats-new/saved.jpg',
       alt: 'A lesson reopened with the earlier conversation and a half-typed message still in place',
-    },
-    {
-      id: 'exam',
-      title: 'Practice exams pick up where you stopped',
-      body: 'Closing the page in the middle of a practice exam no longer throws it away. Your answers and code come back on the same question.',
-      how: 'Open py-tutor again on the same device. The clock keeps running while you are away, like the real exam.',
-      image: '/whats-new/exam.jpg',
-      alt: 'A practice exam on question 17 of 18 with the clock running',
     },
     {
       id: 'quiz',

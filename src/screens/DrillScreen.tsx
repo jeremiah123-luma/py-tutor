@@ -1,14 +1,15 @@
-// Exam Drill: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
+// The practice exam: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
 import { HaloCard } from '../ui/Halo';
 import { CountUp } from '../ui/CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowLeft, ArrowRight, Check, ListChecks, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Home, ListChecks, Play, RotateCw, X } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ConceptId, GradeResult, Problem } from '../types';
 import type { Drill } from '../loop/drill';
-import { checkShort } from '../loop/drill';
-import { QuestionCard as ShortQuestion, type ShortAnswer } from '../ui/QuestionCard';
+import { checkShort, LEVELS, levelOf } from '../loop/drill';
+import { LevelChip, QuestionCard as ShortQuestion, type ShortAnswer } from '../ui/QuestionCard';
 import { CodeEditor } from '../ui/CodeEditor';
 import { TestResults } from '../ui/Console';
 import { Button } from '../ui/primitives';
@@ -25,6 +26,82 @@ export interface DrillScreenProps {
   store?: { save(v: SavedDrill | null): void; clear(): void };
   /** An exam that was in progress when the page closed. */
   resume?: SavedDrill | null;
+  /** From the results: practice the topic they missed most. */
+  onPractice?: (id: ConceptId) => void;
+  /** From the results: a fresh exam (back to the start screen). */
+  onAgain?: () => void;
+}
+
+const EASE = [0.16, 1, 0.3, 1] as const;
+
+/**
+ * Before the clock starts: what's on it, how it ramps up, the rules, and one button. A resumed exam skips this.
+ */
+function DrillIntro({ drill, onStart, onExit }: { drill: Drill; onStart: () => void; onExit: () => void }) {
+  const reduce = useReducedMotion();
+  const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: 0.1 + i * 0.07, ease: EASE } });
+  const count = (n: number) => drill.short.filter((q) => levelOf(q) === n).length;
+  const total = drill.short.length + drill.coding.length;
+  return (
+    <Shell clock={null} label={null} onExit={onExit}>
+      <motion.div {...rise(0)}>
+        <HaloCard art={uiArt('stairs')}>
+          <h1 className="font-voice text-2xl font-medium md:text-3xl">
+            {total} questions. {drill.minutes} minutes.
+          </h1>
+          <p className="mt-3 text-md text-ink-2">
+            Like the final: {drill.short.length} short questions, then {drill.coding.length} coding problems.
+          </p>
+        </HaloCard>
+      </motion.div>
+      <motion.h2 {...rise(1)} className="mt-9 text-sm font-medium text-ink-3">It starts easy and gets harder</motion.h2>
+      <ol className="mt-3 divide-y divide-line border-y border-line">
+        {LEVELS.filter((l) => count(l.n) > 0).map((l, i) => (
+          <motion.li key={l.n} {...rise(2 + i)} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5">
+            <LevelChip level={l.n} />
+            <span className="tnum text-sm text-ink-3">
+              {count(l.n)} question{count(l.n) === 1 ? '' : 's'}
+            </span>
+            <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">{l.line}</span>
+          </motion.li>
+        ))}
+        <motion.li {...rise(5)} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5">
+          <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-2 px-3 py-1 text-sm text-ink-2">
+            <ListChecks className="size-3.5" strokeWidth={2} aria-hidden="true" /> Coding
+          </span>
+          <span className="tnum text-sm text-ink-3">{drill.coding.length} problems</span>
+          <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">Write a whole program. It mixes topics.</span>
+        </motion.li>
+      </ol>
+      <motion.ul {...rise(6)} className="mt-7 flex flex-col gap-2 text-[0.9375rem] text-ink-2">
+        <li>No tutor and no hints, like the real thing.</li>
+        <li>You see each answer after you lock it in.</li>
+        <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
+      </motion.ul>
+      <motion.div {...rise(7)} className="mt-9">
+        <Button variant="primary" size="lg" onClick={onStart} icon={<Play className="size-4" strokeWidth={2} fill="currentColor" />}>
+          Start the clock
+        </Button>
+      </motion.div>
+    </Shell>
+  );
+}
+
+export function DrillScreen(props: DrillScreenProps) {
+  const [started, setStarted] = useState(!!props.resume);
+  if (!started)
+    return (
+      <DrillIntro
+        drill={props.drill}
+        onExit={props.onExit}
+        onStart={() => {
+          track('drill:clock');
+          setStarted(true);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+  return <Exam {...props} />;
 }
 
 /** A practice exam part-way through: the questions, when it ends, and everything answered so far. */
@@ -57,7 +134,7 @@ function useClock(minutes: number, running: boolean, endAt?: number) {
   return { left, end: end.current, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
 }
 
-export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, resume }: DrillScreenProps) {
+function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain }: DrillScreenProps) {
   const onExit = () => {
     store?.clear(); // left or finished: nothing to come back to
     exit();
@@ -125,6 +202,7 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
   }, []);
 
   const isShort = i < drill.short.length;
+  const blank = drill.short.filter((x) => !answers[x.id]).length;
   const q = isShort ? drill.short[i] : null;
   const ci = i - drill.short.length;
 
@@ -139,6 +217,25 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
       if (!grades[k]?.passed) missedBy[c.concept] = (missedBy[c.concept] ?? 0) + 2;
     });
     const weakest = Object.entries(missedBy).sort((a, b) => b[1] - a[1])[0]?.[0] as ConceptId | undefined;
+    // what to do next sits under the score and again under the answers, so no one scrolls back up for it
+    const nextSteps = (
+      <div className="mt-7 flex flex-wrap items-center gap-3">
+        {weakest && onPractice ? (
+          <Button variant="primary" size="lg" iconEnd={<ArrowRight className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onPractice(weakest); }}>
+            Practice {conceptTitle(weakest).toLowerCase()}
+          </Button>
+        ) : (
+          onAgain && (
+            <Button variant="primary" size="lg" icon={<RotateCw className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onAgain(); }}>
+              Take another one
+            </Button>
+          )
+        )}
+        <Button variant="ghost" size="lg" icon={<Home className="size-4" strokeWidth={1.75} />} onClick={onExit}>
+          Home
+        </Button>
+      </div>
+    );
     return (
       <Shell clock={null} label="Results" onExit={onExit}>
         {timeUp && <p className="mb-3 text-sm font-medium text-fix">Time’s up. Here’s how you did.</p>}
@@ -148,9 +245,11 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
           </h1>
           <p className="reveal-late mt-3 text-md text-ink-2">
             {shortRight} of {drill.short.length} short questions, {codingRight} of {drill.coding.length} coding problems.
-            {weakest ? ` Spend your next session on ${conceptTitle(weakest).toLowerCase()}.` : ' Clean sweep. That is exam-ready.'}
+            {weakest ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.` : ' Clean sweep. That is exam-ready.'}
           </p>
         </HaloCard>
+        <LevelBars drill={drill} answers={answers} />
+        {nextSteps}
         <ul className="mt-8 divide-y divide-line border-y border-line">
           {drill.short.map((x, k) => (
             <li key={x.id} className="flex items-start gap-3 py-3">
@@ -164,6 +263,7 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
                   <span className="tnum text-ink-3">{k + 1}. </span>
                   {x.prompt}
                 </p>
+                {x.level && <p className="mt-1.5"><LevelChip level={x.level} small /></p>}
                 {!answers[x.id]?.correct && (
                   <>
                     {answers[x.id] && x.kind === 'predict' && (
@@ -199,7 +299,7 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
               <div className="min-w-0">
                 <p className="text-[0.9375rem]">
                   <span className="tnum text-ink-3">{drill.short.length + k + 1}. </span>
-                  Coding: {c.problem.prompt}
+                  Coding: {c.problem.prompt.split('\n')[0]}
                 </p>
                 {!grades[k]?.passed && grades[k] && (
                   <p className="mt-1 text-sm text-ink-2">
@@ -210,11 +310,7 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
             </li>
           ))}
         </ul>
-        <div className="mt-8">
-          <Button variant="primary" size="lg" onClick={onExit}>
-            Back to topics
-          </Button>
-        </div>
+        {nextSteps}
       </Shell>
     );
   }
@@ -222,19 +318,20 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
   return (
     <Shell clock={clock} label={`${i + 1} of ${total}`} onExit={leave}>
       {q ? (
-        <ShortQuestion
-          key={q.id}
-          q={q}
-          answered={answers[q.id]}
-          onAnswer={(given) => setAnswers((a) => ({ ...a, [q.id]: { given, correct: checkShort(q, given) } }))}
-        />
+        <div key={q.id} className="animate-[stage-in_180ms_var(--ease-out)]">
+          <ShortQuestion
+            q={q}
+            answered={answers[q.id]}
+            onAnswer={(given) => setAnswers((a) => ({ ...a, [q.id]: { given, correct: checkShort(q, given) } }))}
+          />
+        </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div key={`code-${ci}`} className="flex animate-[stage-in_180ms_var(--ease-out)] flex-col gap-4">
           <p className="text-sm text-ink-3">
             Coding problem {ci + 1} of {drill.coding.length} · {conceptTitle(drill.coding[ci].concept)}
           </p>
-          <p className="font-voice text-lg leading-snug">{drill.coding[ci].problem.prompt}</p>
-          {drill.coding[ci].problem.prompt.includes('input()') && <p className="mt-2 text-sm text-ink-2">Use input() with no prompt text inside the brackets.</p>}
+          <ProblemText text={drill.coding[ci].problem.prompt} />
+          {drill.coding[ci].problem.prompt.includes('input()') && !/input\(\) with no prompt/.test(drill.coding[ci].problem.prompt) && <p className="text-sm text-ink-2">Use input() with no prompt text inside the brackets.</p>}
           <FilePreview files={sampleFiles(drill.coding[ci].problem.tests)} caption="Sample file (the tests use other files like it):" />
           <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
             <CodeEditor
@@ -286,13 +383,15 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
             loading={finishing}
             disabled={checking}
             onClick={async (e) => {
+              // a question skipped by accident is a point lost for nothing: say so before scoring
+              if (blank > 0 && !window.confirm(`${blank} question${blank === 1 ? ' has' : 's have'} no answer yet. Finish anyway?`)) return;
               // Handing in the exam gets the wave, then the score.
               const page = e.currentTarget.closest('main') ?? e.currentTarget.parentElement?.parentElement;
               await distortionWave(page as HTMLElement | null, { origin: { x: e.clientX, y: e.clientY }, tone: 'iridescent' });
               await finish();
             }}
           >
-            Finish and score
+            {blank > 0 ? `Finish (${blank} unanswered)` : 'Finish and score'}
           </Button>
         )}
       </nav>
@@ -300,12 +399,12 @@ export function DrillScreen({ drill, grade, onExit: exit, conceptTitle, store, r
   );
 }
 
-function Shell({ clock, label, onExit, children }: { clock: string | null; label: string; onExit: () => void; children: React.ReactNode }) {
+function Shell({ clock, label, onExit, children }: { clock: string | null; label: string | null; onExit: () => void; children: React.ReactNode }) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 bg-paper [transform:translateZ(0)] md:bg-paper/90 md:backdrop-blur-md">
         <TopBar
-          crumbs={['Exam drill', label]}
+          crumbs={label ? ['Practice exam', label] : ['Practice exam']}
           onHome={onExit}
           right={
             <>
@@ -314,14 +413,83 @@ function Shell({ clock, label, onExit, children }: { clock: string | null; label
                   {clock}
                 </span>
               )}
-              <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Leave the drill">
-                <span className="hidden sm:inline">Leave</span>
-              </Button>
+              {clock ? (
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<X className="size-4" strokeWidth={2} />} aria-label="Leave the practice exam">
+                  Leave
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Home">
+                  <span className="hidden sm:inline">Home</span>
+                </Button>
+              )}
             </>
           }
         />
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">{children}</main>
+    </div>
+  );
+}
+
+/** Right answers per level, as three short bars that fill in: where the points were lost. */
+function LevelBars({ drill, answers }: { drill: Drill; answers: Record<string, ShortAnswer> }) {
+  const reduce = useReducedMotion();
+  const rows = LEVELS.map((l) => {
+    const qs = drill.short.filter((q) => levelOf(q) === l.n);
+    return { ...l, of: qs.length, right: qs.filter((q) => answers[q.id]?.correct).length };
+  }).filter((r) => r.of > 0);
+  if (rows.length < 2) return null;
+  return (
+    <ul className="reveal-late mt-6 grid gap-3 sm:grid-cols-3" aria-label="Score by level">
+      {rows.map((r, i) => (
+        <li key={r.n} className="rounded-xl border border-line bg-surface px-4 py-3">
+          <div className="flex items-center justify-between gap-2">
+            <LevelChip level={r.n} small />
+            <span className="tnum text-sm font-medium">
+              {r.right}/{r.of}
+            </span>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden="true">
+            <motion.div
+              className={`h-full origin-left rounded-full ${r.right === r.of ? 'bg-ok' : 'bg-accent'}`}
+              initial={reduce ? false : { scaleX: 0 }}
+              animate={{ scaleX: r.of ? r.right / r.of : 0 }}
+              transition={{ duration: 0.8, delay: 0.9 + i * 0.12, ease: EASE }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-ink-3">{r.name}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * A coding problem's words: the description as reading text, and the example output (the lines after "the output is:")
+ * as code, so its line breaks show exactly as the tests expect them.
+ */
+function ProblemText({ text }: { text: string }) {
+  const [first, ...rest] = text.split('\n');
+  const parts: { prose?: string; code?: string[] }[] = [{ prose: first }];
+  for (const line of rest) {
+    const last = parts[parts.length - 1];
+    if (/:\s*$/.test(line)) parts.push({ prose: line });
+    else if (last.code) last.code.push(line);
+    else parts.push({ code: [line] });
+  }
+  return (
+    <div data-problem className="flex max-w-[68ch] flex-col gap-3">
+      {parts.map((p, k) =>
+        p.prose ? (
+          <p key={k} className={k === 0 ? 'text-md leading-relaxed text-ink' : 'text-[0.9375rem] text-ink-2'}>
+            {p.prose}
+          </p>
+        ) : (
+          <pre key={k} className="overflow-x-auto rounded-lg bg-code-bg px-3 py-2 font-code text-[13px] leading-relaxed" translate="no">
+            {p.code!.join('\n')}
+          </pre>
+        ),
+      )}
     </div>
   );
 }
