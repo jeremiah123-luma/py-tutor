@@ -6,12 +6,27 @@ export const E2E = {
   password: process.env.E2E_PASSWORD ?? 'e2e-local-password',
 };
 
+// One sign-in per test process, reused by every test after it. Each sign-in writes a session to Cloudflare KV, and
+// the free plan allows 1,000 writes a day: a full live check that signed in for every test used most of that.
+const sessions = new Map<string, Awaited<ReturnType<import('@playwright/test').BrowserContext['cookies']>>>();
+
 /** Sign in through the API (sets the session cookie), creating the test account the first time. */
 export async function signInApi(page: Page, who = E2E.username) {
+  const kept = sessions.get(who);
+  if (kept) {
+    await page.context().addCookies(kept);
+    const me = await (await page.request.get('/api/me')).json().catch(() => null);
+    if (me?.user?.username === who) return;
+    await page.context().clearCookies();
+  }
   const login = await page.request.post('/api/auth/login', { data: { username: who, password: E2E.password } });
-  if (login.ok()) return;
+  if (login.ok()) {
+    sessions.set(who, await page.context().cookies());
+    return;
+  }
   const r = await page.request.post('/api/auth/signup', { data: { name: 'Test Student', username: who, password: E2E.password } });
   if (!r.ok()) throw new Error(`could not create test account: ${r.status()} ${await r.text()}`);
+  sessions.set(who, await page.context().cookies());
 }
 
 /** Skip the first-run tutorial in tests that aren't about it. */
