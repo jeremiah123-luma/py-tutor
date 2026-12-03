@@ -8,6 +8,10 @@ test.skip(!process.env.E2E_SHOTS, 'set E2E_SHOTS=1 to take the lesson art pictur
 test('learn slides with lesson art', async ({ page }, info) => {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   await skipTour(page);
+  await page.goto('/');
+  await page.getByRole('heading', { name: 'Ace the final.' }).waitFor();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `test-results/art-signin-${info.project.name}.png` });
   await signInApi(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Practice questions' }).first().scrollIntoViewIfNeeded();
@@ -32,6 +36,10 @@ test('learn slides with lesson art', async ({ page }, info) => {
   await expect(page.getByLabel('Lesson slides')).toBeVisible();
   await page.waitForTimeout(1600);
   await page.screenshot({ path: `test-results/art-slide-1-${info.project.name}.png` });
+  await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `test-results/art-tryit-${info.project.name}.png` });
+  await page.getByRole('tab', { name: /Learn/ }).or(page.getByRole('button', { name: /Learn/ })).first().click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();

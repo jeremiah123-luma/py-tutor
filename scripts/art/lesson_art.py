@@ -394,6 +394,18 @@ def o_target():
     torus(0.47, 0.1, rot=(X90, 0, 0))
     ball(0.2)
 
+def tube(a, b, r=0.17):
+    # a round bar from a to b (points in the picture plane: x right, z up), with round ends
+    a = Vector((a[0], 0, a[1])); b = Vector((b[0], 0, b[1])); d = b - a
+    c = cyl(r, d.length, tuple((a + b) / 2), bevel=0)
+    c.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    ball(r, tuple(a)); ball(r, tuple(b))
+
+def o_logo():
+    # the py-tutor mark: >_
+    tube((-0.8, 0.55), (-0.1, 0.0), 0.23); tube((-0.1, 0.0), (-0.8, -0.55), 0.23)
+    tube((0.25, -0.55), (0.85, -0.55), 0.23)
+
 OBJECTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('o_')}
 
 # ---------- build ----------
@@ -404,7 +416,7 @@ elif PIECE in OBJECTS:
     OBJECTS[PIECE]()
     tilt = (math.radians(rnd.uniform(-24, -10)), math.radians(rnd.uniform(-18, 18)), math.radians(rnd.uniform(-34, 34)))
     FIXED = {'box': (34, 6, 30), 'nest': (-12, 6, -30), 'loop': (-14, 10, -24), 'return': (-16, -8, 18), 'stairs': (-16, 0, -28),
-             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20)}
+             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20), 'logo': (-8, 0, -10)}
     if PIECE in FIXED:
         tilt = tuple(math.radians(d) for d in FIXED[PIECE])
 else:

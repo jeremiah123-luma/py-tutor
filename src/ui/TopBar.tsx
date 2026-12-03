@@ -20,13 +20,7 @@ export function finalIn(now = new Date()) {
 export function Logo({ onClick }: { onClick?: () => void }) {
   const mark = (
     <span className="flex shrink-0 items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="grid size-7 place-items-center rounded-lg font-code text-[0.75rem] font-bold text-[#111]"
-        style={{ background: 'radial-gradient(70% 70% at 25% 20%, #C7D2FE, transparent), radial-gradient(70% 70% at 80% 85%, #F9A8D4, transparent), #A78BFA' }}
-      >
-        {'>_'}
-      </span>
+      <img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="logo-mark h-7 w-auto" />
       <span className="text-[1.0625rem] font-bold tracking-[-0.04em] whitespace-nowrap max-[420px]:sr-only">py-tutor</span>
     </span>
   );

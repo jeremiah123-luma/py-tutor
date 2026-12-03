@@ -236,9 +236,16 @@ export function HomeScreen(p: HomeScreenProps) {
                   </span>
                 )}
                 <span className="text-md font-semibold tracking-[-0.02em]">{short(c)}</span>
-                <span className="tnum ml-auto text-sm text-ink-3">
-                  {mastered(c.id)}/{names.length}
-                </span>
+                {names.length > 0 && mastered(c.id) === names.length ? (
+                  <span className="ml-auto flex items-center gap-1.5 text-sm font-medium text-ok">
+                    <img src={uiArt('star')!} alt="" aria-hidden="true" draggable={false} className="topic-art size-7 object-contain" />
+                    All {names.length} done
+                  </span>
+                ) : (
+                  <span className="tnum ml-auto text-sm text-ink-3">
+                    {mastered(c.id)}/{names.length}
+                  </span>
+                )}
               </span>
               <MasteryChart names={names} state={p.progress.concepts[c.id] ?? {}} quiz={p.progress.quiz?.[c.id]} delay={0.5 + i * 0.1} />
               <span className="flex w-full items-center gap-2 text-[0.9375rem] text-ink-2">

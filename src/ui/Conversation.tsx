@@ -249,6 +249,12 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
   return (
     <section aria-label="Conversation with your tutor" className="flex min-h-0 flex-1 flex-col">
       <ol className="flex flex-1 flex-col gap-5 px-5 py-4 md:min-h-0 md:overflow-y-auto" aria-live="polite">
+        {turns.length === 0 && !thinking && (
+          <li className="chat-empty m-auto flex flex-col items-center gap-3 py-6 text-center">
+            <img src="/art/o-bubble.webp" alt="" draggable={false} />
+            <span className="max-w-[26ch] text-[0.9375rem] text-ink-3">Stuck, or curious? Ask about anything in this lesson.</span>
+          </li>
+        )}
         {turns.map((turn, i) =>
           turn.role === 'tutor' ? (
             <li key={i} className="group/turn max-w-[60ch]">
