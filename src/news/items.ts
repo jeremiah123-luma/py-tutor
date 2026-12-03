@@ -29,7 +29,7 @@ export const NEWS: {
 } = {
   id: '2026-12-02',
   // Accounts made after this moment are new users: they get the tutorial instead.
-  released: Date.UTC(2026, 11, 3, 5, 0), // midnight Eastern, the night of Dec 2 2026
+  released: Date.UTC(2026, 11, 3, 1, 10), // 8:10 PM Eastern Dec 2 2026, when this round went live (never a future time)
   title: 'What’s new in py-tutor',
   headline: 'A new look, and art for every lesson',
   summary: 'Every lesson has its own picture now. Plus this week’s changes: Run asks for input, ask about any line, send screenshots, and your work saves itself.',

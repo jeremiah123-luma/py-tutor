@@ -112,7 +112,11 @@ function startSession(c: C, token: string) {
   setCookie(c, SID, token, { httpOnly: true, secure: https, sameSite: 'Lax', path: '/', maxAge: 60 * 60 * 24 * 60 });
 }
 
-const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, google: u.google?.email ?? null, createdAt: u.createdAt, news: u.news ?? null });
+// Tours were remembered per browser until Dec 2 2026. Everyone with an account from before then has been through them.
+const TOURS_ON_ACCOUNT = Date.UTC(2026, 11, 3, 2, 15); // 9:15 PM Eastern Dec 2 2026: a past moment, never a future one
+const TOURS = ['intro', 'home', 'lesson'];
+const toursOf = (u: User) => u.tours ?? (u.createdAt < TOURS_ON_ACCOUNT ? TOURS : []);
+const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, google: u.google?.email ?? null, createdAt: u.createdAt, news: u.news ?? null, tours: toursOf(u) });
 
 /**
  * Passkeys belong to the address the person is actually on. The browser's Origin header is that address; the
@@ -446,6 +450,28 @@ app.post('/api/news/seen', async (c) => {
   if (typeof body.id !== 'string' || !/^[\w.-]{1,40}$/.test(body.id)) return c.json({ error: 'bad id' }, 400);
   const u = (await store.user(c.get('user').id)) ?? c.get('user');
   u.news = body.id;
+  await store.saveUser(u);
+  return c.json({ user: publicUser(u) });
+});
+
+// First-run tours, saved on the account so signing in on another phone or browser doesn't start them over.
+app.post('/api/tour/seen', async (c) => {
+  const store = c.get('store');
+  const { screen } = ((await c.req.json().catch(() => ({}))) ?? {}) as { screen?: unknown };
+  if (typeof screen !== 'string' || !TOURS.includes(screen)) return c.json({ error: 'bad screen' }, 400);
+  const u = (await store.user(c.get('user').id)) ?? c.get('user');
+  const seen = toursOf(u);
+  if (!seen.includes(screen)) {
+    u.tours = [...seen, screen];
+    await store.saveUser(u);
+  }
+  return c.json({ user: publicUser(u) });
+});
+// "Show the tutorial again"
+app.post('/api/tour/reset', async (c) => {
+  const store = c.get('store');
+  const u = (await store.user(c.get('user').id)) ?? c.get('user');
+  u.tours = [];
   await store.saveUser(u);
   return c.json({ user: publicUser(u) });
 });

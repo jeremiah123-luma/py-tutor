@@ -7,6 +7,7 @@ import { concepts as conceptMap, conceptOrder } from './curriculum';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
+import { tourDone, tourReset } from './loop/api';
 import { addPasskey, askTutor, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, newsSeen, signInWithGoogle, signOut, type Account, type FeedbackContext, type Usage } from './loop/api';
 import { GoogleButton, GoogleG } from './ui/GoogleButton';
 import { Button } from './ui/primitives';
@@ -310,9 +311,13 @@ export default function App() {
   }, [unlocked]);
 
   // Classmates who signed up before the intro existed see it once, on their next visit.
+  // Someone who finished it on another device or browser doesn't see it again here.
   useEffect(() => {
-    if (account && !introSeen()) setIntroOpen(true);
-  }, [account]);
+    if (!account) return;
+    if (account.tours?.includes('intro')) markIntroSeen();
+    else if (!introSeen()) setIntroOpen(true);
+    else void tourDone('intro').catch(() => undefined); // seen on the sign-in page before signing in: keep it on the account
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Any AI call that hits the daily cap opens the pop-up.
   useEffect(
@@ -559,8 +564,9 @@ export default function App() {
   const tourScreen: TourScreen | null = (() => {
     if (!account || tourOff() || cap.open || introOpen) return null;
     void tourTick;
-    if (screen === 'home' && !tourSeen(account.id, 'home')) return 'home';
-    if (screen === 'lesson' && state?.step === 'doit' && !tourSeen(account.id, 'lesson')) return 'lesson';
+    const done = (s: TourScreen) => tourSeen(account.id, s) || !!account.tours?.includes(s);
+    if (screen === 'home' && !done('home')) return 'home';
+    if (screen === 'lesson' && state?.step === 'doit' && !done('lesson')) return 'lesson';
     return null;
   })();
 
@@ -662,6 +668,8 @@ export default function App() {
       track('tour:replay');
       if (screen === 'drill' && !window.confirm('Leave the practice exam? Your answers so far will be lost.')) return;
       resetTour(account.id);
+      setAccount((a) => (a ? { ...a, tours: [] } : a));
+      void tourReset().catch(() => undefined);
       goHome();
       setIntroOpen(true); // the intro first, then the spotlight tour picks up on Home
       setTourTick((n) => n + 1);
@@ -896,6 +904,10 @@ export default function App() {
           onDone={() => {
             markTourSeen(account.id, tourScreen);
             setTourTick((n) => n + 1);
+            // on the account too, so another phone or browser doesn't start it over
+            const s = tourScreen;
+            setAccount((a) => (a && a.id === account.id ? { ...a, tours: [...new Set([...(a.tours ?? []), s])] } : a));
+            void tourDone(s).catch(() => undefined);
           }}
         />
       )}
@@ -906,6 +918,7 @@ export default function App() {
           onDone={() => {
             markIntroSeen();
             setIntroOpen(false);
+            void tourDone('intro').catch(() => undefined);
           }}
         />
       )}

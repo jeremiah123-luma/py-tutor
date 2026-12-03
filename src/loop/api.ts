@@ -42,6 +42,8 @@ export interface Account {
   /** When the account was made, and the last "What's new" it was shown. */
   createdAt?: number;
   news?: string | null;
+  /** First-run tours finished on any device: 'intro', 'home', 'lesson' */
+  tours?: string[];
 }
 
 export interface Usage {
@@ -138,6 +140,8 @@ export const signUp = (b: { name: string; username: string; password: string; co
 export const signIn = (b: { username: string; password: string }) => postJSON<{ user: Account }>('/api/auth/login', b);
 /** "What's new" was shown: remember it on the account so no other device shows it again. */
 export const newsSeen = (id: string) => postJSON<{ user: Account }>('/api/news/seen', { id });
+export const tourDone = (screen: 'intro' | 'home' | 'lesson') => postJSON<{ user: Account }>('/api/tour/seen', { screen });
+export const tourReset = () => postJSON<{ user: Account }>('/api/tour/reset');
 
 // ---------- feedback ----------
 export type FeedbackKind = 'bug' | 'idea' | 'other';

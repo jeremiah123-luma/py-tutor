@@ -30,6 +30,8 @@ export interface User {
   bonus?: number;
   /** The last "What's new" this person was shown (src/news/items.ts), so each one shows once per account, not per device. */
   news?: string;
+  /** The first-run tours this person has finished ('intro', 'home', 'lesson'), on any device. */
+  tours?: string[];
   /** Connected Google account (Sign in with Google). */
   google?: { sub: string; email: string };
   /** Set when the owner deleted the account. It can't be used from this moment; it is erased for good at purgeAt. */
