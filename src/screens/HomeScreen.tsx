@@ -8,6 +8,7 @@ import type { Concept, ConceptId, Progress } from '../types';
 import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
+import { HeroCountdown, HeroHighlight, HeroMargin, HeroTerminal, heroVariant } from '../ui/HeroVariants';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
 
@@ -194,6 +195,8 @@ export function HomeScreen(p: HomeScreenProps) {
   const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   const headline = started ? 'Back at it.' : 'Ace the final.';
   const greeting = useGreeting(p.name ?? '', !!p.returning);
+  const variant = heroVariant();
+  const heroProps = { greeting, headline, tagline: 'Taught just like your class, just better ;)', days: daysToFinal(), lessons: p.concepts.reduce((n, c) => n + c.lessons.length, 0) };
 
   const rise = (i: number) =>
     reduce
@@ -289,6 +292,15 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
+      {variant === 'b' ? (
+        <HeroMargin {...heroProps} />
+      ) : variant === 'c' ? (
+        <HeroCountdown {...heroProps} />
+      ) : variant === 'd' ? (
+        <HeroHighlight {...heroProps} />
+      ) : variant === 'e' ? (
+        <HeroTerminal {...heroProps} />
+      ) : (
       <Aurora className="px-5 pt-14 pb-32 text-center md:pt-20 md:pb-36">
         <ul className="mb-7 flex flex-wrap justify-center gap-2" aria-label="At a glance">
           {[
@@ -343,6 +355,7 @@ export function HomeScreen(p: HomeScreenProps) {
           Taught just like your class, just better ;)
         </motion.p>
       </Aurora>
+      )}
 
       <main className="mx-auto -mt-20 max-w-4xl px-4 pb-24 md:px-6">
         <motion.form
