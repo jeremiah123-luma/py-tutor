@@ -1,0 +1,3 @@
+Animated emoji in this folder: Noto Emoji animations by Google (https://googlefonts.github.io/noto-emoji-animation/),
+licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Resized to 160 px and converted to WebP.
+File names are the emoji's Unicode code point.

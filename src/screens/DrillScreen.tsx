@@ -426,7 +426,7 @@ function Shell({ clock, label, onExit, children }: { clock: string | null; label
           }
         />
       </header>
-      <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">{children}</main>
+      <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">{children}</main>
     </div>
   );
 }

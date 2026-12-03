@@ -158,7 +158,7 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
   await expect(page.getByText(/All \d+ tests pass\. Nice work\./).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __wave?: boolean }).__wave)).toBe(true);
   await page.screenshot({ path: `test-results/wave-pass-${test.info().project.name}.png` });
-  await expect(page.locator('canvas[data-wave]')).toHaveCount(0, { timeout: 3000 });
+  await expect(page.locator('canvas[data-wave]')).toHaveCount(0, { timeout: 10_000 }); // the wave clears itself (slower on a busy machine)
   expect(gradeCalls).toBe(0);
   await expect(page.getByRole('button', { name: 'Next skill' })).toBeVisible();
   await page.screenshot({ path: `test-results/loop-done-${test.info().project.name}.png`, fullPage: false });

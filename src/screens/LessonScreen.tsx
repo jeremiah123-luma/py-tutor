@@ -160,7 +160,7 @@ export function LessonScreen(p: LessonScreenProps) {
 
       {session.step === 'quiz' && p.quiz?.length ? (
         <main className="flex-1 md:min-h-0 md:overflow-y-auto">
-          <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">
+          <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
           <h1 className="text-lg font-semibold tracking-[-0.02em]">Quick check</h1>
           <p className="mt-1 mb-7 text-sm text-ink-3">{p.quiz.length} questions like the final’s. Not graded, and you can skip any.</p>
           <QuizRunner key={session.lessonIndex} help={p.quizHelp} saveKey={p.quizSaveKey} questions={p.quiz} onFinish={p.onQuizScore} doneLabel={p.quizDoneLabel ?? 'Next skill'} onDone={() => p.onStep('next')} />

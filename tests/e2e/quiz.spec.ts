@@ -14,7 +14,7 @@ async function answer(page: Page, q: DrillQuestion, right = true) {
     const pick = right ? Number(q.answer) : (Number(q.answer) + 1) % q.choices!.length;
     await page.getByRole('button', { name: q.choices![pick], exact: true }).click();
   }
-  await expect(page.getByRole('status').filter({ hasText: right ? 'Right.' : 'Not quite' })).toBeVisible();
+  await expect(page.locator(right ? '[role="status"][data-correct="true"]' : '[role="status"][data-correct="false"]')).toBeVisible();
 }
 
 test('Quick check: perfect score saved, shown on Home, and topic practice opens', async ({ page }) => {
@@ -56,7 +56,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
     await page.getByRole('button', { name: k === qs.length - 1 ? 'See your score' : 'Next question' }).click();
   }
   await expect(page.getByRole('heading', { name: `${qs.length} of ${qs.length}` })).toBeVisible();
-  await expect(page.getByText('Perfect. It shows as a check on Home.')).toBeVisible();
+  await expect(page.getByText('Perfect score! It shows as a check on Home 🎉')).toBeVisible();
   await expect.poll(() => saved.some((p) => p?.quiz?.dictionaries?.[lesson.subskill]?.best === qs.length)).toBe(true);
 
   // Next skill moves on to lesson 2
@@ -127,7 +127,7 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
         // right except for the capitals: counts, with a note
         await box.fill(String(q.answer).toLowerCase());
         await box.press('Enter');
-        await expect(status.filter({ hasText: 'Right.' })).toBeVisible();
+        await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
         if (String(q.answer).toLowerCase() !== String(q.answer)) await expect(page.getByText('Watch the capital letters, though.')).toBeVisible();
       } else if (k === 2) {
         await box.fill('nope');
@@ -141,11 +141,11 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
       } else {
         await box.fill(String(q.answer));
         await box.press('Enter');
-        await expect(status.filter({ hasText: 'Right.' })).toBeVisible();
+        await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
       }
     } else if (laptop) {
       await page.keyboard.press(String(Number(q.answer) + 1)); // number keys pick a choice
-      await expect(status.filter({ hasText: 'Right.' })).toBeVisible();
+      await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
     } else {
       await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();
     }

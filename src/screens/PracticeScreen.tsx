@@ -31,7 +31,7 @@ export function PracticeScreen({ concept, questions, onExit, saveKey, help, back
           }
         />
       </header>
-      <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12">
+      <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
         <p className="text-sm text-ink-3">All {questions.length} questions from this topic, mixed up. Practice only, not graded.</p>
         <h1 className="mt-1 mb-8 font-voice text-2xl font-medium tracking-[-0.02em]">{name} practice</h1>
         <QuizRunner help={help} saveKey={saveKey} questions={first} doneLabel={backLabel === 'Home' ? 'Back to Home' : `Back to the ${backLabel.toLowerCase()}`} onDone={onExit} reshuffle={shuffled} practice />

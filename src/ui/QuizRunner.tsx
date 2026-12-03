@@ -10,6 +10,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { checkShort } from '../loop/drill';
 import { QuestionCard, type ShortAnswer } from './QuestionCard';
+import { cheerFor, emojiSrc } from './cheer';
+import { motion, useReducedMotion } from 'motion/react';
 import { Button, Spinner } from './primitives';
 import type { QuizHelpMode } from '../loop/quizHelp';
 
@@ -57,6 +59,7 @@ function loadRun(key: string | undefined, questions: DrillQuestion[]) {
 }
 
 export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, practice, saveKey, help }: QuizRunnerProps) {
+  const reduce = useReducedMotion();
   const [saved] = useState(() => loadRun(saveKey, questions)); // a run he left half-way, if there is one
   const [run, setRun] = useState(0);
   const [order, setOrder] = useState(saved?.order ?? questions);
@@ -104,6 +107,9 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   const firstPass = i < n;
   const q = queue[i];
   const answered = q ? (firstPass ? answers[q.id] : again[q.id]) : undefined;
+  // right answers in a row, up to this one (first pass only)
+  let streak = 0;
+  if (firstPass) for (let k = i; k >= 0 && answers[order[k]?.id]?.correct; k--) streak++;
   const right = order.filter((x) => answers[x.id]?.correct).length;
 
   // the score counts once the first pass is done
@@ -186,6 +192,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
 
   if (finished) {
     const perfect = right === n;
+    const close = !perfect && n >= 3 && right >= n - 1;
     const missedNow = order.filter((x) => !answers[x.id]?.correct);
     return (
       <div ref={top} className="flex flex-col gap-5 animate-[stage-in_220ms_var(--ease-out)]" role="status">
@@ -196,18 +203,30 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
               <span className="tnum">
                 <CountUp to={right} /> of {n}
               </span>
-              {perfect && <Check className="ml-2 inline size-7 align-[-0.1em] text-ok" strokeWidth={2.5} aria-hidden="true" />}
+              {perfect && !reduce && (
+                <motion.img
+                  src={emojiSrc(retry ? 'raise' : 'trophy')}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="ml-2 inline size-12 align-[-0.3em]"
+                  initial={{ scale: 0.3, rotate: -25, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{ type: 'spring', duration: 0.6, bounce: 0.5, delay: 0.9 }}
+                />
+              )}
+              {perfect && reduce && <span className="ml-2">{retry ? '🙌' : '🏆'}</span>}
             </h2>
             <p className="reveal-late max-w-[46ch] text-md text-ink-2">
               {perfect
                 ? practice || retry
-                  ? 'Perfect. Every question right.'
-                  : 'Perfect. It shows as a check on Home.'
-                : n >= 3 && right >= n - 1
-                  ? 'Close. Read the one you missed again, then try once more for a perfect score.'
+                  ? 'Perfect score! Every question right. Ur tuff 💪'
+                  : 'Perfect score! It shows as a check on Home 🎉'
+                : close
+                  ? 'So close 😮‍💨 Read the one you missed again, then go for the perfect score.'
                   : retry
                     ? 'Each answer and the reason is below.'
-                    : 'Worth another pass. Each answer and the reason is below. Go back through Learn or the example, then try again.'}
+                    : 'Worth another pass 💪 Each answer and the reason is below. Go back through Learn or the example, then try again.'}
             </p>
           </div>
         </HaloCard>
@@ -279,6 +298,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         <QuestionCard
           q={q}
           answered={answered}
+          cheer={q ? cheerFor(q.id, streak, !firstPass) : undefined}
           onAnswer={(given) => {
             const a = { given, correct: checkShort(q, given) };
             if (firstPass) setAnswers((x) => ({ ...x, [q.id]: a }));

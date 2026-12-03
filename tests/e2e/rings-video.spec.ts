@@ -23,7 +23,7 @@ test('score card video', async ({ page }, info) => {
       await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
       await page.getByRole('button', { name: 'Lock in answer' }).click();
     } else await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Right.' })).toBeVisible();
+    await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
     if (k < qs.length - 1) await page.getByRole('button', { name: 'Next question' }).click();
   }
   await page.waitForTimeout(800);

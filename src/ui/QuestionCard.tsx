@@ -2,6 +2,8 @@
 // Quick check. Answers lock in once given; the right answer and why show straight after.
 import { capsOff, LEVELS } from '../loop/drill';
 import { useEffect, useMemo, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { emojiSrc, KIND_EMOJI, type Cheer } from './cheer';
 import type { DrillQuestion } from '../types';
 import { CodeEditor } from './CodeEditor';
 import { FilePreview } from './FilePreview';
@@ -11,7 +13,20 @@ const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 
 export type ShortAnswer = { given: string | number; correct: boolean; skipped?: boolean };
 
-export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answered?: ShortAnswer; onAnswer: (a: string | number) => void }) {
+export function QuestionCard({
+  q,
+  answered,
+  onAnswer,
+  cheer,
+}: {
+  q: DrillQuestion;
+  answered?: ShortAnswer;
+  onAnswer: (a: string | number) => void;
+  /** Quick check and topic practice: a hype line for a right answer (and emoji on the labels). The exam passes none. */
+  cheer?: Cheer;
+}) {
+  const reduce = useReducedMotion();
+  const fun = cheer !== undefined;
   const [text, setText] = useState('');
   const locked = !!answered;
   // One printed line is expected: Enter locks it in (Shift+Enter still makes a new line). More lines: Ctrl/⌘+Enter.
@@ -39,9 +54,12 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
     <div className="flex flex-col gap-5">
       <p className="flex flex-wrap items-center gap-2">
         {q.level && <LevelChip level={q.level} />}
-        <span className="glass-dark inline-flex items-center rounded-full px-3 py-1 text-sm text-tag-violet">{kindLabel}</span>
+        <span className="glass-dark inline-flex items-center rounded-full px-3 py-1 text-sm text-tag-violet">
+          {kindLabel}
+          {fun && <span className="ml-1.5" aria-hidden="true">{KIND_EMOJI[q.kind]}</span>}
+        </span>
       </p>
-      {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug">{q.prompt}</p>}
+      {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug xl:text-xl">{q.prompt}</p>}
       <FilePreview files={q.files} caption="The file it reads:" />
       {q.code && (
         <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
@@ -99,7 +117,7 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
                 <button
                   disabled={locked}
                   onClick={() => onAnswer(k)}
-                  className={`press w-full rounded-lg border px-4 py-3 text-left text-[0.9375rem] ${tone}`}
+                  className={`press w-full rounded-lg border px-4 py-3 text-left text-[0.9375rem] xl:px-5 xl:py-3.5 xl:text-base ${tone}`}
                 >
                   <span className="tnum mr-3 inline-grid size-6 place-items-center rounded-md border border-line-strong text-xs text-ink-3 max-md:hidden" aria-hidden="true">
                     {k + 1}
@@ -112,10 +130,40 @@ export function QuestionCard({ q, answered, onAnswer }: { q: DrillQuestion; answ
         </ul>
       )}
       {answered && (
-        <div className={`rounded-lg px-4 py-3 ${answered.correct ? 'bg-nail-bg' : 'bg-fix-bg'}`} role="status">
-          <p className="text-[0.9375rem] font-medium">
-            {answered.correct ? 'Right.' : answered.skipped ? (q.kind === 'predict' ? 'Skipped. It prints:' : 'Skipped. The answer is marked above.') : q.kind === 'predict' ? 'Not quite. It prints:' : 'Not quite.'}
-          </p>
+        <div className={`relative rounded-lg px-4 py-3 ${answered.correct ? 'bg-nail-bg' : 'bg-fix-bg'} ${answered.correct && cheer ? 'pr-20' : ''}`} role="status" data-correct={answered.correct ? 'true' : 'false'}>
+          {answered.correct && cheer ? (
+            <>
+              <p className="text-md font-semibold tracking-[-0.01em] text-ok">
+                {cheer.text}
+                {reduce && <span className="ml-1.5">{cheer.char}</span>}
+              </p>
+              {!reduce && (
+                // the emoji pops in with a little spin, then keeps playing its own animation
+                <motion.img
+                  src={emojiSrc(cheer.emoji)}
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="pointer-events-none absolute top-1/2 right-3 size-14 -translate-y-1/2 select-none"
+                  initial={{ scale: 0.4, rotate: -18, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }}
+                />
+              )}
+            </>
+          ) : (
+            <p className="text-[0.9375rem] font-medium">
+              {answered.correct
+                ? 'Right.'
+                : answered.skipped
+                  ? q.kind === 'predict'
+                    ? `Skipped${fun ? ' 👀' : '.'} It prints:`
+                    : `Skipped${fun ? ' 👀' : '.'} The answer is marked above.`
+                  : q.kind === 'predict'
+                    ? `Not quite${fun ? ' 😅' : '.'} It prints:`
+                    : `Not quite${fun ? ' 😅' : '.'}`}
+            </p>
+          )}
           {!answered.correct && q.kind === 'predict' && (
             <pre className="mt-1.5 rounded-md bg-code-bg px-3 py-2 font-code text-[13px] leading-relaxed whitespace-pre-wrap">{String(q.answer)}</pre>
           )}

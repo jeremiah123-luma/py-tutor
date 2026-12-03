@@ -40,7 +40,7 @@ for (const round of [1, 2, 3]) {
       } else {
         await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();
       }
-      await expect(page.getByRole('status').filter({ hasText: /^Right/ }), `${q.id} marked wrong`).toBeVisible();
+      await expect(page.locator('[role="status"][data-correct="true"]'), `${q.id} marked wrong`).toBeVisible();
       await page.getByRole('button', { name: 'Next', exact: true }).click();
     }
     for (let k = 0; k < 2; k++) {

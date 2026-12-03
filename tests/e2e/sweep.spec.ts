@@ -77,8 +77,8 @@ test('every lesson works end to end', async ({ page }) => {
       for (let k = 0; k < qs.length; k++) {
         await expect(page.getByText(`Question ${k + 1} of ${qs.length}`), `${where}: quiz question ${k + 1}`).toBeVisible();
         await answer(page, qs[k]);
-        const right = await page.getByRole('status').filter({ hasText: 'Right.' }).isVisible({ timeout: 5000 }).catch(() => false)
-          || await page.getByRole('status').filter({ hasText: 'Right.' }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+        const right = await page.locator('[role="status"][data-correct="true"]').isVisible({ timeout: 5000 }).catch(() => false)
+          || await page.locator('[role="status"][data-correct="true"]').waitFor({ timeout: 5000 }).then(() => true, () => false);
         if (!right) problems.push(`${where}: quiz ${qs[k].id} right answer was marked wrong`);
         await fits(page, `${where} quiz ${k + 1}`, problems);
         await page.getByRole('button', { name: k === qs.length - 1 ? 'See your score' : 'Next question' }).click();
