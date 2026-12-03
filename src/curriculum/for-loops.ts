@@ -77,6 +77,7 @@ export const forLoops: Concept = {
           'word = input()\ncount = 1\nfor ch in word:\n    if ch in "aeiou":\n        count += 1\nprint(f"Vowels: {count}")',
           'word = input()\ncount = 0\nfor ch in word:\n    if ch in "aeiou":\n        count += 1\n    print(f"Vowels: {count}")',
           'word = input()\nfor ch in word:\n    count = 0\n    if ch in "aeiou":\n        count += 1\nprint(f"Vowels: {count}")',
+          'word = input()\ncount = 0\nfor ch in word:\n    if ch == "aeiou":\n        count += 1\nprint(f"Vowels: {count}")',
         ],
       },
     },

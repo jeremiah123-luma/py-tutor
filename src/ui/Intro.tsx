@@ -515,9 +515,8 @@ function lineBody(scene: Extract<IntroScene, { kind: 'statement' }>, line: strin
   const base = wordsBefore(scene.lines, i);
   switch (scene.fx) {
     case 'flutter':
-    case 'sway':
       return reduce ? line : (
-        <span className={`fx-flutter ${scene.fx === 'sway' ? 'fx-sway' : ''}`} style={{ '--d': i % 2 ? 1 : -1, animationDelay: `${60 + i * 90}ms` } as CSSProperties}>
+        <span className="fx-flutter" style={{ '--d': i % 2 ? 1 : -1, animationDelay: `${60 + i * 90}ms` } as CSSProperties}>
           {line}
         </span>
       );
@@ -571,7 +570,7 @@ function StatementScene({ scene, leaving, reduce }: { scene: Extract<IntroScene,
     scene.exit === 'split' ? tr(reduce, 0.42, i * 0.05, EASE_IO) : { duration: reduce ? 0 : 0.12, delay: reduce ? 0 : i * 0.14 };
   const fx = scene.fx;
   const ink = scene.ink;
-  const flutter = (fx === 'flutter' || fx === 'sway') && !reduce;
+  const flutter = fx === 'flutter' && !reduce;
   const noMask = flutter || (fx === 'scatter' && !reduce); // these move outside their line, so the line can't clip them
   const coinSize = typeof window === 'undefined' ? 96 : Math.round(Math.min(window.innerWidth * 0.24, window.innerHeight * 0.17, 150));
 

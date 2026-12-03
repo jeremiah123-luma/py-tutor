@@ -54,6 +54,15 @@ export const branchingQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: 'The statements in a branch must be indented. With print("Hot") flush left, the if has no body, so Python stops with an IndentationError.',
     },
+    {
+      id: 'q-br-if-else-6',
+      concept: 'branching',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'n = 3\nif n > 0:\n    n = n - 1\n    print(n)\nprint("end", n)',
+      answer: '2\nend 2',
+      explain: 'An if is not a loop. Its branch runs at most once: n becomes 2, then Python moves on, even though n > 0 is still True.',
+    },
   ],
 
   'elif-ranges': [
@@ -108,6 +117,15 @@ export const branchingQuiz: Record<string, DrillQuestion[]> = {
       answer: 3,
       explain: 'Python stops at the first True branch. 95 >= 80 is True, so B prints. Check score >= 90 first, then score >= 80.',
     },
+    {
+      id: 'q-br-elif-ranges-6',
+      concept: 'branching',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'total = 48\nif total >= 50:\n    ship = 0\nelif total >= 25:\n    ship = 5\nelse:\n    ship = 9\ntotal = total + ship\nif total >= 50:\n    print("free next time")\nprint(total)',
+      answer: 'free next time\n53',
+      explain: '48 is under 50 but at least 25, so ship is 5. The second if is a new statement checked after total changed: 53 >= 50 is True.',
+    },
   ],
 
   'logical-ops': [
@@ -161,6 +179,15 @@ export const branchingQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 2,
       explain: 'and needs both sides True, and a number can’t be less than 1 and greater than 10 at the same time. n < 1 or n > 10 is what you want.',
+    },
+    {
+      id: 'q-br-logical-ops-6',
+      concept: 'branching',
+      kind: 'choice',
+      prompt: 'Which single line does the same job as this?\nif age >= 18:\n    adult = True\nelse:\n    adult = False',
+      choices: ['adult = "age >= 18"', 'adult == age >= 18', 'adult = if age >= 18', 'adult = age >= 18'],
+      answer: 3,
+      explain: 'age >= 18 already is True or False, so you can store it directly. With quotes it is just a string, and == compares instead of storing.',
     },
   ],
 
@@ -221,6 +248,15 @@ export const branchingQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: 'Line 2 was True, so the elif is skipped. Making it a plain if means it gets checked no matter what happened above.',
     },
+    {
+      id: 'q-br-multiple-features-6',
+      concept: 'branching',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = 5\nif x > 3:\n    if x > 10:\n        print("A")\nelse:\n    print("B")\nprint("C")',
+      answer: 'C',
+      explain: 'The else lines up with the outer if x > 3, not the inner one. 5 > 3 is True, so the else is skipped. Inside, 5 > 10 is False and that inner if has no else, so nothing prints there.',
+    },
   ],
 
   equality: [
@@ -280,6 +316,15 @@ export const branchingQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: 'Comparisons that don’t make sense, like an int against a string with <, raise a TypeError. == between them doesn’t crash, it is just False.',
     },
+    {
+      id: 'q-br-equality-6',
+      concept: 'branching',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'ready = 5 > 3\nprint(ready)\nprint(ready == "True")\nif ready:\n    print("go")',
+      answer: 'True\nFalse\ngo',
+      explain: 'ready holds the Boolean True, not the string "True", so comparing it to "True" gives False. if ready: is enough on its own, with no == True needed.',
+    },
   ],
 
   'order-of-evaluation': [
@@ -332,6 +377,15 @@ export const branchingQuiz: Record<string, DrillQuestion[]> = {
       choices: ['not', '-', '>=', 'They all happen at the same time'],
       answer: 1,
       explain: 'Arithmetic comes first, then comparisons, then not. So it is not ((total - 2) >= 8).',
+    },
+    {
+      id: 'q-br-order-of-evaluation-6',
+      concept: 'branching',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = 0\nif x != 0 and 10 / x > 1:\n    print("big")\nelse:\n    print("safe")',
+      answer: 'safe',
+      explain: 'and stops as soon as its left side is False, because the whole thing can\'t be True anymore. So 10 / x never runs, and there is no division by zero.',
     },
   ],
 };

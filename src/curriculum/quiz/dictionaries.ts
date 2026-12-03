@@ -53,6 +53,21 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       answer: 3,
       explain: 'A dictionary uses curly braces, with a colon between each key and its value. {"x", 10} has no colon, so it is not a dictionary at all.',
     },
+    {
+      id: 'q-d-create-read-6',
+      concept: 'dictionaries',
+      kind: 'spot-bug',
+      prompt: 'This should print 1.99, but it crashes with a NameError. Which line is the problem?',
+      code: 'prices = {"apples": 1.99, "pears": 2.49}\nprint(prices[apples])',
+      choices: [
+        'Line 1: the prices must be strings',
+        'Line 2: apples has no quotes, so Python looks for a variable named apples. The key is the string "apples"',
+        'Line 2: it should be prices("apples")',
+        'Line 2: a lookup uses curly braces, like prices{"apples"}',
+      ],
+      answer: 1,
+      explain: 'The keys are strings, so the lookup needs the string: prices["apples"]. Without quotes, apples is a variable name that was never made.',
+    },
   ],
 
   'add-update-delete': [
@@ -112,6 +127,15 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'Keys are unique. Assigning to a key that already exists just replaces its value.',
     },
+    {
+      id: 'q-d-add-update-delete-6',
+      concept: 'dictionaries',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'a = {"x": 1, "y": 2}\nb = a\nb["x"] = 5\ndel b["y"]\nprint(a)',
+      answer: "{'x': 5}",
+      explain: 'b = a does not copy the dictionary. Both names point at the same one, so every change made through b shows up in a too.',
+    },
   ],
 
   'in-get': [
@@ -165,6 +189,15 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       choices: ['print(d.get("z", 0))', 'print(d["z"])', 'print(d.get(0, "z"))', 'print(d["z", 0])'],
       answer: 0,
       explain: 'get takes the key first and the default second. d.get(0, "z") looks for a key 0 and would print z.',
+    },
+    {
+      id: 'q-d-in-get-6',
+      concept: 'dictionaries',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'd = {"a": 1, "b": 2}\nprint(1 in d, "a" in d, 1 in d.values())',
+      answer: 'False True True',
+      explain: 'in on a dictionary checks the keys only. 1 is a value, not a key, so 1 in d is False. To search the values, ask d.values().',
     },
   ],
 
@@ -220,6 +253,15 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'update modifies cart itself and gives back None. Writing cart = in front throws the dictionary away, so the line should be just cart.update(extra).',
     },
+    {
+      id: 'q-d-methods-6',
+      concept: 'dictionaries',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'd = {"a": 5, "b": 2}\nx = d.get("a", 0) + d.pop("b", 0)\nprint(x, len(d))',
+      answer: '7 1',
+      explain: 'get reads a (5) and leaves it in place. pop hands back b (2) and removes it. So x is 7 and only a is left.',
+    },
   ],
 
   'loop-items': [
@@ -273,6 +315,21 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 1,
       explain: 'for name, grade in grades tries to split each key, like "Ana", into two parts, which fails. grades.items() hands over the key and value together.',
+    },
+    {
+      id: 'q-d-loop-items-6',
+      concept: 'dictionaries',
+      kind: 'spot-bug',
+      prompt: 'This should remove every item with a count of 0 and print {\'pens\': 4}, but it crashes. Which line is the problem?',
+      code: 'stock = {"pens": 4, "cups": 0, "pads": 0}\nfor item in stock:\n    if stock[item] == 0:\n        del stock[item]\nprint(stock)',
+      choices: [
+        'Line 3: == 0 should be = 0',
+        'Line 4: you can’t delete from a dictionary while a for loop is going through it. Loop over list(stock) instead',
+        'Line 4: del needs the value, not the key',
+        'Line 5: print can’t show a dictionary that changed',
+      ],
+      answer: 1,
+      explain: 'Removing an entry while looping over the same dictionary raises a RuntimeError (the dictionary changed size). list(stock) makes a separate list of the keys to loop over, so deleting is safe.',
     },
   ],
 
@@ -333,6 +390,15 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'get(w, 0) gives 0 for a new word, so it starts at 1. Without the 0 default, get returns None and None + 1 crashes. counts[w] = 1 never goes past 1.',
     },
+    {
+      id: 'q-d-counting-6',
+      concept: 'dictionaries',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'word = "mississippi"\ncounts = {}\nfor ch in word:\n    counts[ch] = counts.get(ch, 0) + 1\nbest = ""\nfor ch, n in counts.items():\n    if n > counts.get(best, 0):\n        best = ch\nprint(best, counts[best])',
+      answer: 'i 4',
+      explain: 'The counts are m 1, i 4, s 4, p 2, in that order. i reaches 4 first, and s only ties it, which is not greater, so best stays i.',
+    },
   ],
 
   nested: [
@@ -386,6 +452,15 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       choices: ['[1, 2]', '"Ana"', '42', '3.5'],
       answer: 0,
       explain: 'Keys must be an immutable type, like a string or a number. A list can change, so it can be a value but not a key.',
+    },
+    {
+      id: 'q-d-nested-6',
+      concept: 'dictionaries',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'roster = {"Ana": [90, 80], "Ben": [70]}\nfor name in roster:\n    total = 0\n    for s in roster[name]:\n        total += s\n    print(name, total / len(roster[name]))',
+      answer: 'Ana 85.0\nBen 70.0',
+      explain: 'roster[name] is that student’s list, so the inner loop adds up their scores. / always gives a decimal number, so 170 / 2 prints as 85.0.',
     },
   ],
 };

@@ -1,11 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, AudioLines, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
-import type { Concept, ConceptId, Mode, Progress } from '../types';
-import { ModeToggle } from '../ui/primitives';
+import type { Concept, ConceptId, Progress } from '../types';
 import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
@@ -21,8 +20,6 @@ export interface HomeScreenProps {
   progress: Progress;
   /** Ordered sub-skill names per concept, for the mastery chart. */
   subskills: Record<string, string[]>;
-  mode: Mode;
-  onModeChange: (m: Mode) => void;
   onContinue: () => void;
   onStart: (id: ConceptId) => void;
   onDrill?: () => void;
@@ -32,8 +29,6 @@ export interface HomeScreenProps {
   onVisualize?: () => void;
   /** Ask the tutor something from the home prompt; opens the current lesson with the question. */
   onAsk?: (text: string) => void;
-  /** Mic button: switch to talk mode and start. */
-  onTalkNow?: () => void;
   continueLabel?: string;
   /** The "What's new" banner, when this person hasn't been shown the latest changes. */
   news?: ReactNode;
@@ -106,7 +101,7 @@ function TopicsMenu({
   const reduce = useReducedMotion();
   const groups = [
     { label: 'The final’s big three', items: concepts.filter((c) => FOCUS.includes(c.id)) },
-    { label: 'Earlier topics', items: concepts.filter((c) => !FOCUS.includes(c.id)) },
+    { label: 'The rest of the course', items: concepts.filter((c) => !FOCUS.includes(c.id)) },
   ].filter((g) => g.items.length);
   let n = 0; // running index across both groups, for the stagger
   return (
@@ -365,14 +360,6 @@ export function HomeScreen(p: HomeScreenProps) {
               autoComplete="off"
               className="h-12 min-w-0 flex-1 bg-transparent text-md placeholder:text-ink-3 focus-visible:outline-none"
             />
-            <button
-              type="button"
-              onClick={p.onTalkNow}
-              aria-label="Talk instead"
-              className="press grid size-11 shrink-0 place-items-center rounded-xl text-ink-2 hover:bg-surface-2 hover:text-ink"
-            >
-              <AudioLines className="size-5" strokeWidth={1.75} />
-            </button>
             <motion.button
               type="submit"
               aria-label="Ask"
@@ -383,10 +370,6 @@ export function HomeScreen(p: HomeScreenProps) {
             >
               <ArrowUp className="size-5" strokeWidth={2} />
             </motion.button>
-          </div>
-          <div data-tour="home-mode" className="flex items-center gap-3 border-t border-line/70 px-3 py-2">
-            <ModeToggle mode={p.mode} onChange={p.onModeChange} />
-            <p className="text-sm text-ink-3 max-sm:hidden">{p.mode === 'talk' ? 'Hands-free, phone in a mount.' : 'You write every line yourself.'}</p>
           </div>
         </motion.form>
 
@@ -452,11 +435,11 @@ export function HomeScreen(p: HomeScreenProps) {
 
         {earlier.length > 0 && (
           <section id="earlier-topics" aria-labelledby="earlier-heading" className="mt-14 scroll-mt-28">
-            <h2 id="earlier-heading" className="text-lg font-semibold tracking-[-0.02em]">Earlier topics</h2>
+            <h2 id="earlier-heading" className="text-lg font-semibold tracking-[-0.02em]">The rest of the course</h2>
             <p className="mt-1 max-w-[52ch] text-[0.9375rem] text-ink-2">
               The final covers the whole course. These come up less than the three above, but they’re all fair game.
             </p>
-            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Earlier topics">
+            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="The rest of the course">
               {earlier.map((c, i) => topicCard(c, focus.length + 3 + i, true))}
             </ul>
           </section>

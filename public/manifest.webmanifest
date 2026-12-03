@@ -1,7 +1,7 @@
 {
   "name": "py-tutor",
   "short_name": "py-tutor",
-  "description": "A patient Python tutor you can talk to or type with.",
+  "description": "A patient Python tutor for CS 100. It coaches you and never writes your code.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#111111",

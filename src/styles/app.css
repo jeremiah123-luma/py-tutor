@@ -85,7 +85,6 @@ textarea, input { font: inherit; color: inherit; caret-color: var(--accent); }
 }
 
 @keyframes stage-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes talk-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.045); } 100% { transform: scale(1); } }
 
 /* Headline weight for the display face (unlayered, so it wins over font-medium on headings). */
 h1.font-voice, h2.font-voice { font-weight: 680; letter-spacing: -0.045em; }
@@ -197,10 +196,6 @@ h1.font-voice, h2.font-voice { font-weight: 680; letter-spacing: -0.045em; }
   background: linear-gradient(100deg, #6366F1, #A855F7 40%, #EC4899 70%, #60A5FA);
   -webkit-mask-position: 4.5px 4.5px, 0 0; mask-position: 4.5px 4.5px, 0 0;
   --ht-fade: linear-gradient(to bottom, transparent 72%, #000 100%); }
-/* talk mode: a soft ring of dots around the orb */
-.halftone-ring { inset: -55%; --ht-gap: 12px; --ht-dot: 1.4px; opacity: 0.75;
-  background: conic-gradient(from 200deg, #818CF8, #C084FC, #F472B6, #93C5FD, #818CF8);
-  --ht-fade: radial-gradient(closest-side, transparent 32%, #000 52%, transparent 100%); }
 /* cards: a corner patch that brightens on hover */
 .ht-host { position: relative; overflow: hidden; isolation: isolate; }
 .halftone-corner { top: -12px; right: -12px; width: 58%; height: calc(100% + 24px); --ht-gap: 8px; --ht-dot: 1.2px; --ht-depth: 0.6; opacity: 0.6; z-index: -1;
@@ -313,8 +308,6 @@ h1.font-voice, h2.font-voice { font-weight: 680; letter-spacing: -0.045em; }
 h1[tabindex="-1"]:focus,
 [data-screen][tabindex="-1"]:focus { outline: none; }
 
-/* talk mode: his words arrive one by one */
-@keyframes word-in { from { opacity: 0; transform: translate3d(0, 0.35em, 0); } to { opacity: 1; transform: none; } }
 
 /* The final's date as a turning coin (ui/DateCoin). */
 .coin { display: inline-flex; justify-content: center; align-items: center; height: var(--coin-h); perspective: 520px; flex: none; }
@@ -327,7 +320,6 @@ h1[tabindex="-1"]:focus,
 .sq-line { display: block; position: relative; height: 0.98em; }
 .sq-c { position: absolute; left: 0; top: 0; line-height: 0.98; white-space: pre; transform-origin: 0 50%; will-change: transform; }
 .fx-flutter { display: block; transform-origin: 50% 60%; animation: fx-flutter 950ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.fx-flutter.fx-sway { animation: fx-flutter 950ms cubic-bezier(0.2, 0.7, 0.2, 1) both, fx-sway 2.2s ease-in-out 950ms infinite alternate; }
 @keyframes fx-flutter {
   0% { opacity: 0; transform: translate3d(calc(var(--d) * -7%), 0, 0) skewY(calc(var(--d) * -10deg)) scaleY(0.8); }
   12% { opacity: 1; }
@@ -335,7 +327,6 @@ h1[tabindex="-1"]:focus,
   64% { transform: translate3d(calc(var(--d) * -1%), 0, 0) skewY(calc(var(--d) * -2.2deg)); }
   100% { opacity: 1; transform: none; }
 }
-@keyframes fx-sway { from { transform: none; } to { transform: translate3d(calc(var(--d) * 0.8%), 0, 0) skewY(calc(var(--d) * 1.3deg)); } }
 .fx-scatter { display: inline-block; animation: fx-scatter 1200ms cubic-bezier(0.5, 0, 0.2, 1) forwards; }
 @keyframes fx-scatter { to { transform: translate3d(var(--sx), var(--sy), 0) rotate(var(--sr)); opacity: 0.42; } }
 .fx-stay { -webkit-text-stroke: 0.03em currentColor; }

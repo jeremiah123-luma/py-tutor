@@ -54,6 +54,15 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'The last index of a 4-letter string is 3, and -1 always means the last one. word[4] and word[len(word)] go past the end, and -0 is just 0, the c.',
     },
+    {
+      id: 'q-sl-string-basics-6',
+      concept: 'strings-lists',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 's = "NJIT"\nt = s\ns = s + "!"\nprint(s, t)\nprint(len(s) - len(t))',
+      answer: 'NJIT! NJIT\n1',
+      explain: 's + "!" builds a brand-new string, because strings can’t be changed. Line 3 points s at that new string, and t still names the old "NJIT". The new one is 1 character longer.',
+    },
   ],
 
   slicing: [
@@ -107,6 +116,15 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: 'J is at index 0, not 1. name[0:3] takes indexes 0, 1, 2, which is three letters. Changing the end to 4 would give "ers".',
+    },
+    {
+      id: 'q-sl-slicing-6',
+      concept: 'strings-lists',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 's = "stressed"\nprint(s[::-1])\nprint(s[1:-1])\nprint(s[-3:])',
+      answer: 'desserts\ntresse\nsed',
+      explain: 'A stride of -1 walks from the back to the front, so the string comes out reversed. 1:-1 starts after the first letter and stops before the last. -3: is the last three letters.',
     },
   ],
 
@@ -162,6 +180,15 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: 'Without the f, Python treats {name} as ordinary text. f"Hi {name}, you are {age}" fills in both values, and numbers work fine in braces.',
     },
+    {
+      id: 'q-sl-formatting-6',
+      concept: 'strings-lists',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = 9.996\nprint(f"{x:.2f}")\nprint(f"{x:.1f}|{int(x)}")',
+      answer: '10.00\n10.0|9',
+      explain: '.2f rounds to two decimals, and 9.996 rounds up to 10.00. .1f rounds to 10.0. int() never rounds: it just drops everything after the decimal point, so int(9.996) is 9.',
+    },
   ],
 
   'list-basics': [
@@ -215,6 +242,15 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['Reading one element with x[0]', 'Changing one element with x[0] = "z"', 'Finding the length with len(x)', 'Joining two of them with +'],
       answer: 1,
       explain: 'Lists are mutable and strings are not. Indexing, len and + work on both, but assigning to an index is a TypeError on a string.',
+    },
+    {
+      id: 'q-sl-list-basics-6',
+      concept: 'strings-lists',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'nums = [10, 20, 30, 40]\nnums[-1] = nums[0] + nums[1]\ndel nums[1]\nprint(nums, len(nums))',
+      answer: '[10, 30, 30] 3',
+      explain: 'The right side is worked out first: 10 + 20 is 30, and that replaces the 40 at index -1. Then del removes index 1, the 20, and everything after it moves up one spot.',
     },
   ],
 
@@ -270,6 +306,15 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       answer: 3,
       explain: 'insert(2, "x") puts x before index 2, so x becomes the new index 2 and c and d shift back. Nothing is replaced.',
     },
+    {
+      id: 'q-sl-list-methods-6',
+      concept: 'strings-lists',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = [1]\nx.append([2, 3])\nx.extend([4, 5])\nprint(x, len(x))\nprint(x.append(6))',
+      answer: '[1, [2, 3], 4, 5] 4\nNone',
+      explain: 'append adds its argument as one element, even a whole list, so [2, 3] sits inside x. extend adds each element of the list one by one. That makes 4 elements. append changes the list and gives back None, so the last line prints None.',
+    },
   ],
 
   tuples: [
@@ -324,6 +369,15 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'Values separated by commas, inside parentheses, make a tuple. Without the comma, (5 6) is a syntax error. Square brackets make a list, and quotes make a string that just looks like numbers.',
     },
+    {
+      id: 'q-sl-tuples-6',
+      concept: 'strings-lists',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'point = (2, 7)\nmoved = (point[0] + 1, point[1])\nprint(point, moved)\nprint(moved == (3, 7), len(point + moved))',
+      answer: '(2, 7) (3, 7)\nTrue 4',
+      explain: 'moved is a new tuple built from point’s values, so point stays (2, 7). == compares the values, and (3, 7) matches. point + moved joins two 2-value tuples into one with 4 values.',
+    },
   ],
 
   membership: [
@@ -371,6 +425,21 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['nums in 5', '5 is nums', 'nums[5]', '5 in nums'],
       answer: 3,
       explain: 'The value you look for goes on the left of in, and the container on the right. nums[5] reads index 5, which has nothing to do with the value 5.',
+    },
+    {
+      id: 'q-sl-membership-6',
+      concept: 'strings-lists',
+      kind: 'spot-bug',
+      prompt: 'backup should keep the scores from before the new one was added, so this should print [80, 90]. It prints [80, 90, 100]. Which line is the problem?',
+      code: 'scores = [80, 90]\nbackup = scores\nscores.append(100)\nprint(backup)',
+      choices: [
+        'Line 3: append should be +',
+        'Line 2: backup = scores gives the same list a second name, it doesn’t copy it. Use backup = scores[:]',
+        'Line 4: it should print scores[:2]',
+        'Line 1: the list needs to be a tuple',
+      ],
+      answer: 1,
+      explain: 'Assignment never copies a list. backup and scores are two names for one list, so appending through either name changes what both show. scores[:] makes a separate copy.',
     },
   ],
 };

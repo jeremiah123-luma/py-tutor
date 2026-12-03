@@ -77,7 +77,7 @@ function enterMediaAudioSession() {
 let releaseTimer = 0;
 /**
  * Hand the media session back and stop the silent loop. Safe to call any time: the app also calls it when it goes to
- * the background or opens talk mode outside the intro, since a 'playback' session with a playing <audio> keeps an
+ * the background outside the intro, since a 'playback' session with a playing <audio> keeps an
  * iPhone page running (and audible) in the background.
  */
 export function releaseMediaAudioSession() {
@@ -89,7 +89,7 @@ export function releaseMediaAudioSession() {
     /* ignore */
   }
   try {
-    // hand the session back, so the microphone works in Talk mode (a 'playback' session can't record)
+    // hand the session back to the default
     const nav = navigator as Navigator & { audioSession?: { type: string } };
     if (nav.audioSession && nav.audioSession.type === 'playback') nav.audioSession.type = 'auto';
   } catch {

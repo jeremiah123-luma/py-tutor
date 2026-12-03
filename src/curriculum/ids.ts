@@ -1,4 +1,4 @@
-// Every topic, in the order the course teaches it (zyBooks Modules 2 to 11). Shared by the app and the Worker, so
+// Every topic, in the order the course teaches it (zyBooks Modules 2 to 12). Shared by the app and the Worker, so
 // no browser imports here. The final covers all of them but leans on the last three (FOCUS), which Home puts first.
 export const CONCEPT_IDS = [
   'basics',
@@ -11,6 +11,7 @@ export const CONCEPT_IDS = [
   'files',
   'dictionaries',
   'classes',
+  'exceptions',
 ] as const;
 
 export type ConceptId = (typeof CONCEPT_IDS)[number];

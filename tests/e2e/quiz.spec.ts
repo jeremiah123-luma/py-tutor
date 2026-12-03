@@ -96,7 +96,7 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   await page.getByRole('tab', { name: /Quick check/ }).or(page.getByRole('button', { name: /Quick check/ })).first().click();
-  await expect(page.getByText('Question 1 of 5')).toBeVisible();
+  await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
   const laptop = info.project.name === 'laptop';
   const status = page.getByRole('status');
   let skipped = 0, missed = 0;
@@ -109,7 +109,7 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
   };
   for (let k = 0; k < qs.length; k++) {
     const q = qs[k];
-    await expect(page.getByText(`Question ${k + 1} of 5`)).toBeVisible();
+    await expect(page.getByText(`Question ${k + 1} of ${qs.length}`)).toBeVisible();
     if (k === 0) {
       // a nudge before answering: asks the tutor without giving the answer away, then skip
       await page.getByRole('button', { name: 'Give me a nudge' }).click();
@@ -154,7 +154,7 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
   // the one missed (not the skipped one) comes back once; skip the review
   await expect(page.getByText('One more look · 1 of 1')).toBeVisible();
   await page.getByRole('button', { name: 'Skip the rest and see my score' }).click();
-  await expect(page.getByRole('heading', { name: `${5 - skipped - missed} of 5` })).toBeVisible();
+  await expect(page.getByRole('heading', { name: `${qs.length - skipped - missed} of ${qs.length}` })).toBeVisible();
   const list = page.getByRole('list', { name: 'Your answers' });
   await expect(list.getByText('Skipped. Answer:')).toBeVisible();
   await expect(list.getByText(qs[2].explain)).toBeVisible();
@@ -168,9 +168,9 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
   }
   await expect(page.getByRole('heading', { name: '2 of 2' })).toBeVisible();
   await expect(page.getByText('Second go at the ones you missed')).toBeVisible();
-  // 2 of 2 on a retry is not a perfect Quick check: the saved best stays 3 of 5
+  // 2 of 2 on a retry is not a perfect Quick check: the saved best stays what the first go scored
   await page.waitForTimeout(1500);
   const quiz = scores.at(-1)?.quiz?.dictionaries?.[dictionaries.lessons[0].subskill];
-  expect(quiz).toMatchObject({ best: 3, of: 5 });
+  expect(quiz).toMatchObject({ best: qs.length - 2, of: qs.length });
   expect(scores.length).toBeGreaterThanOrEqual(before);
 });

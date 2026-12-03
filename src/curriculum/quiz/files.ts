@@ -63,6 +63,16 @@ export const filesQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: 'After f.close(), no more reads are allowed, so f.read() crashes. Read first, then close.',
     },
+    {
+      id: 'q-f-open-read-6',
+      concept: 'files',
+      kind: 'predict',
+      prompt: 'a.txt has two lines: hi and yo. What does this print?',
+      code: 'f = open("a.txt")\nfirst = f.read()\nsecond = f.read()\nf.close()\nprint(len(first), len(second))',
+      files: { 'a.txt': 'hi\nyo\n' },
+      answer: '6 0',
+      explain: 'The first read() takes everything, 6 characters counting the two newlines, and leaves Python’s place at the end of the file. The second read() has nothing left, so it gets an empty string.',
+    },
   ],
   lines: [
     {
@@ -127,6 +137,16 @@ export const filesQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'Every line keeps its newline, so each word gets counted one character too long. Strip the line before measuring it.',
     },
+    {
+      id: 'q-f-lines-6',
+      concept: 'files',
+      kind: 'predict',
+      prompt: 'pets.txt has three lines: cat, dog, fish. What does this print?',
+      code: 'f = open("pets.txt")\nf.readline()\nrest = f.readlines()\nf.close()\nprint(len(rest), rest[0].strip())',
+      files: { 'pets.txt': 'cat\ndog\nfish\n' },
+      answer: '2 dog',
+      explain: 'readline() used up cat, even though nothing saved it. readlines() starts where that left off, so rest is ["dog\\n", "fish\\n"].',
+    },
   ],
   parse: [
     {
@@ -183,6 +203,22 @@ export const filesQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: 'Everything split() gives you is a string. Adding "3" to the number 0 is a TypeError, so convert it with int() first.',
+    },
+    {
+      id: 'q-f-parse-6',
+      concept: 'files',
+      kind: 'spot-bug',
+      prompt: 'Each line of cart.txt is an item and a price, like "pen 1.50". This should print the total, but it crashes with a ValueError. Which line is the bug?',
+      code: 'total = 0\nf = open("cart.txt")\nfor line in f:\n    parts = line.split()\n    total += int(parts[1])\nf.close()\nprint(f"{total:.2f}")',
+      files: { 'cart.txt': 'pen 1.50\ncup 2.25\n' },
+      choices: [
+        'Line 4: split() needs "\\n" inside the parentheses',
+        'Line 7: :.2f only works on whole numbers',
+        'Line 5: int() can’t read a decimal like "1.50". Use float(parts[1])',
+        'Line 1: total has to start as 0.0 or the program crashes',
+      ],
+      answer: 2,
+      explain: 'int() only accepts a string of whole-number digits, so int("1.50") is a ValueError. float() turns "1.50" into 1.5. total can start at 0, since 0 + 1.5 is fine.',
     },
   ],
   write: [
@@ -242,6 +278,15 @@ export const filesQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 1,
       explain: '"Score: " + 95 is a TypeError before write() even runs. str(score) turns it into "95" so the pieces join into one string.',
+    },
+    {
+      id: 'q-f-write-6',
+      concept: 'files',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'for word in ["a", "b", "c"]:\n    f = open("out.txt", "w")\n    f.write(word + "\\n")\n    f.close()\nf = open("out.txt")\nprint(f.read())\nf.close()',
+      answer: 'c',
+      explain: 'The file is opened with "w" inside the loop, so every pass erases what the last pass wrote. Only c is left. Open it once, before the loop, to keep all three.',
     },
   ],
   append: [
@@ -305,6 +350,16 @@ export const filesQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'Mode "a" lets you write but not read, so f.read() crashes. Close the file and reopen it for reading.',
     },
+    {
+      id: 'q-f-append-6',
+      concept: 'files',
+      kind: 'predict',
+      prompt: 'log.txt starts out with one line: start. What does this print?',
+      code: 'for i in range(3):\n    f = open("log.txt", "a")\n    f.write(str(i) + "\\n")\n    f.close()\nf = open("log.txt")\nprint(f.readlines())\nf.close()',
+      files: { 'log.txt': 'start\n' },
+      answer: "['start\\n', '0\\n', '1\\n', '2\\n']",
+      explain: 'Opening with "a" every pass is fine: each write goes on the end and nothing is erased. Compare it with "w" in a loop, which keeps only the last write.',
+    },
   ],
   'file-to-dict': [
     {
@@ -365,6 +420,16 @@ export const filesQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: '+= has to look up the old total before adding, and a new name has none, so you get a KeyError. Set it to int(pts) the first time, and add to it after that.',
+    },
+    {
+      id: 'q-f-file-to-dict-6',
+      concept: 'files',
+      kind: 'predict',
+      prompt: 'scores.txt has three lines: Ana,90 then Ben,72 then Ana,60. What does this print?',
+      code: 'd = {}\nf = open("scores.txt")\nfor line in f:\n    name, pts = line.strip().split(",")\n    if name not in d:\n        d[name] = []\n    d[name].append(int(pts))\nf.close()\nfor name, nums in d.items():\n    print(name, max(nums), len(nums))',
+      files: { 'scores.txt': 'Ana,90\nBen,72\nAna,60\n' },
+      answer: 'Ana 90 2\nBen 72 1',
+      explain: 'Each name maps to a list, so Ana’s two scores are both kept: [90, 60]. max picks 90 and len counts 2. Ben has one score.',
     },
   ],
 };

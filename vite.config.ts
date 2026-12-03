@@ -35,8 +35,8 @@ function stripAnswers(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), stripAnswers()],
-  // Pyodide and onnxruntime load their own wasm from /pyodide and /vad (self-hosted by scripts/copy-assets.mjs).
-  optimizeDeps: { exclude: ['pyodide', '@ricky0123/vad-web', 'onnxruntime-web'] },
+  // Pyodide loads its own wasm from /pyodide (self-hosted by scripts/copy-assets.mjs).
+  optimizeDeps: { exclude: ['pyodide'] },
   worker: { format: 'es' },
   server: { proxy: { '/api': 'http://localhost:8787' } },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500 },

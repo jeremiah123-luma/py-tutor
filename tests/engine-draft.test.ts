@@ -23,7 +23,7 @@ describe('drafts after a pass', () => {
     const prog = { p: emptyProgress() }, store = { v: null as string | null };
     let kept: string | null = null;
     const withPassed = (): EngineDeps => ({ ...deps(prog, store), passed: { load: () => kept, save: (v) => (kept = v) } });
-    const a = new Session(c, 0, 'type', withPassed());
+    const a = new Session(c, 0, withPassed());
     a.start();
     a.goTo('doit');
     a.setCode('my passing code');
@@ -31,7 +31,7 @@ describe('drafts after a pass', () => {
     expect(sub(prog.p, c.id, c.lessons[0].subskill).streak).toBe(1);
     a.setCode('my passing code '); // a tweak on the pass screen
     expect(store.v).toBe('my passing code '); // finished work is kept, not wiped
-    const b = new Session(c, 0, 'type', withPassed());
+    const b = new Session(c, 0, withPassed());
     b.start();
     b.goTo('doit');
     expect(b.state.code).toBe('my passing code ');
@@ -43,7 +43,7 @@ describe('drafts after a pass', () => {
   it('a check that finishes after he jumped to Quick check leaves him on Quick check', async () => {
     const prog = { p: emptyProgress() }, store = { v: null as string | null };
     let done!: (g: GradeResult) => void;
-    const s = new Session(c, 0, 'type', deps(prog, store, () => new Promise((r) => (done = r))));
+    const s = new Session(c, 0, deps(prog, store, () => new Promise((r) => (done = r))));
     s.start();
     s.goTo('doit');
     const checking = s.check();

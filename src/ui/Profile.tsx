@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { LogOut, Trash2, Keyboard, Mic, Trophy, CalendarClock, Fingerprint, Gauge, Users, Compass, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Trash2, Trophy, CalendarClock, Fingerprint, Gauge, Users, Compass, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { finalIn } from './TopBar';
 import { GoogleG } from './GoogleButton';
@@ -11,7 +11,6 @@ export interface ProfileInfo {
   name: string;
   mastered: number;
   total: number;
-  mode: 'type' | 'talk';
   username: string;
   admin: boolean;
   passkeys: number;
@@ -95,10 +94,6 @@ export function ProfileMenu() {
                 </span>
               </div>
             )}
-            <div className="mt-1.5 flex items-center gap-2 text-sm text-ink-2">
-              {p.mode === 'talk' ? <Mic className="size-4" strokeWidth={1.75} aria-hidden="true" /> : <Keyboard className="size-4" strokeWidth={1.75} aria-hidden="true" />}
-              <span>{p.mode === 'talk' ? 'Talk mode' : 'Type mode'}</span>
-            </div>
           </div>
           {p.admin && p.onAdmin && (
             <Menu.Item onSelect={p.onAdmin} className={item}>

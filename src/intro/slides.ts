@@ -3,7 +3,7 @@
 // statement leaves on purpose), and each one now has its own way of setting the words, chosen for what it says:
 //   squeeze   letters trade widths inside a fixed block ("One screen.")
 //   scatter   the words of the problem drift out of place while the last line stays put
-//   flutter   lines ripple in like a banner and settle (and keep swaying, for the car)
+//   flutter   lines ripple in like a banner and settle
 //   heat      a soft blob in our colours crosses the last line and leaves it heavier
 //   stickers  facts slap on as die-cut stickers
 //   step      a highlight steps through the words, the way the visualizer steps through code
@@ -34,7 +34,7 @@ interface Base {
 export type Enter = 'cut' | 'wipe';
 export type Hold = 'grow' | 'settle' | 'breathe';
 export type Exit = 'split' | 'lines' | 'none';
-export type Fx = 'squeeze' | 'scatter' | 'flutter' | 'sway' | 'heat' | 'stickers' | 'step' | 'coin';
+export type Fx = 'squeeze' | 'scatter' | 'flutter' | 'heat' | 'stickers' | 'step' | 'coin';
 
 export type IntroScene =
   | (Base & { kind: 'mark'; sub: string })
@@ -151,20 +151,6 @@ export const INTRO_SCENES: IntroScene[] = [
     fx: 'step',
     lines: ['Watch your', 'code think.'],
     sub: 'Step through any program and see every variable, list, and object change.',
-  },
-  {
-    id: 'talk',
-    kind: 'statement',
-    ground: 'night',
-    ink: C.pink,
-    ms: 2600,
-    size: 'big',
-    enter: 'wipe',
-    hold: 'grow',
-    exit: 'split',
-    fx: 'sway',
-    lines: ['Study in', 'the car.'],
-    sub: 'Talk mode explains out loud and listens to your answer. No screen needed.',
   },
   {
     id: 'final',

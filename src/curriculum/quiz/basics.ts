@@ -35,9 +35,9 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       concept: 'basics',
       kind: 'choice',
       prompt: 'Which of these is a valid variable name in Python?',
-      choices: ['2nd_place', 'second place', 'second_place', 'second$place'],
+      choices: ['2nd_place', 'second place', 'second_place', 'for'],
       answer: 2,
-      explain: 'Names may use letters, digits, and underscores, and can’t start with a digit. A space or a $ is not allowed.',
+      explain: 'Names may use letters, digits, and underscores, and can’t start with a digit, so 2nd_place fails. A space splits the name in two. for is a reserved keyword that Python already uses, so it can’t be a name either.',
     },
     {
       id: 'q-b-variables-assign-5',
@@ -53,6 +53,15 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: 'Python is case sensitive, so total and Total are different names. Only total was ever assigned.',
+    },
+    {
+      id: 'q-b-variables-assign-6',
+      concept: 'basics',
+      kind: 'predict',
+      prompt: 'What does this print? Trace each line before you answer.',
+      code: 'a = 3\nb = 5\na = a + b\nb = a - b\na = a - b\nprint(a, b)',
+      answer: '5 3',
+      explain: 'a gets 3 + 5, which is 8. Then b gets a - b, 8 - 5, which is 3. Then a gets 8 - 3, which is 5. Each line uses the values the variables hold at that moment, so a and b end up swapped.',
     },
   ],
 
@@ -107,6 +116,21 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 0,
       explain: 'end decides what goes after the printed text. end="" adds nothing, and end=" " adds the space you want.',
+    },
+    {
+      id: 'q-b-input-output-6',
+      concept: 'basics',
+      kind: 'spot-bug',
+      prompt: 'This should wait for the user to type a name and then greet them. Instead it never waits, and it prints Hi <built-in function input>. Which line is the problem?',
+      code: 'name = input\nprint("Hi", name)',
+      choices: [
+        'Line 2: name needs quotes around it',
+        'Line 2: a comma can’t join text and a variable',
+        'Line 1: input needs parentheses to run, even with nothing inside: name = input()',
+        'Line 1: input has to be written in capitals',
+      ],
+      answer: 2,
+      explain: 'Without (), Python doesn’t call input at all. name just becomes another name for the input function itself. The parentheses are what make a function run, even when there is nothing to put inside them.',
     },
   ],
 
@@ -167,6 +191,15 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: 'age is the string "20", and Python won’t add a number to a string. Converting with int() when you read it makes age a number. age + "1" would give "201".',
     },
+    {
+      id: 'q-b-type-conversion-6',
+      concept: 'basics',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = "3"\nprint(x * 3)\nprint(int(x) * 3)\nprint(x + str(3))',
+      answer: '333\n9\n33',
+      explain: 'A string times a whole number repeats the text, so "3" * 3 is "333". After int(), it is the number 3, and 3 * 3 is 9. str(3) is the string "3", so + glues "3" and "3" into 33.',
+    },
   ],
 
   'float-numbers': [
@@ -226,6 +259,15 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: 'int("2.5") raises a ValueError because it is not a whole number. float(input()) reads 2.5 just fine.',
     },
+    {
+      id: 'q-b-float-numbers-6',
+      concept: 'basics',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = 5 / 2\ny = x * 2\nprint(x, y)\nprint(type(y))\nprint(f"{y:.2f}")',
+      answer: "2.5 5.0\n<class 'float'>\n5.00",
+      explain: '/ gives the float 2.5. A float times 2 is still a float, so y is 5.0, not 5, even though it is a whole amount. :.2f shows it with two decimals.',
+    },
   ],
 
   arithmetic: [
@@ -280,6 +322,15 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'Python does tip * 3 first, giving 4 + 3, which is 7. Parentheses make the addition happen first: 5 * 3 is 15.',
     },
+    {
+      id: 'q-b-arithmetic-6',
+      concept: 'basics',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'x = 3\nx *= 2 + 1\nprint(x)\ny = 10\ny -= 2 * 3 ** 2 // 4\nprint(y)',
+      answer: '9\n6',
+      explain: 'A compound operator works out the whole right side first: x *= 2 + 1 means x = x * (2 + 1), so 3 * 3 is 9, not 7. For y: 3 ** 2 is 9, 2 * 9 is 18, 18 // 4 is 4, and 10 - 4 is 6.',
+    },
   ],
 
   'division-modulo': [
@@ -333,6 +384,15 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 1,
       explain: 'total // 60 counts whole hours, which is 2. The minutes left over are the remainder, 130 % 60, which is 10.',
+    },
+    {
+      id: 'q-b-division-modulo-6',
+      concept: 'basics',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'n = 47\ntens = n // 10\nones = n % 10\nprint(tens + ones)\nprint(ones * 10 + tens)',
+      answer: '11\n74',
+      explain: '47 // 10 is 4, the tens digit, and 47 % 10 is 7, the ones digit. 4 + 7 is 11. 7 * 10 + 4 is 74, the digits flipped.',
     },
   ],
 };

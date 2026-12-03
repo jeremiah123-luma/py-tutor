@@ -22,14 +22,6 @@ export const TOUR_STEPS: TourStep[] = [
     body: 'Tap your initial to see your progress and how much AI help you have left today. You can add Face ID, show this tutorial again, or sign out there.',
   },
   {
-    id: 'home-mode',
-    screen: 'home',
-    target: 'home-mode',
-    placement: 'bottom',
-    title: 'Type or Talk',
-    body: 'Type is for the keyboard. Talk is hands-free: put your phone in a mount, keep the screen on, and tap anywhere to interrupt the tutor.',
-  },
-  {
     id: 'home-continue',
     screen: 'home',
     target: 'home-continue',
@@ -43,7 +35,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-lessons',
     placement: 'top',
     title: 'Your topics',
-    body: 'Dictionaries, Files, and Classes, the final’s biggest topics, come first. The earlier topics are further down. Each card’s bars fill in as you master each skill, and Practice questions drills the whole topic.',
+    body: 'Dictionaries, Files, and Classes, the final’s biggest topics, come first. The rest of the course is further down. Each card’s bars fill in as you master each skill, and Practice questions drills the whole topic.',
   },
   {
     id: 'home-drill',

@@ -3,7 +3,6 @@
 
 import type { ConceptId } from './curriculum/ids';
 export type { ConceptId };
-export type Mode = 'type' | 'talk';
 
 export type LoopStep =
   | 'define'
@@ -20,8 +19,9 @@ export type LoopStep =
 /** One line-by-line note for the walkthrough. `line` is 1-based. */
 export interface WalkNote {
   line: number;
-  text: string; // plain English, read aloud
-  spoken?: string; // how to say the code on that line, if different
+  text: string; // plain English
+  /** Unused (it was for the old Talk mode); some lessons still have it. */
+  spoken?: string;
 }
 
 export interface TestCase {
@@ -44,10 +44,10 @@ export interface TestCase {
 export interface Problem {
   id: string;
   subskill: string;
-  prompt: string; // what the learner is asked, shown + spoken
+  prompt: string; // what the learner is asked, shown on screen
   starter: string; // starter code in the editor
   tests: TestCase[];
-  /** For talk-through: what a good spoken approach includes. */
+  /** For talk-through: what a good explanation includes. */
   rubric: string[];
   hints: string[]; // escalating
   /** Reference solution. NEVER sent to the client UI or shown to the learner; used for grader self-tests and Claude's grading context only. */
@@ -67,7 +67,7 @@ export interface Lesson {
   example: string; // short code
   exampleFiles?: Record<string, string>; // files the example reads, if not the do-it sample files
   walkthrough: WalkNote[];
-  talkthrough: Problem; // slightly harder variant, spoken
+  talkthrough: Problem; // slightly harder variant, explained in words
   doit: Problem; // typed and graded
 }
 
@@ -166,7 +166,7 @@ export interface TutorTurn {
 
 export interface SubskillProgress {
   streak: number; // clean passes in a row
-  typedPass: boolean; // at least one clean pass in type mode
+  typedPass: boolean; // passed Try it at least once (written code, not only Talk it through)
   attempts: number;
   mastered: boolean;
 }
@@ -210,7 +210,7 @@ export interface SessionState {
   lastGrade?: GradeResult;
   /** The tutor already explained lastGrade (he tapped "Ask the tutor about this"). */
   gradeExplained?: boolean;
-  busy: 'idle' | 'thinking' | 'running' | 'speaking' | 'listening';
+  busy: 'idle' | 'thinking' | 'running';
   /** Written hints already shown (free, no AI call), per question. After these run out, Hint asks the tutor. */
   freeHints?: { talk: number; doit: number };
   /** He skipped Talk it through this round. */
@@ -218,7 +218,7 @@ export interface SessionState {
   /** The last pass was clean (first check, no hints); drives the copy after a pass. */
   lastClean?: boolean;
   /** Why a pass didn't master the skill yet. */
-  passReason?: 'sameCode' | 'notClean' | 'notTyped' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
+  passReason?: 'sameCode' | 'notClean' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
   /** Steps he has actually been on this lesson (the step row only ticks these). */
   seen?: LoopStep[];
 }

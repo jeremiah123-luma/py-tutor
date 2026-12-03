@@ -54,6 +54,15 @@ export const forLoopsQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'Every iteration sets total back to 0 and then adds only the current number. After the last pass that is just 5. Start the total once, before the loop.',
     },
+    {
+      id: 'q-fl-for-basics-6',
+      concept: 'for-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'longest = ""\nfor w in ["red", "green", "blue"]:\n    if len(w) > len(longest):\n        longest = w\nprint(longest, w)',
+      answer: 'green blue',
+      explain: 'blue has 4 letters, not more than 5, so longest stays green. After the loop ends, the loop variable w keeps the last item it held, blue.',
+    },
   ],
 
   range: [
@@ -107,6 +116,15 @@ export const forLoopsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 0,
       explain: 'With no step, range counts up by 1. You can’t count up from 10 to 0, so the sequence is empty and the loop never runs.',
+    },
+    {
+      id: 'q-fl-range-6',
+      concept: 'for-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'for i in range(1, 4):\n    print("*" * i)',
+      answer: '*\n**\n***',
+      explain: 'range(1, 4) is 1, 2, 3. A string times a whole number repeats it that many times, so each line has one more star.',
     },
   ],
 
@@ -167,6 +185,15 @@ export const forLoopsQuiz: Record<string, DrillQuestion[]> = {
       answer: 3,
       explain: 'append adds to a list that already exists. Python has never seen the name doubled, so it stops with a NameError. Make the empty list first.',
     },
+    {
+      id: 'q-fl-list-loops-6',
+      concept: 'for-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'nums = [3, 9, 9, 2]\nbest = 0\nfor i in range(len(nums)):\n    if nums[i] >= nums[best]:\n        best = i\nprint(best)',
+      answer: '2',
+      explain: 'best is a position, not a value. It moves to 1 when 9 >= 3, and again to 2 because the second 9 >= 9 is True. With > instead, a tie would keep position 1.',
+    },
   ],
 
   'nested-lists': [
@@ -220,6 +247,15 @@ export const forLoopsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: 'Plain print always moves to a new line. With end=" " the numbers of a row share a line, and the print() on line 5 ends it.',
+    },
+    {
+      id: 'q-fl-nested-lists-6',
+      concept: 'for-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'count = 0\nfor i in range(3):\n    for j in range(i, 3):\n        count += 1\nprint(count)',
+      answer: '6',
+      explain: 'The inner range starts at i. When i is 0 it runs 3 times, when i is 1 it runs 2 times, and when i is 2 it runs once: 3 + 2 + 1 is 6.',
     },
   ],
 
@@ -280,6 +316,15 @@ export const forLoopsQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: 'The positions are 0, 1, 2. The + 1 adds position 3, and scores[3] doesn’t exist, so Python raises an IndexError.',
     },
+    {
+      id: 'q-fl-modify-lists-6',
+      concept: 'for-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'a = [1, 2, 3]\nb = a\nc = a[:]\nfor i in range(len(b)):\n    b[i] = b[i] * 2\nprint(a)\nprint(c)',
+      answer: '[2, 4, 6]\n[1, 2, 3]',
+      explain: 'b = a does not copy the list. a and b are two names for the same list, so changing b[i] changes a. a[:] made a real copy, so c keeps the old numbers.',
+    },
   ],
 
   modules: [
@@ -333,6 +378,15 @@ export const forLoopsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 1,
       explain: 'Python only knows the name math after import math runs. Put it at the top of the file.',
+    },
+    {
+      id: 'q-fl-modules-6',
+      concept: 'for-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'import math\ntotal = 0\nfor x in [1.2, 2.5, 3.9]:\n    total += math.ceil(x)\nprint(total)',
+      answer: '9',
+      explain: 'ceil always rounds up, even 1.2: 2, 3 and 4. Their sum is 9. ceil gives whole numbers, so total stays an int.',
     },
   ],
 };

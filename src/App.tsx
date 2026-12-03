@@ -1,8 +1,8 @@
-// App shell: sign in -> home -> lesson (type) | talk | drill. Wires the UI to the loop engine.
+// App shell: sign in -> home -> lesson | drill. Wires the UI to the loop engine.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Toaster, toast } from 'sonner';
 import { AnimatePresence } from 'motion/react';
-import type { Concept, ConceptId, DrillQuestion, Mode, Progress } from './types';
+import type { Concept, ConceptId, DrillQuestion, Progress } from './types';
 import { concepts as conceptMap, conceptOrder } from './curriculum';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
@@ -24,16 +24,9 @@ import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
 import { buildDrill, type Drill } from './loop/drill';
 import { browserRunner, type PyRunner } from './runtime/runner';
-import type { TalkController } from './voice/talk';
-
-// Voice (VAD model runtime) only loads when talk mode is used.
-const loadTalk = () => import('./voice/talk').then((m) => m.TalkController);
-import { primeMic, releaseMic, unlockAudio } from './voice/audio';
-import { endAll, setTalkScreenOn, silenceAll } from './voice/registry';
 import { releaseMediaAudioSession } from './intro/sound';
 import { HomeScreen } from './screens/HomeScreen';
 import { LessonScreen } from './screens/LessonScreen';
-import { TalkScreen } from './screens/TalkScreen';
 import { DrillScreen } from './screens/DrillScreen';
 import { AuthScreen } from './screens/AuthScreen';
 import { AdminScreen } from './screens/AdminScreen';
@@ -69,9 +62,8 @@ const tourOff = () => {
 };
 import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
 import { track, trackingOn } from './loop/track';
-import { PHASES, phaseIndex } from './ui/StepTrack';
 
-type Screen = 'home' | 'lesson' | 'talk' | 'drill' | 'viz' | 'admin' | 'practice';
+type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
 /** Quick check questions from the earlier topics: the practice exam mixes in a few, since the final is cumulative. */
@@ -82,18 +74,9 @@ const PRACTICE = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.flatMap
 const QUIZ_LESSON: Record<string, string> = Object.fromEntries(CONCEPTS.flatMap((c) => c.lessons.flatMap((l) => (quizzes[c.id]?.[l.subskill] ?? []).map((q) => [q.id, l.subskill]))));
 const REVIEW = REVIEW_POOL();
 const SUBSKILLS = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.map((l) => l.subskill)]));
-const MODE_KEY = 'py-tutor-mode';
 
 let runnerSingleton: PyRunner | null = null;
 const runner = () => (runnerSingleton ??= browserRunner());
-
-function readMode(): Mode {
-  try {
-    return localStorage.getItem(MODE_KEY) === 'talk' ? 'talk' : 'type';
-  } catch {
-    return 'type';
-  }
-}
 
 /**
  * Where "Continue" goes, in order: the lesson in progress; the next unmastered lesson in the topic he's working
@@ -142,16 +125,6 @@ function useSession(s: Session | null) {
   );
 }
 
-function useTalk(t: TalkController | null) {
-  const [, force] = useState(0);
-  useEffect(() => {
-    if (!t) return;
-    const off = t.subscribe(() => force((n) => n + 1));
-    return () => void off();
-  }, [t]);
-  return t;
-}
-
 export default function App() {
   const [unlocked, setUnlocked] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
@@ -180,7 +153,6 @@ export default function App() {
   useEffect(() => {
     void googleClientId().then((id) => setGoogleOn(!!id));
   }, []);
-  const [mode, setModeState] = useState<Mode>(readMode);
   const [session, setSession] = useState<Session | null>(null);
   const sessionRef = useRef<Session | null>(null);
   const [returning, setReturning] = useState(false);
@@ -193,9 +165,6 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [askFromHome, screen]);
   sessionRef.current = session;
-  const [talk, setTalk] = useState<TalkController | null>(null);
-  const talkRef = useRef<TalkController | null>(null);
-  talkRef.current = talk;
   const [programInput, setProgramInputState] = useState('');
   const inputSave = useRef<ReturnType<typeof inputStore> | null>(null);
   /** The program-input box, saved as it changes so it is still there after the page closes. */
@@ -212,55 +181,14 @@ export default function App() {
     setViz({ init, from });
     setScreen('viz');
   };
-  const talkReady = useRef<Promise<TalkController | null> | null>(null);
-  const talkGen = useRef(0);
-  const [talkLoadFailed, setTalkLoadFailed] = useState(false);
-  const nextSkillRef = useRef<() => void>(() => {});
-  /** Load Talk mode for this session. If he leaves before it finishes loading, it shuts itself down instead of
-   *  starting to speak (and opening the mic) on whatever screen he's on by then. */
-  const loadTalkFor = (s: Session) => {
-    const gen = ++talkGen.current;
-    setTalkLoadFailed(false);
-    talkReady.current = loadTalk().then(
-      (TC) => {
-        if (gen !== talkGen.current) return null;
-        const tc = new TC(s);
-        tc.onNextSkill = () => nextSkillRef.current();
-        setTalk(tc);
-        return tc;
-      },
-      () => {
-        // the voice code didn't download (bad signal, or a new version went live): say so; a tap retries
-        if (gen === talkGen.current) {
-          releaseMic();
-          setTalkLoadFailed(true);
-        }
-        return null;
-      },
-    );
-  };
-  const cancelTalk = () => {
-    talkGen.current++;
-    talkReady.current = null;
-  };
   const state = useSession(session);
   usePointerParallax();
-  useTalk(talk);
 
   const setProgress = useCallback((p: Progress) => {
     progressRef.current = p;
     setProgressState(p);
     void saveProgress(p);
   }, []);
-
-  const setMode = (m: Mode) => {
-    setModeState(m);
-    try {
-      localStorage.setItem(MODE_KEY, m);
-    } catch {
-      /* ignore */
-    }
-  };
 
   const enter = useCallback(async (u: Account) => {
     setAccount(u);
@@ -330,19 +258,14 @@ export default function App() {
   );
 
   const startLesson = useCallback(
-    (conceptId: ConceptId, index: number, m: Mode) => {
-      const keep = m === 'talk' && talk && !talk.isEnded ? talk : null; // next skill in Talk mode keeps the open mic
-      if (!keep) {
-        cancelTalk();
-        talk?.end();
-        setTalk(null);
-      }
+    (conceptId: ConceptId, index: number) => {
       const concept = conceptMap[conceptId]!;
       const work = workStore<SavedWork>(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? '');
-      const s = new Session(concept, index, m, {
+      const s = new Session(concept, index, {
         tutor: askTutor,
         run: (code, stdin, files, trace) => runner().run(code, stdin, files, trace),
-        grade: (code, tests) => runner().grade(code, tests, []),
+        // the Exceptions topic is where try/except is taught, so it isn't flagged as ahead of the course there
+        grade: (code, tests) => runner().grade(code, tests, conceptId === 'exceptions' ? ['try'] : []),
         getProgress: () => progressRef.current,
         setProgress,
         draft: draftStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? ''),
@@ -357,52 +280,35 @@ export default function App() {
       const input = inputStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? '');
       inputSave.current = input;
       setProgramInputState(input.load()?.text ?? sampleInputFor(concept.lessons[index]!));
-      if (m === 'talk' && keep) {
-        setScreen('talk');
-        void keep.adopt(s);
-      } else if (m === 'talk') {
-        setScreen('talk');
-        loadTalkFor(s); // starts on the first tap (iOS audio needs a gesture)
-      } else {
-        runner(); // warm Python while he reads the definition
-        // Coming back to a lesson he left part-way: pick up on the same step, the same slide or line, with his code
-        // (read before start(), which records this visit as being on Learn)
-        const subskill = concept.lessons[index]?.subskill ?? '';
-        const last = progressRef.current.last;
-        const spot = spotFor(progressRef.current, conceptId, subskill) ?? (last && last.concept === conceptId && last.subskill === subskill ? { ...last, line: 0 } : undefined);
-        s.start();
-        if (spot?.step === 'example') s.goTo('example');
-        else if (spot?.step === 'walkthrough') s.goTo('walkthrough', spot.line);
-        else if (spot?.step === 'talkthrough' || spot?.step === 'feedback') s.goTo('talkthrough');
-        else if (spot?.step === 'doit' || spot?.step === 'check') s.goTo('doit');
-        else if (spot?.step === 'quiz' && quizFor(conceptId, subskill).length) s.goTo('quiz');
-        setScreen('lesson');
-      }
+      runner(); // warm Python while he reads the definition
+      // Coming back to a lesson he left part-way: pick up on the same step, the same slide or line, with his code
+      // (read before start(), which records this visit as being on Learn)
+      const subskill = concept.lessons[index]?.subskill ?? '';
+      const last = progressRef.current.last;
+      const spot = spotFor(progressRef.current, conceptId, subskill) ?? (last && last.concept === conceptId && last.subskill === subskill ? { ...last, line: 0 } : undefined);
+      s.start();
+      if (spot?.step === 'example') s.goTo('example');
+      else if (spot?.step === 'walkthrough') s.goTo('walkthrough', spot.line);
+      else if (spot?.step === 'talkthrough' || spot?.step === 'feedback') s.goTo('talkthrough');
+      else if (spot?.step === 'doit' || spot?.step === 'check') s.goTo('doit');
+      else if (spot?.step === 'quiz' && quizFor(conceptId, subskill).length) s.goTo('quiz');
+      setScreen('lesson');
       return s;
     },
-    [setProgress, talk, account],
+    [setProgress, account],
   );
 
-  /** Stops talk mode (even one still loading), the mic, and the tutor. */
+  /** Stops the tutor. */
   const stopEverything = () => {
-    cancelTalk();
-    void talkRef.current?.end();
-    void endAll(); // and any other one, even one this screen no longer holds
-    releaseMic();
-    setTalk(null);
     sessionRef.current?.interrupt();
   };
-  // Leaving the app (home screen, another app, the lock button) silences talk mode until he taps again. iOS keeps a
-  // home-screen app running for a while in the background, and talk mode is hands-free, so it would otherwise keep
-  // reading the lesson and answering whatever the mic heard. Every live talk controller is paused, not just the one
-  // this screen holds. iOS doesn't always send visibilitychange to a home-screen app, so pagehide, freeze and a blur
-  // while hidden do the same.
+  // Leaving the app (home screen, another app, the lock button): the intro's 'playback' session and silent loop keep
+  // an iPhone page alive in the background, so they are handed back. iOS doesn't always send visibilitychange to a
+  // home-screen app, so pagehide, freeze and a blur while hidden do the same.
   const introOpenRef = useRef(introOpen);
   introOpenRef.current = introOpen;
   useEffect(() => {
     const quiet = () => {
-      silenceAll();
-      // the intro's 'playback' session and silent loop keep an iPhone page alive in the background
       if (!introOpenRef.current) releaseMediaAudioSession();
     };
     const hide = () => {
@@ -417,22 +323,10 @@ export default function App() {
       document.removeEventListener('freeze', quiet);
       window.removeEventListener('pagehide', quiet);
       window.removeEventListener('blur', hide);
-      // unmounting (a hot reload in development): nothing may keep talking from the old tree
-      setTalkScreenOn(false);
-      void endAll();
     };
   }, []);
   const stopRef = useRef(stopEverything);
   stopRef.current = stopEverything;
-  // Talk mode only speaks while its screen is the one up. Any other screen ends it, whatever path led there.
-  useEffect(() => {
-    const on = screen === 'talk' && !!unlocked;
-    setTalkScreenOn(on);
-    if (on) {
-      if (!introOpen) releaseMediaAudioSession(); // a 'playback' session can't record, and keeps running hidden
-    } else if (talkRef.current || talkReady.current) stopRef.current();
-    else void endAll();
-  }, [screen, unlocked, introOpen]);
 
   const goHome = () => {
     stopEverything();
@@ -456,7 +350,7 @@ export default function App() {
       setScreen('drill');
       return;
     }
-    if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') startLesson(c.id, o.index, 'type');
+    if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') startLesson(c.id, o.index);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unlocked, account]);
   useEffect(() => {
@@ -469,34 +363,13 @@ export default function App() {
   const nextSkill = () => {
     if (!session) return;
     const i = session.state.lessonIndex + 1;
-    if (i < session.concept.lessons.length) startLesson(session.concept.id, i, session.mode);
+    if (i < session.concept.lessons.length) startLesson(session.concept.id, i);
     else {
       const ci = conceptOrder.indexOf(session.concept.id);
       const nextC = conceptOrder[ci + 1];
       toast.success(`${session.concept.title} done.`);
-      if (nextC && conceptMap[nextC]) startLesson(nextC, firstOpen(progressRef.current, conceptMap[nextC]!), session.mode);
+      if (nextC && conceptMap[nextC]) startLesson(nextC, firstOpen(progressRef.current, conceptMap[nextC]!));
       else goHome();
-    }
-  };
-
-  nextSkillRef.current = () => nextSkill();
-
-  const switchMode = (m: Mode) => {
-    if (m !== mode) track(`mode:${m}`);
-    setMode(m);
-    if (!session) return;
-    session.mode = m;
-    if (m === 'talk') {
-      setScreen('talk');
-      loadTalkFor(session);
-    } else {
-      cancelTalk();
-      void talk?.end();
-      releaseMic();
-      setTalk(null);
-      session.events = {};
-      runner();
-      setScreen('lesson');
     }
   };
 
@@ -607,7 +480,7 @@ export default function App() {
   // What he was doing, for a feedback report: which screen and lesson, and (only if he leaves the box ticked) his
   // code and the last few messages with the tutor.
   const feedbackContext = (): FeedbackContext => {
-    const inLesson = (screen === 'lesson' || screen === 'talk') && session && state;
+    const inLesson = screen === 'lesson' && session && state;
     return {
       where: { screen, concept: inLesson ? session.concept.id : undefined, subskill: inLesson ? session.lesson.subskill : undefined, step: inLesson ? state.step : undefined },
       details: inLesson
@@ -628,7 +501,6 @@ export default function App() {
     usage,
     mastered: masteredCount,
     total: lessonCount,
-    mode,
     onAddPasskey: async () => {
       try {
         setAccount(await addPasskey());
@@ -725,34 +597,19 @@ export default function App() {
           concepts={CONCEPTS}
           progress={progress}
           subskills={SUBSKILLS}
-          mode={mode}
-          onModeChange={(m) => {
-            if (m !== mode) track(`mode:${m}`);
-            setMode(m);
-            if (m === 'talk') void loadTalk(); // warm the voice chunk
-          }}
-          onContinue={() => startLesson(cont.concept, cont.index, mode)}
+          onContinue={() => startLesson(cont.concept, cont.index)}
           onAsk={(text) => {
             track('home:ask');
-            setMode('type');
             setAskFromHome(true);
-            const s = startLesson(cont.concept, cont.index, 'type');
+            const s = startLesson(cont.concept, cont.index);
             void s.say(text);
-          }}
-          onTalkNow={() => {
-            // a one-off talk session: the saved Type/Talk choice stays as it was
-            track('talk:home');
-            unlockAudio();
-            void primeMic().catch(() => {});
-            void loadTalk();
-            startLesson(cont.concept, cont.index, 'talk');
           }}
           onStart={(id) => {
             const c = conceptMap[id]!;
             // the lesson he stopped in, in this topic; otherwise the first one still open
             const spot = progress.spots?.[id];
             const at = spot ? c.lessons.findIndex((l) => l.subskill === spot.subskill) : -1;
-            startLesson(id, at >= 0 && !sub(progress, id, spot!.subskill).mastered ? at : firstOpen(progress, c), mode);
+            startLesson(id, at >= 0 && !sub(progress, id, spot!.subskill).mastered ? at : firstOpen(progress, c));
           }}
           onDrill={() => {
             track('drill:start');
@@ -779,7 +636,6 @@ export default function App() {
           startAsk={askFromHome}
           session={state}
           concept={session.concept}
-          mode="type"
           programInput={programInput}
           onProgramInputChange={setProgramInput}
           onCodeChange={(c) => session.setCode(c)}
@@ -807,7 +663,6 @@ export default function App() {
             else session.next();
           }}
           onHint={() => void session.hint()}
-          onModeChange={switchMode}
           onBack={goHome}
           onJump={(t) => session.goTo(t)}
           onTrace={() => session.traceExample()}
@@ -822,28 +677,6 @@ export default function App() {
           onQuizScore={(right, of) => setProgress(recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of))}
           quizDoneLabel={session.hasNextLesson ? 'Next skill' : conceptOrder[conceptOrder.indexOf(session.concept.id) + 1] ? 'Next topic' : 'Back to Home'}
           onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: session.lesson.title })}
-        />
-        </Reveal>
-      )}
-
-      {screen === 'talk' && session && state && (
-        <Reveal key="talk">
-        <TalkScreen
-          state={talk?.ring ?? 'idle'}
-          error={!!talk?.error || talkLoadFailed}
-          passed={state.step === 'check' || state.step === 'mastered' || state.step === 'quiz'}
-          caption={(talkLoadFailed ? 'Voice mode didn’t load. Check your connection and tap to try again.' : '') || talk?.error || talk?.caption || (state.turns.length ? '' : 'I’ll explain it out loud, then you answer out loud. No reading needed.')}
-          heard={talk?.heard}
-          context={`${session.concept.title} · ${state.step === 'mastered' ? 'Mastered' : (PHASES[phaseIndex(state.step)]?.label ?? '')}`}
-          onTap={() => {
-            // After a pass, a tap moves on, but only once he's had the feedback (a tap while it speaks interrupts it)
-            if ((state.step === 'check' || state.step === 'mastered' || state.step === 'quiz') && (talk?.ring === 'listening' || talk?.ring === 'idle')) return nextSkill();
-            unlockAudio(); // synchronously, inside the gesture
-            void primeMic().catch(() => {}); // iPhone: the mic must be asked for inside the tap
-            if (talkLoadFailed) loadTalkFor(session);
-            void talkReady.current?.then((t) => t?.tap());
-          }}
-          onExit={goHome}
         />
         </Reveal>
       )}

@@ -32,6 +32,7 @@ const TOPIC: Record<string, string> = {
   functions: 'gear',
   'str-methods': 'sparkle',
   'while-loops': 'link',
+  exceptions: 'padlock',
 };
 
 export function topicArt(concept: string): string | null {

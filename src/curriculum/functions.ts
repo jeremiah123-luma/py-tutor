@@ -64,8 +64,8 @@ export const functions: Concept = {
         prompt: 'A shop charges 5 dollars plus 2 dollars per pound to ship a box. Write a function calc_shipping(weight) that returns 5 + 2 * weight. Then read the weight with float(input()), call your function, and print the cost with two decimals, like "Shipping: $11.00" for a weight of 3.',
         starter: '# define calc_shipping here\n\nweight = float(input())\n# call calc_shipping and print the result\n',
         tests: [
-          { name: 'weight 3', stdin: ['3'], expectStdout: 'Shipping: $11.00' },
-          { name: 'weight 0.5', stdin: ['0.5'], expectStdout: 'Shipping: $6.00', hidden: true },
+          { name: 'weight 3', stdin: ['3'], expectStdout: 'Shipping: $11.00', why: 'Put the def above the line that calls it, and show two decimals with :.2f, like $11.00.' },
+          { name: 'weight 0.5', stdin: ['0.5'], expectStdout: 'Shipping: $6.00', hidden: true, why: 'The rule is 5 dollars plus 2 per pound: 5 + 2 * weight, not 2 + 5 * weight.' },
           {
             name: 'calc_shipping returns the cost',
             stdin: ['1'],
@@ -85,6 +85,8 @@ export const functions: Concept = {
           'def calc_shipping(weight):\n    return 2 + 5 * weight\n\nweight = float(input())\nprint(f"Shipping: ${calc_shipping(weight):.2f}")',
           'weight = float(input())\nprint(f"Shipping: ${5 + 2 * weight:.2f}")',
           'def calc_shipping(weight):\n    print(5 + 2 * weight)\n\nweight = float(input())\ncalc_shipping(weight)',
+          'weight = float(input())\nprint(f"Shipping: ${calc_shipping(weight):.2f}")\n\ndef calc_shipping(weight):\n    return 5 + 2 * weight',
+          'def calc_shipping(weight):\n    return 5 + 2 * weight\n\nweight = float(input())\nprint(f"Shipping: ${calc_shipping(weight)}")',
         ],
       },
     },
@@ -135,8 +137,8 @@ export const functions: Concept = {
         prompt: 'Finish two functions. with_tax(cost) returns the cost with 8% tax added (cost * 1.08). print_receipt(item, cost) prints the item, a colon, a space, a dollar sign, and the cost with two decimals, like "pen: $2.70", and returns nothing. The main program at the bottom is already written: it reads an item and a cost and calls both. Don\'t change it.',
         starter: 'def with_tax(cost):\n    pass\n\ndef print_receipt(item, cost):\n    pass\n\nitem = input()\ncost = float(input())\nprint_receipt(item, with_tax(cost))\n',
         tests: [
-          { name: 'pen', stdin: ['pen', '2.50'], expectStdout: 'pen: $2.70' },
-          { name: 'book', stdin: ['book', '12'], expectStdout: 'book: $12.96', hidden: true },
+          { name: 'pen', stdin: ['pen', '2.50'], expectStdout: 'pen: $2.70', why: 'print_receipt has to print the line itself. A return there hands the text back, but nobody prints it.' },
+          { name: 'book', stdin: ['book', '12'], expectStdout: 'book: $12.96', hidden: true, why: 'Cost with tax is cost * 1.08: the cost plus 8% of it. cost * 0.08 is only the tax.' },
           {
             name: 'with_tax returns a number',
             stdin: ['x', '1'],
@@ -156,6 +158,7 @@ export const functions: Concept = {
           'def with_tax(cost):\n    print(cost * 1.08)\n\ndef print_receipt(item, cost):\n    print(f"{item}: ${cost:.2f}")\n\nitem = input()\ncost = float(input())\nprint_receipt(item, with_tax(cost))',
           'def with_tax(cost):\n    return cost * 1.08\n\ndef print_receipt(item, cost):\n    return f"{item}: ${cost:.2f}"\n\nitem = input()\ncost = float(input())\nprint_receipt(item, with_tax(cost))',
           'def with_tax(cost):\n    return cost + 1.08\n\ndef print_receipt(item, cost):\n    print(f"{item}: ${cost:.2f}")\n\nitem = input()\ncost = float(input())\nprint_receipt(item, with_tax(cost))',
+          'def with_tax(cost):\n    return cost * 0.08\n\ndef print_receipt(item, cost):\n    print(f"{item}: ${cost:.2f}")\n\nitem = input()\ncost = float(input())\nprint_receipt(item, with_tax(cost))',
         ],
       },
     },
@@ -456,7 +459,7 @@ export const functions: Concept = {
         prompt: 'Finish raise_prices(prices, amount) so it adds amount to every number in the list prices, changing the list in place. It returns nothing. The main program at the bottom is already written: it reads the amount, calls your function on the menu list, and prints the list. For an amount of 1 it prints [3, 6, 11].',
         starter: 'def raise_prices(prices, amount):\n    pass\n\nmenu = [2, 5, 10]\namount = int(input())\nraise_prices(menu, amount)\nprint(menu)\n',
         tests: [
-          { name: 'raise by 1', stdin: ['1'], expectStdout: '[3, 6, 11]' },
+          { name: 'raise by 1', stdin: ['1'], expectStdout: '[3, 6, 11]', why: 'The main program prints menu, so the function must change that same list in place with prices[i] = .... Building a new list leaves menu as it was.' },
           { name: 'raise by 0', stdin: ['0'], expectStdout: '[2, 5, 10]', hidden: true },
           {
             name: 'changes the list it is given',
@@ -482,6 +485,7 @@ export const functions: Concept = {
           'def raise_prices(prices, amount):\n    for p in prices:\n        p = p + amount\n\nmenu = [2, 5, 10]\namount = int(input())\nraise_prices(menu, amount)\nprint(menu)',
           'def raise_prices(prices, amount):\n    new_prices = []\n    for p in prices:\n        new_prices.append(p + amount)\n    prices = new_prices\n\nmenu = [2, 5, 10]\namount = int(input())\nraise_prices(menu, amount)\nprint(menu)',
           'def raise_prices(prices, amount):\n    for i in range(len(menu)):\n        menu[i] = menu[i] + amount\n\nmenu = [2, 5, 10]\namount = int(input())\nraise_prices(menu, amount)\nprint(menu)',
+          'def raise_prices(prices, amount):\n    new_prices = []\n    for p in prices:\n        new_prices.append(p + amount)\n    return new_prices\n\nmenu = [2, 5, 10]\namount = int(input())\nraise_prices(menu, amount)\nprint(menu)',
         ],
       },
     },
@@ -536,7 +540,7 @@ export const functions: Concept = {
         prompt: 'Write count_signs(nums) that returns three counts, in this order: how many numbers are positive (above 0), how many are negative, and how many are zero. The starter already reads 4 numbers into a list. Call your function, unpack the three counts, and print them as "Positive: 2", "Negative: 1", "Zero: 1", one per line.',
         starter: 'def count_signs(nums):\n    pass\n\nnums = []\nfor i in range(4):\n    nums.append(int(input()))\n# unpack the three counts and print them\n',
         tests: [
-          { name: 'mixed', stdin: ['3', '-1', '0', '5'], expectStdout: 'Positive: 2\nNegative: 1\nZero: 1' },
+          { name: 'mixed', stdin: ['3', '-1', '0', '5'], expectStdout: 'Positive: 2\nNegative: 1\nZero: 1', why: 'Return the counts after the loop (lined up with for), so every number gets counted first. And unpack them in the same order you returned them.' },
           { name: 'mostly negative', stdin: ['-2', '-7', '-1', '0'], expectStdout: 'Positive: 0\nNegative: 3\nZero: 1', hidden: true },
           {
             name: 'returns positive, negative, zero',
@@ -555,6 +559,7 @@ export const functions: Concept = {
           'def count_signs(nums):\n    pos = 0\n    neg = 0\n    zero = 0\n    for n in nums:\n        if n > 0:\n            pos += 1\n        elif n < 0:\n            neg += 1\n        else:\n            zero += 1\n    return pos, neg, zero\n\nnums = []\nfor i in range(4):\n    nums.append(int(input()))\npos, neg, zero = count_signs(nums)\nprint(f"Positive: {pos}")\nprint(f"Negative: {neg}")\nprint(f"Zero: {zero}")',
         wrong: [
           'def count_signs(nums):\n    pos = 0\n    neg = 0\n    zero = 0\n    for n in nums:\n        if n >= 0:\n            pos += 1\n        elif n < 0:\n            neg += 1\n        else:\n            zero += 1\n    return pos, neg, zero\n\nnums = []\nfor i in range(4):\n    nums.append(int(input()))\npos, neg, zero = count_signs(nums)\nprint(f"Positive: {pos}")\nprint(f"Negative: {neg}")\nprint(f"Zero: {zero}")',
+          'def count_signs(nums):\n    pos = 0\n    neg = 0\n    zero = 0\n    for n in nums:\n        if n > 0:\n            pos += 1\n        elif n < 0:\n            neg += 1\n        else:\n            zero += 1\n        return pos, neg, zero\n\nnums = []\nfor i in range(4):\n    nums.append(int(input()))\npos, neg, zero = count_signs(nums)\nprint(f"Positive: {pos}")\nprint(f"Negative: {neg}")\nprint(f"Zero: {zero}")',
           'def count_signs(nums):\n    pos = 0\n    neg = 0\n    zero = 0\n    for n in nums:\n        if n > 0:\n            pos += 1\n        elif n < 0:\n            neg += 1\n        else:\n            zero += 1\n    return neg, pos, zero\n\nnums = []\nfor i in range(4):\n    nums.append(int(input()))\npos, neg, zero = count_signs(nums)\nprint(f"Positive: {pos}")\nprint(f"Negative: {neg}")\nprint(f"Zero: {zero}")',
           'def count_signs(nums):\n    pos = 0\n    neg = 0\n    zero = 0\n    for n in nums:\n        if n > 0:\n            pos += 1\n        elif n < 0:\n            neg += 1\n        else:\n            zero += 1\n    print(pos, neg, zero)\n\nnums = []\nfor i in range(4):\n    nums.append(int(input()))\npos, neg, zero = count_signs(nums)\nprint(f"Positive: {pos}")\nprint(f"Negative: {neg}")\nprint(f"Zero: {zero}")',
         ],

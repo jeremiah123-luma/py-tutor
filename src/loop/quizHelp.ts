@@ -25,7 +25,7 @@ export async function quizHelp(where: { concept: ConceptId; subskill: string }, 
   let all = '';
   try {
     const res = await askTutor(
-      { kind: 'ask', concept: where.concept, subskill: where.subskill, step: 'quiz', mode: 'type', learnerText: quizHelpText(q, mode, given), history: [] },
+      { kind: 'ask', concept: where.concept, subskill: where.subskill, step: 'quiz', learnerText: quizHelpText(q, mode, given), history: [] },
       (d) => {
         all += d;
         onText(all);

@@ -28,6 +28,7 @@ export const classes: Concept = {
         '__init__ fills in the starting values the moment a new object is made. Python runs it by itself. You never call it.',
         'self means this object, the one being set up right now. So self.hours = 0 says: on this one, start hours at 0.',
         'Make two Time objects and each has its own hours and minutes, like two contacts with different numbers. Changing one never touches the other.',
+        'The catch: __init__ does not make the object and never returns it. Time() makes it, __init__ fills it in, then Time() hands it back.',
         'Your zyBook says: a class is "a group of related variables and functions". __init__ is "a constructor method that initializes a class instance".',
       ].join('\n'),
       example: 'class Time:\n    """ A class that represents a time of day """\n    def __init__(self):\n        self.hours = 0\n        self.minutes = 0\n\nmy_time = Time()\nmy_time.hours = 7\nmy_time.minutes = 15\n\nprint(f"{my_time.hours} hours", end=" ")\nprint(f"and {my_time.minutes} minutes")',
@@ -62,8 +63,8 @@ export const classes: Concept = {
         prompt: 'Write a class Book whose __init__ starts title at "" and pages at 0. Make a Book called my_book, then set its title and pages from two input() lines: first the title, then the pages (a whole number). Print it like "Dune has 412 pages".',
         starter: '# write the Book class here\n\n',
         tests: [
-          { name: 'Dune', stdin: ['Dune', '412'], expectStdout: 'Dune has 412 pages' },
-          { name: 'short book', stdin: ['Holes', '233'], expectStdout: 'Holes has 233 pages', hidden: true },
+          { name: 'Dune', stdin: ['Dune', '412'], expectStdout: 'Dune has 412 pages', why: 'If it crashed, check that __init__ has self in its parentheses and has no return line. Book() hands back the object by itself.' },
+          { name: 'short book', stdin: ['Holes', '233'], expectStdout: 'Holes has 233 pages', hidden: true, why: 'Print the attributes with an f-string, like {my_book.title}, not the words title and pages.' },
           {
             name: 'a new Book starts empty',
             stdin: ['Dune', '412'],
@@ -90,6 +91,8 @@ export const classes: Concept = {
           'class Book:\n    def __init__(self):\n        self.title = ""\n        self.pages = 0\n\nmy_book = Book()\nmy_book.title = input()\nmy_book.pages = input()\nprint(f"{my_book.title} has {my_book.pages} pages")',
           'class Book:\n    def __init__(self):\n        self.title = ""\n        self.pages = 0\n\nmy_book = Book()\nmy_book.title = input()\nmy_book.pages = int(input())\nprint(f"title has pages pages")',
           'class Book:\n    title = ""\n    pages = 0\n\nmy_book = Book()\nmy_book.title = input()\nmy_book.pages = int(input())\nprint(f"{my_book.title} has {my_book.pages} pages")',
+          'class Book:\n    def __init__(self):\n        self.title = ""\n        self.pages = 0\n        return self\n\nmy_book = Book()\nmy_book.title = input()\nmy_book.pages = int(input())\nprint(f"{my_book.title} has {my_book.pages} pages")',
+          'class Book:\n    def __init__():\n        self.title = ""\n        self.pages = 0\n\nmy_book = Book()\nmy_book.title = input()\nmy_book.pages = int(input())\nprint(f"{my_book.title} has {my_book.pages} pages")',
         ],
       },
     },
@@ -153,12 +156,14 @@ export const classes: Concept = {
             check: 'a = BankAccount()\na.deposit(20)\na.withdraw(50)\nassert a.get_balance() == 20, f"withdraw(50) from 20 should leave the balance at 20, got {a.get_balance()}"',
             expectStdout: 'Insufficient funds',
             hidden: true,
+            why: 'When the amount is too big, print the message and leave the balance alone. The subtraction belongs in an else, so only one of the two happens.',
           },
           {
             name: 'withdraw the whole balance',
             check: 'a = BankAccount()\na.deposit(40)\na.withdraw(40)\nassert a.get_balance() == 0, f"withdraw(40) from 40 should leave 0, got {a.get_balance()}"',
             expectStdout: '',
             hidden: true,
+            why: 'Taking out exactly the whole balance is allowed. Only an amount bigger than the balance (>) is too much.',
           },
           {
             name: 'each account has its own balance',
@@ -179,6 +184,7 @@ export const classes: Concept = {
           'class BankAccount:\n    def __init__(self):\n        self.balance = 0\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        self.balance -= amount\n\n    def get_balance(self):\n        return self.balance',
           'class BankAccount:\n    def __init__(self):\n        self.balance = 0\n\n    def deposit(self, amount):\n        self.balance = amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            print("Insufficient funds")\n        else:\n            self.balance -= amount\n\n    def get_balance(self):\n        return self.balance',
           'class BankAccount:\n    def __init__(self):\n        self.balance = 0\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            print("Insufficient funds")\n        else:\n            self.balance -= amount\n\n    def get_balance(self):\n        print(self.balance)',
+          'class BankAccount:\n    def __init__(self):\n        self.balance = 0\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount > self.balance:\n            print("Insufficient funds")\n        self.balance -= amount\n\n    def get_balance(self):\n        return self.balance',
           'class BankAccount:\n    def __init__(self):\n        self.balance = 0\n\n    def deposit(self, amount):\n        self.balance += amount\n\n    def withdraw(self, amount):\n        if amount >= self.balance:\n            print("Insufficient funds")\n        else:\n            self.balance -= amount\n\n    def get_balance(self):\n        return self.balance',
         ],
       },
@@ -246,7 +252,7 @@ export const classes: Concept = {
         prompt: 'Write a class Ticket with a class attribute price set to 12, and an __init__ that starts the instance attribute seat at "". Add a method total(self, count) that returns count times the price. Then read two input() lines: first the seat (like A4), then how many tickets (a whole number). Make a Ticket, set its seat, and print the seat and the total cost like this: "Seat A4: $36" (3 tickets times $12).',
         starter: '# write the Ticket class here\n\n',
         tests: [
-          { name: 'three tickets', stdin: ['A4', '3'], expectStdout: 'Seat A4: $36' },
+          { name: 'three tickets', stdin: ['A4', '3'], expectStdout: 'Seat A4: $36', why: 'Match "Seat A4: $36" exactly. If you see 333333333333, the count is still text from input(): turn it into a number with int().' },
           { name: 'one ticket', stdin: ['B1', '1'], expectStdout: 'Seat B1: $12', hidden: true },
           {
             name: 'price is a class attribute',
@@ -273,6 +279,7 @@ export const classes: Concept = {
           'class Ticket:\n    def __init__(self):\n        self.seat = ""\n        self.price = 12\n\n    def total(self, count):\n        return count * self.price\n\nt = Ticket()\nt.seat = input()\ncount = int(input())\nprint(f"Seat {t.seat}: ${t.total(count)}")',
           'class Ticket:\n    price = 12\n\n    def __init__(self):\n        self.seat = ""\n\n    def total(self, count):\n        return count * 12\n\nt = Ticket()\nt.seat = input()\ncount = int(input())\nprint(f"Seat {t.seat}: ${t.total(count)}")',
           'class Ticket:\n    price = 12\n\n    def __init__(self):\n        self.seat = ""\n\n    def total(self, count):\n        print(count * self.price)\n\nt = Ticket()\nt.seat = input()\ncount = int(input())\nprint(f"Seat {t.seat}: ${t.total(count)}")',
+          'class Ticket:\n    price = 12\n\n    def __init__(self):\n        self.seat = ""\n\n    def total(self, count):\n        return count * self.price\n\nt = Ticket()\nt.seat = input()\ncount = input()\nprint(f"Seat {t.seat}: ${t.total(count)}")',
         ],
       },
     },
@@ -325,6 +332,7 @@ export const classes: Concept = {
           {
             name: 'constructor with values',
             check: 'o = Order("Ana", 2.0)\nassert o.customer == "Ana" and o.tip == 2.0, f"Order(\\"Ana\\", 2.0) should have customer Ana and tip 2.0, got {o.customer!r} and {o.tip!r}"\nassert o.items == [], f"A new Order should start with items == [], got {o.items!r}"',
+            why: 'Save what was handed in: self.customer = customer and self.tip = tip, with the parameters in the order customer, tip.',
           },
           {
             name: 'defaults',
@@ -334,6 +342,13 @@ export const classes: Concept = {
             name: 'total adds items and tip',
             check: 'o = Order("Ben", 1.5)\no.add(4.0)\no.add(3.5)\nassert o.total() == 9.0, f"4.0 + 3.5 + tip 1.5 should be 9.0, got {o.total()!r}"',
             hidden: true,
+            why: 'total() should add every item, then the tip. Keep return after the loop (lined up with for), so it runs once every price is counted.',
+          },
+          {
+            name: 'no items is just the tip',
+            check: 'o = Order("Cy", 3.0)\nassert o.total() == 3.0, f"An order with no items should total just the tip, 3.0, got {o.total()!r}"',
+            hidden: true,
+            why: 'With no items the loop never runs, so total() has to return the tip from a line after the loop.',
           },
           {
             name: 'each order has its own list',
@@ -353,6 +368,9 @@ export const classes: Concept = {
           'class Order:\n    items = []\n\n    def __init__(self, customer="Guest", tip=0.0):\n        self.customer = customer\n        self.tip = tip\n\n    def add(self, price):\n        self.items.append(price)\n\n    def total(self):\n        result = self.tip\n        for p in self.items:\n            result += p\n        return result',
           'class Order:\n    def __init__(self, customer, tip):\n        self.customer = customer\n        self.tip = tip\n        self.items = []\n\n    def add(self, price):\n        self.items.append(price)\n\n    def total(self):\n        result = self.tip\n        for p in self.items:\n            result += p\n        return result',
           'class Order:\n    def __init__(self, customer="Guest", tip=0.0):\n        self.customer = customer\n        self.tip = tip\n        self.items = []\n\n    def add(self, price):\n        self.items.append(price)\n\n    def total(self):\n        result = 0\n        for p in self.items:\n            result += p\n        return result',
+          'class Order:\n    def __init__(self, customer="Guest", tip=0.0):\n        self.customer = customer\n        self.tip = tip\n        self.items = []\n\n    def add(self, price):\n        self.items.append(price)\n\n    def total(self):\n        result = self.tip\n        for p in self.items:\n            result += p\n            return result',
+          'class Order:\n    def __init__(self, customer="Guest", tip=0.0):\n        self.customer = "Guest"\n        self.tip = 0.0\n        self.items = []\n\n    def add(self, price):\n        self.items.append(price)\n\n    def total(self):\n        result = self.tip\n        for p in self.items:\n            result += p\n        return result',
+          'class Order:\n    def __init__(self, tip=0.0, customer="Guest"):\n        self.customer = customer\n        self.tip = tip\n        self.items = []\n\n    def add(self, price):\n        self.items.append(price)\n\n    def total(self):\n        result = self.tip\n        for p in self.items:\n            result += p\n        return result',
         ],
       },
     },
@@ -411,9 +429,9 @@ export const classes: Concept = {
         prompt: 'Write a class Player. Player(name) saves self.name and starts self.score at 0. The method win(points) adds points to self.score. Read two player names (one per line). Then read lines like "Ana 5" (a name, a space, a whole number) until the line "done", and give those points to that player. Then print the first player, then the second, like "Ana: 12". Last, print "Leader: " and the name of the player with more points, like "Leader: Ana", or "Leader: tie" if the scores are equal.',
         starter: 'class Player:\n    def __init__(self, name):\n        pass\n\n    def win(self, points):\n        pass\n\np1 = Player(input())\np2 = Player(input())\n',
         tests: [
-          { name: 'Ana leads', stdin: ['Ana', 'Ben', 'Ana 5', 'Ben 3', 'Ana 7', 'done'], expectStdout: 'Ana: 12\nBen: 3\nLeader: Ana' },
-          { name: 'second player leads', stdin: ['Ana', 'Ben', 'Ben 4', 'done'], expectStdout: 'Ana: 0\nBen: 4\nLeader: Ben', hidden: true },
-          { name: 'tie', stdin: ['Cy', 'Dee', 'Cy 2', 'Dee 2', 'done'], expectStdout: 'Cy: 2\nDee: 2\nLeader: tie', hidden: true },
+          { name: 'Ana leads', stdin: ['Ana', 'Ben', 'Ana 5', 'Ben 3', 'Ana 7', 'done'], expectStdout: 'Ana: 12\nBen: 3\nLeader: Ana', why: 'Each player needs their own object: call Player() once per name. p2 = p1 would only give one player a second name. And win should add to the score, not replace it.' },
+          { name: 'second player leads', stdin: ['Ana', 'Ben', 'Ben 4', 'done'], expectStdout: 'Ana: 0\nBen: 4\nLeader: Ben', hidden: true, why: 'Give the points to the player whose name is on the line, not always to the first player.' },
+          { name: 'tie', stdin: ['Cy', 'Dee', 'Cy 2', 'Dee 2', 'done'], expectStdout: 'Cy: 2\nDee: 2\nLeader: tie', hidden: true, why: 'Equal scores need their own case: if, elif, and an else that prints "Leader: tie".' },
           {
             name: 'players keep separate scores',
             stdin: ['Ana', 'Ben', 'done'],
@@ -432,6 +450,7 @@ export const classes: Concept = {
         wrong: [
           'class Player:\n    def __init__(self, name):\n        self.name = name\n        self.score = 0\n\n    def win(self, points):\n        self.score = points\n\np1 = Player(input())\np2 = Player(input())\nline = input()\nwhile line != "done":\n    name, pts = line.split()\n    if name == p1.name:\n        p1.win(int(pts))\n    else:\n        p2.win(int(pts))\n    line = input()\nprint(f"{p1.name}: {p1.score}")\nprint(f"{p2.name}: {p2.score}")\nif p1.score > p2.score:\n    print("Leader:", p1.name)\nelif p2.score > p1.score:\n    print("Leader:", p2.name)\nelse:\n    print("Leader: tie")',
           'class Player:\n    def __init__(self, name):\n        self.name = name\n        self.score = 0\n\n    def win(self, points):\n        self.score += points\n\np1 = Player(input())\np2 = Player(input())\nline = input()\nwhile line != "done":\n    name, pts = line.split()\n    if name == p1.name:\n        p1.win(int(pts))\n    else:\n        p2.win(int(pts))\n    line = input()\nprint(f"{p1.name}: {p1.score}")\nprint(f"{p2.name}: {p2.score}")\nif p1.score > p2.score:\n    print("Leader:", p1.name)\nelse:\n    print("Leader:", p2.name)',
+          'class Player:\n    def __init__(self, name):\n        self.name = name\n        self.score = 0\n\n    def win(self, points):\n        self.score += points\n\np1 = Player(input())\np2 = p1\np2.name = input()\nline = input()\nwhile line != "done":\n    name, pts = line.split()\n    if name == p1.name:\n        p1.win(int(pts))\n    else:\n        p2.win(int(pts))\n    line = input()\nprint(f"{p1.name}: {p1.score}")\nprint(f"{p2.name}: {p2.score}")\nif p1.score > p2.score:\n    print("Leader:", p1.name)\nelif p2.score > p1.score:\n    print("Leader:", p2.name)\nelse:\n    print("Leader: tie")',
           'class Player:\n    def __init__(self, name):\n        self.name = name\n        self.score = 0\n\n    def win(self, points):\n        self.score += points\n\np1 = Player(input())\np2 = Player(input())\nline = input()\nwhile line != "done":\n    name, pts = line.split()\n    p1.win(int(pts))\n    line = input()\nprint(f"{p1.name}: {p1.score}")\nprint(f"{p2.name}: {p2.score}")\nif p1.score > p2.score:\n    print("Leader:", p1.name)\nelif p2.score > p1.score:\n    print("Leader:", p2.name)\nelse:\n    print("Leader: tie")',
         ],
       },
@@ -449,7 +468,7 @@ export const classes: Concept = {
         'available_seats[1].reserve("Ana", "Diaz", 150.0) reads left to right: from the list, take seat 1, then reserve it. Seats 0 and 2 stay empty.',
         'To visit every seat, loop over the positions. On each pass, available_seats[i] is one seat, and you can ask that seat if it is empty.',
         'The catch: the list is not a seat. It has no reserve and no print_seat. Pick one seat out with square brackets first, then use the dot.',
-        'Official terms: instances can be stored in a list, like its airline seat reservation system. Each item in the list is one whole instance.',
+        'Official terms: instances can be stored in a list, as in the zyBook airline seat reservation example. Each item in the list is one whole instance.',
       ].join('\n'),
       example: 'class Seat:\n    def __init__(self):\n        self.first_name = ""\n        self.last_name = ""\n        self.paid = 0.0\n\n    def reserve(self, f_name, l_name, amt_paid):\n        self.first_name = f_name\n        self.last_name = l_name\n        self.paid = amt_paid\n\n    def is_empty(self):\n        return self.first_name == ""\n\n    def print_seat(self):\n        print(f"{self.first_name} {self.last_name}, Paid: {self.paid:.2f}")\n\navailable_seats = []\nfor i in range(3):\n    available_seats.append(Seat())\n\navailable_seats[1].reserve("Ana", "Diaz", 150.0)\n\nfor i in range(len(available_seats)):\n    if available_seats[i].is_empty():\n        print(f"{i}: empty")\n    else:\n        print(f"{i}:", end=" ")\n        available_seats[i].print_seat()',
       walkthrough: [
@@ -500,9 +519,9 @@ export const classes: Concept = {
         prompt: 'Write a class Student with name and grade, and a method passed() that returns True if the grade is 60 or more. Read lines like "Ana 91" (a name, a space, a whole-number grade) until the line "done", and put a Student for each one into the list students. Then print the name of everyone who passed, one per line, in the order they were typed. Last, print "Passed: X of Y", where X is how many passed and Y is how many students there are, like "Passed: 2 of 3".',
         starter: 'class Student:\n    def __init__(self, name, grade):\n        self.name = name\n        self.grade = grade\n\n    def passed(self):\n        pass\n\nstudents = []\n',
         tests: [
-          { name: 'mixed class', stdin: ['Cy 78', 'Ben 45', 'Ana 91', 'done'], expectStdout: 'Cy\nAna\nPassed: 2 of 3' },
-          { name: 'exactly 60 passes', stdin: ['Dee 60', 'Ed 59', 'done'], expectStdout: 'Dee\nPassed: 1 of 2', hidden: true },
-          { name: 'nobody', stdin: ['done'], expectStdout: 'Passed: 0 of 0', hidden: true },
+          { name: 'mixed class', stdin: ['Cy 78', 'Ben 45', 'Ana 91', 'done'], expectStdout: 'Cy\nAna\nPassed: 2 of 3', why: 'If every name printed, the method was never called: write s.passed() with parentheses. Without them, if sees the method itself, which counts as True.' },
+          { name: 'exactly 60 passes', stdin: ['Dee 60', 'Ed 59', 'done'], expectStdout: 'Dee\nPassed: 1 of 2', hidden: true, why: '60 or more passes, so use >= 60, not > 60.' },
+          { name: 'nobody', stdin: ['done'], expectStdout: 'Passed: 0 of 0', hidden: true, why: 'With no students, the loop over students never runs. Print the count line after the loop so it still shows.' },
           {
             name: 'passed() returns True or False',
             stdin: ['done'],
@@ -522,6 +541,7 @@ export const classes: Concept = {
           'class Student:\n    def __init__(self, name, grade):\n        self.name = name\n        self.grade = grade\n\n    def passed(self):\n        return self.grade > 60\n\nstudents = []\nline = input()\nwhile line != "done":\n    name, grade = line.split()\n    students.append(Student(name, int(grade)))\n    line = input()\ncount = 0\nfor s in students:\n    if s.passed():\n        print(s.name)\n        count += 1\nprint(f"Passed: {count} of {len(students)}")',
           'class Student:\n    def __init__(self, name, grade):\n        self.name = name\n        self.grade = grade\n\n    def passed(self):\n        return self.grade >= 60\n\nline = input()\nwhile line != "done":\n    students = []\n    name, grade = line.split()\n    students.append(Student(name, int(grade)))\n    line = input()\ncount = 0\nfor s in students:\n    if s.passed():\n        print(s.name)\n        count += 1\nprint(f"Passed: {count} of {len(students)}")',
           'class Student:\n    def __init__(self, name, grade):\n        self.name = name\n        self.grade = grade\n\n    def passed(self):\n        return self.grade >= 60\n\nstudents = []\nline = input()\nwhile line != "done":\n    name, grade = line.split()\n    students.append(Student(name, grade))\n    line = input()\ncount = 0\nfor s in students:\n    if s.passed():\n        print(s.name)\n        count += 1\nprint(f"Passed: {count} of {len(students)}")',
+          'class Student:\n    def __init__(self, name, grade):\n        self.name = name\n        self.grade = grade\n\n    def passed(self):\n        return self.grade >= 60\n\nstudents = []\nline = input()\nwhile line != "done":\n    name, grade = line.split()\n    students.append(Student(name, int(grade)))\n    line = input()\ncount = 0\nfor s in students:\n    if s.passed:\n        print(s.name)\n        count += 1\nprint(f"Passed: {count} of {len(students)}")',
           'class Student:\n    def __init__(self, name, grade):\n        self.name = name\n        self.grade = grade\n\n    def passed(self):\n        if self.grade >= 60:\n            print(True)\n\nstudents = []\nline = input()\nwhile line != "done":\n    name, grade = line.split()\n    students.append(Student(name, int(grade)))\n    line = input()\ncount = 0\nfor s in students:\n    if s.grade >= 60:\n        print(s.name)\n        count += 1\nprint(f"Passed: {count} of {len(students)}")',
         ],
       },
@@ -571,7 +591,7 @@ export const classes: Concept = {
       doit: {
         id: 'cls-cf-do',
         subskill: 'class-with-file',
-        prompt: 'products.txt has lines like "pen,2,10": a name, a price, and a quantity, split by commas. Price and quantity are whole numbers. Finish the class Product: its method value() returns price times qty. Make a Product for each line and put it in the list products. Then, in file order, print each product\'s name and value, like "pen: 20". Last, print "Top: " and the name of the product with the highest value, like "Top: book".',
+        prompt: 'products.txt has lines like "pen,2,10": a name, a price, and a quantity, split by commas. Price and quantity are whole numbers. Finish the class Product: its method value() returns price times qty. Make a Product for each line and put it in the list products. Then, in file order, print each product\'s name and value, like "pen: 20". Last, print "Top: " and the name of the product with the highest value, like "Top: book". If two tie for the highest, print the one that comes first in the file.',
         starter: 'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        pass\n\nproducts = []\n',
         tests: [
           {
@@ -592,6 +612,20 @@ export const classes: Concept = {
             hidden: true,
           },
           {
+            name: 'a tie keeps the first',
+            files: { 'products.txt': 'mug,5,2\ncup,2,5\n' },
+            expectStdout: 'mug: 10\ncup: 10\nTop: mug',
+            hidden: true,
+            why: 'Only swap in a product when its value is strictly bigger (>). With >=, a tie replaces the first one.',
+          },
+          {
+            name: 'one product',
+            files: { 'products.txt': 'lamp,15,2\n' },
+            expectStdout: 'lamp: 30\nTop: lamp',
+            hidden: true,
+            why: 'With one line, that product is also the top. If it crashed, check that f.close() runs once, after the loop, not inside it.',
+          },
+          {
             name: 'value() returns the number',
             files: { 'products.txt': 'pen,2,10\n' },
             check: 'p = Product("x", 3, 4)\nassert p.value() == 12, f"Product(\\"x\\", 3, 4).value() should return 12, got {p.value()!r}"',
@@ -610,6 +644,8 @@ export const classes: Concept = {
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], parts[1], parts[2]))\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() > best.value():\n        best = p\nprint("Top:", best.name)',
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], int(parts[1]), int(parts[2])))\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.price > best.price:\n        best = p\nprint("Top:", best.name)',
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        print(self.price * self.qty)\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], int(parts[1]), int(parts[2])))\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.price * p.qty}")\nbest = products[0]\nfor p in products:\n    if p.price * p.qty > best.price * best.qty:\n        best = p\nprint("Top:", best.name)',
+          'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], int(parts[1]), int(parts[2])))\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() >= best.value():\n        best = p\nprint("Top:", best.name)',
+          'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], int(parts[1]), int(parts[2])))\n    f.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() > best.value():\n        best = p\nprint("Top:", best.name)',
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products = [Product(parts[0], int(parts[1]), int(parts[2]))]\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() > best.value():\n        best = p\nprint("Top:", best.name)',
         ],
       },

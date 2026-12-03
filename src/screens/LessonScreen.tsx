@@ -8,14 +8,14 @@ import { sfx } from '../ui/sfx';
 import type { TraceStep } from '../types';
 import { StepPlayer } from '../ui/StepPlayer';
 import { Splitter, usePanelLayout } from '../ui/Splitter';
-import type { CodeQuote, Concept, DrillQuestion, Mode, SessionState, Shot } from '../types';
+import type { CodeQuote, Concept, DrillQuestion, SessionState, Shot } from '../types';
 import { QuizRunner, type QuizRunnerProps } from '../ui/QuizRunner';
 import { CodeEditor } from '../ui/CodeEditor';
 import { Console } from '../ui/Console';
 import { Conversation } from '../ui/Conversation';
 import { LessonStage } from '../ui/LessonStage';
 import { StepTrack, type JumpTarget } from '../ui/StepTrack';
-import { Button, ModeToggle } from '../ui/primitives';
+import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 import { codeOnScreen, isWriting, runFilesFor, showsOwnCode } from '../loop/engine';
 
@@ -29,7 +29,6 @@ export interface LessonScreenProps {
   startAsk?: boolean;
   session: SessionState;
   concept: Concept;
-  mode: Mode;
   programInput: string;
   onProgramInputChange: (v: string) => void;
   onCodeChange: (code: string) => void;
@@ -55,7 +54,6 @@ export interface LessonScreenProps {
   draftKey?: string;
   onStep: (dir: 'next' | 'back') => void;
   onHint?: () => void;
-  onModeChange: (m: Mode) => void;
   onBack: () => void;
   onJump?: (t: JumpTarget) => void;
   /** Trace the example for the step-through player (null if it can't be played). */
@@ -150,12 +148,9 @@ export function LessonScreen(p: LessonScreenProps) {
           crumbs={[concept.title.replace(' and objects', ''), lesson.title]}
           onHome={p.onBack}
           right={
-            <>
-              <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
-                <span className="hidden sm:inline">Home</span>
-              </Button>
-              <ModeToggle mode={p.mode} onChange={p.onModeChange} />
-            </>
+            <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
+              <span className="hidden sm:inline">Home</span>
+            </Button>
           }
         />
         <div data-tour="lesson-steps" className="border-b border-line px-2 md:px-3">

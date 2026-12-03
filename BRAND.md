@@ -15,7 +15,6 @@ Studying for CS 100 usually means zyBooks in one tab, the lecture slides in anot
 | A chatbot writes the code | The tutor points at the line to fix and asks the right question. You write every line. |
 | Paste into an IDE to see if it works | Check my code runs real tests in the browser, free, as often as you want |
 | Guess what the program is doing | Visualize steps through any program and shows every variable and object |
-| Only at a desk | Talk mode is hands-free, for the car or a walk |
 | Generic Python | Lined up with our zyBook chapter by chapter, plus a timed 18-question practice exam |
 
 ## Voice
@@ -120,7 +119,6 @@ Each scene moves on by itself. Tap (or Space) pauses and resumes, and everything
 One Sound setting (on by default; the intro's button or "Sounds" in the profile menu) covers everything. Synthesized with Web Audio (`src/ui/sfx.ts`), soft and short:
 - Tutorial: a two-note chime when it opens, a light tick per step (lower going back), a rising chord on Done, a falling pair on Skip.
 - The tutor: a soft rising blip when you send a question, a gentle pop when the answer lands.
-- Talk mode, like a voice assistant: a rising two-tone when the mic opens, a falling two-tone when your turn is sent, a short tap when you interrupt.
 They follow the iPhone silent switch, like the phone's own UI sounds (only the intro's music plays through it).
 
 ### Supporting motion
@@ -129,7 +127,7 @@ They follow the iPhone silent switch, like the phone's own UI sounds (only the i
 - The glow ring: a slow conic gradient around the sign-in card and the ask box, brighter on focus.
 
 ## Texture
-- **Halftone:** dots cut out of the aurora gradient, drifting a few pixels with the cursor. Used as a ramp under heroes, a ring around the talk orb, and a corner patch on topic cards.
+- **Halftone:** dots cut out of the aurora gradient, drifting a few pixels with the cursor. Used as a ramp under heroes and a corner patch on topic cards.
 - **Grain:** fractal noise at 16% soft-light over every gradient so it never bands.
 - **Glass:** only for the small pills on the hero.
 
@@ -137,7 +135,6 @@ They follow the iPhone silent switch, like the phone's own UI sounds (only the i
 1. Colour means something: green is passing, amber is "fix this", red is an error, violet is focus and current state. Decoration lives only in the aurora, the intro, and the wave.
 2. Lists are rows split by hairlines, not boxes.
 3. Lucide icons only, stroke 1.75 to 2. No emoji.
-4. Every interactive element has hover, focus-visible (2 px accent ring, 2 px offset), active, and disabled states. Touch targets are at least 44 px, 56 px in talk mode.
+4. Every interactive element has hover, focus-visible (2 px accent ring, 2 px offset), active, and disabled states. Touch targets are at least 44 px.
 5. Progress is always visible and always quiet: small text and a 2 px line.
-6. Talk mode passes the arm's-length test: caption 28 px or larger, state readable from colour and label alone.
-7. Solutions are never shown. There is no "show answer" control anywhere.
+6. Solutions are never shown. There is no "show answer" control anywhere.

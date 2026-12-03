@@ -28,7 +28,7 @@ function deps(calls: TutorAsk[], savedTo?: SavedWork[]): EngineDeps {
 describe('asking about selected code', () => {
   it('sends the selection and the code on screen, and shows the quote on his message', async () => {
     const calls: TutorAsk[] = [];
-    const s = new Session(concept, 0, 'type', deps(calls));
+    const s = new Session(concept, 0, deps(calls));
     s.start();
     s.next(); // example
     const quote = { text: lesson.example.split('\n')[0], fromLine: 1, toLine: 1 };
@@ -42,7 +42,7 @@ describe('asking about selected code', () => {
 
   it('on Talk it through, a question about selected code is answered, not graded as his answer', async () => {
     const calls: TutorAsk[] = [];
-    const s = new Session(concept, 0, 'type', deps(calls));
+    const s = new Session(concept, 0, deps(calls));
     s.start();
     s.goTo('talkthrough');
     await s.say('', { quote: { text: 'x', fromLine: 2, toLine: 2 } });
@@ -53,7 +53,7 @@ describe('asking about selected code', () => {
 
   it('a screenshot rides along as an image, with a small copy kept for the conversation', async () => {
     const calls: TutorAsk[] = [];
-    const s = new Session(concept, 0, 'type', deps(calls));
+    const s = new Session(concept, 0, deps(calls));
     s.start();
     await s.say('what is this asking?', { shot: { mediaType: 'image/jpeg', data: 'AAAA', thumb: 'data:image/jpeg;base64,BBBB' } });
     expect(calls[0].image).toEqual({ mediaType: 'image/jpeg', data: 'AAAA' });
@@ -62,7 +62,7 @@ describe('asking about selected code', () => {
 });
 
 describe('the tutor request', () => {
-  const base = { kind: 'ask', concept: concept.id, subskill: lesson.subskill, step: 'example', mode: 'type', learnerText: 'why?' };
+  const base = { kind: 'ask', concept: concept.id, subskill: lesson.subskill, step: 'example', learnerText: 'why?' };
   it('keeps a valid selection and screenshot, and builds an image message', () => {
     const req = cleanTutorRequest({ ...base, code: lesson.example, selection: { text: 'd = {}', fromLine: 2, toLine: 3 }, image: { mediaType: 'image/png', data: 'iVBORw0KGgo=' } })!;
     expect(req.selection).toEqual({ text: 'd = {}', fromLine: 2, toLine: 3 });
@@ -91,7 +91,7 @@ describe('the tutor request', () => {
 describe('the conversation comes back after the page closes', () => {
   it('saves the conversation and hints as they happen, and restores them into a new visit', async () => {
     const savedTo: SavedWork[] = [];
-    const s = new Session(concept, 0, 'type', deps([], savedTo));
+    const s = new Session(concept, 0, deps([], savedTo));
     s.start();
     s.goTo('doit');
     await s.hint();
@@ -103,7 +103,7 @@ describe('the conversation comes back after the page closes', () => {
     expect(last.freeHints?.doit).toBe(1);
 
     // the page closed; a new visit to the same lesson
-    const again = new Session(concept, 0, 'type', deps([]));
+    const again = new Session(concept, 0, deps([]));
     again.restore(JSON.parse(JSON.stringify(last)));
     again.start();
     again.goTo('doit');
@@ -117,7 +117,7 @@ describe('the conversation comes back after the page closes', () => {
 
   it('after a pass, the next visit is a fresh round', async () => {
     const savedTo: SavedWork[] = [];
-    const s = new Session(concept, 0, 'type', deps([], savedTo));
+    const s = new Session(concept, 0, deps([], savedTo));
     s.start();
     s.goTo('doit');
     await s.check();

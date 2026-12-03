@@ -51,6 +51,16 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: "Python only runs a method by itself when it is named exactly __init__. A method called init is just a normal method nobody calls, so height is never set.",
     },
+    {
+      id: "q-c-class-init-6",
+      concept: "classes",
+      kind: "spot-bug",
+      prompt: "This should print Zip, but it crashes with TypeError: __init__() should return None, not 'Robot'. Which line is the bug?",
+      code: "class Robot:\n    def __init__(self, name):\n        self.name = name\n        return self\n\nr = Robot(\"Zip\")\nprint(r.name)",
+      choices: ["Line 2: __init__ has to build the object first, with self = Robot()", "Line 3: it should be name = self.name", "Line 6: it should be r = Robot.__init__(\"Zip\")", "Line 4: __init__ only fills in the new object and must not return anything. Robot(\"Zip\") hands the object back by itself"],
+      answer: 3,
+      explain: "Robot(\"Zip\") makes the object, runs __init__ to fill it in, then hands the object back. __init__ is not allowed to return a value, so return self is the crash.",
+    },
   ],
   'methods': [
     {
@@ -98,6 +108,15 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       choices: ["Line 3: it should be color = \"black\"", "Line 5: set_color doesn't need self", "Line 9: it should be p.set_color(p, \"red\")", "Line 6: it should be self.color = c"],
       answer: 3,
       explain: "Without self., color = c only makes a local variable that disappears when the method ends. self.color = c changes the pen's own attribute.",
+    },
+    {
+      id: "q-c-methods-6",
+      concept: "classes",
+      kind: "predict",
+      prompt: "What does this print?",
+      code: "class Counter:\n    def __init__(self):\n        self.n = 0\n\n    def add(self):\n        self.n += 1\n\n    def reset(self):\n        self = Counter()\n\nc = Counter()\nc.add()\nc.add()\nc.reset()\nc.add()\nprint(c.n)",
+      answer: "3",
+      explain: "self = Counter() only points the local name self at a brand new counter, which is thrown away when reset ends. c is still the same counter, so it goes 1, 2, then 3. To reset it, write self.n = 0.",
     },
   ],
   'class-attrs': [
@@ -196,6 +215,15 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: "Course(\"Kim\", 4) passes two values plus self, but __init__ only has room for one after self. Adding a credits parameter gives the 4 somewhere to go.",
     },
+    {
+      id: "q-c-constructor-params-6",
+      concept: "classes",
+      kind: "predict",
+      prompt: "What does this print?",
+      code: "class Box:\n    def __init__(self, w, h=2):\n        self.w = w\n        self.h = h\n\n    def area(self):\n        return self.w * self.h\n\nprint(Box(5).area())\nprint(Box(3, 3).area() + Box(1).h)",
+      answer: "10\n11",
+      explain: "Box(5) makes a box with w 5 and the default h 2, and .area() runs on it right away, left to right: 10. An object doesn't need a variable name to be used. Then 9 plus the default h of Box(1), 2, is 11.",
+    },
   ],
   'many-objects': [
     {
@@ -245,6 +273,15 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: "Assigning one name to another never creates an instance. art and math are the same notebook until art gets its own Notebook().",
     },
+    {
+      id: "q-c-many-objects-6",
+      concept: "classes",
+      kind: "predict",
+      prompt: "What does this print?",
+      code: "class Box:\n    def __init__(self):\n        self.size = 1\n\ndef grow(b):\n    b.size += 1\n    b = Box()\n    b.size = 50\n\nx = Box()\ngrow(x)\ngrow(x)\nprint(x.size)",
+      answer: "3",
+      explain: "b starts as a second name for x's box, so b.size += 1 grows x. Then b = Box() moves only the local name b to a new box, and the 50 goes there. Two calls grow x from 1 to 3.",
+    },
   ],
   'objects-in-lists': [
     {
@@ -293,6 +330,15 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       choices: ["Line 9: it should be r.is_free() with parentheses, so the method actually runs", "Line 6: it should return self.booked", "Line 7: the rooms need to be made one at a time", "Line 10: it should print(rooms.number)"],
       answer: 0,
       explain: "Without parentheses, r.is_free is the method itself, not its answer, and if counts it as True every time. r.is_free() calls it and gets True or False.",
+    },
+    {
+      id: "q-c-objects-in-lists-6",
+      concept: "classes",
+      kind: "predict",
+      prompt: "What does this print?",
+      code: "class Runner:\n    def __init__(self, name, time):\n        self.name = name\n        self.time = time\n\nteam = [Runner(\"Ana\", 31), Runner(\"Ben\", 28), Runner(\"Cy\", 28)]\nbest = team[0]\nfor r in team:\n    if r.time < best.time:\n        best = r\nbest.time -= 1\nprint(best.name, team[1].time)",
+      answer: "Ben 27",
+      explain: "Ben's 28 beats Ana's 31. Cy ties at 28, but 28 < 28 is False, so Ben stays best. best is another name for the Runner in team[1], so taking 1 off best.time changes team[1] too.",
     },
   ],
   'class-with-file': [
@@ -345,6 +391,16 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       choices: ["Line 6: the file should be opened inside the loop", "Line 10: f.close() is indented inside the loop, so the file closes after the first line", "Line 9: gears should stay text", "Line 5: bikes should start as None"],
       answer: 1,
       explain: "close() should run once, after the loop is done. Inside the loop it shuts the file after the first bike, and the next pass can't read it.",
+    },
+    {
+      id: "q-c-class-with-file-6",
+      concept: "classes",
+      kind: "predict",
+      prompt: "What does this print?",
+      code: "class Visit:\n    count = 0\n\n    def __init__(self, name, mins):\n        self.name = name\n        self.mins = int(mins)\n        Visit.count += 1\n\nvisits = []\nf = open(\"log.txt\")\nfor line in f:\n    parts = line.strip().split(\":\")\n    visits.append(Visit(parts[0], parts[1]))\nf.close()\ntotal = 0\nfor v in visits:\n    if v.name == \"Ana\":\n        total += v.mins\nprint(Visit.count, total)",
+      files: {"log.txt": "Ana:15\nBen:5\nAna:20\n"},
+      answer: "3 35",
+      explain: "Each of the 3 lines makes one Visit, and each __init__ adds 1 to the shared class attribute, so Visit.count is 3. __init__ turned the minutes into ints, so Ana's 15 and 20 add up to 35.",
     },
   ],
 };

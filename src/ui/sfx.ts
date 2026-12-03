@@ -3,8 +3,6 @@
 //
 //   tutorial:  open (soft two-note chime), step (light tick), back (lower tick), done (rising chord), skip (falling pair)
 //   tutor:     send (soft rising whoosh-blip), reply (gentle pop when the answer lands)
-//   talk mode: listen (rising two-tone, like a voice assistant opening the mic), heard (falling two-tone when your
-//              turn is sent), interrupt (short muted tap)
 import { soundWanted } from '../intro/sound';
 
 let ctx: AudioContext | null = null;
@@ -113,17 +111,5 @@ export const sfx = {
   reply() {
     note(79, 0, 0.16, 0.07, 'sine');
     note(86, 0.06, 0.22, 0.05, 'sine');
-  },
-  /* talk mode */
-  listen() {
-    note(76, 0, 0.11, 0.1, 'sine');
-    note(83, 0.1, 0.16, 0.1, 'sine');
-  },
-  heard() {
-    note(83, 0, 0.11, 0.09, 'sine');
-    note(76, 0.1, 0.16, 0.09, 'sine');
-  },
-  interrupt() {
-    note(67, 0, 0.08, 0.08, 'triangle');
   },
 };

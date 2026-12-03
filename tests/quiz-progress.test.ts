@@ -54,7 +54,7 @@ describe('quick check step', () => {
     return { tutor: noop, run: noop, grade: noop, getProgress: () => p, setProgress: (x) => { p = x; } };
   };
   it('the step tabs can jump to it from anywhere, and it remembers where he was', () => {
-    const s = new Session(concepts.dictionaries!, 0, 'type', deps());
+    const s = new Session(concepts.dictionaries!, 0, deps());
     s.start();
     s.goTo('quiz');
     expect(s.state.step).toBe('quiz');

@@ -11,7 +11,7 @@ let py: PyRunner;
 beforeAll(async () => { py = nodeRunner(); await py.whenReady(); }, 60_000);
 afterAll(() => py.dispose());
 
-/** Recorded-style mock: passes spoken answers containing "GOOD", explains grades from the real test results. */
+/** Recorded-style mock: passes Talk it through answers containing "GOOD", explains grades from the real test results. */
 /** Line by line stops on every line that has code (blank lines are skipped). */
 const lastStop = (lesson: { example: string; walkthrough: { line: number }[] }) => lesson.walkthrough.map((n) => n.line).filter((l) => !isBlankLine(lesson, l)).at(-1)!;
 function toLastLine(s: Session, lesson: { example: string; walkthrough: { line: number }[] }) {
@@ -29,7 +29,7 @@ function deps(progress: { p: Progress }, calls: TutorAsk[]): EngineDeps {
       calls.push(req);
       let text = 'ok';
       let verdict: 'pass' | 'fail' | 'none' = 'none';
-      if (req.kind === 'assess-talk' || req.kind === 'assess-spoken-code') {
+      if (req.kind === 'assess-talk') {
         verdict = req.learnerText?.includes('GOOD') ? 'pass' : 'fail';
         text = verdict === 'pass' ? 'You nailed it.' : 'Good start, but one part is off.';
       }
@@ -50,7 +50,7 @@ for (const concept of Object.values(concepts)) {
       it(`${lesson.subskill}: define -> mastered, with one wrong turn looped back`, async () => {
         const prog = { p: emptyProgress() };
         const calls: TutorAsk[] = [];
-        const s = new Session(concept!, i, 'type', deps(prog, calls));
+        const s = new Session(concept!, i, deps(prog, calls));
         s.start();
         expect(s.state.step).toBe('define');
         expect(s.state.turns[0].text).toBe(lesson.define);
@@ -85,7 +85,7 @@ for (const concept of Object.values(concepts)) {
     it('a clean round masters the subskill', async () => {
       const prog = { p: emptyProgress() };
       const lesson = concept!.lessons[0];
-      const s = new Session(concept!, 0, 'type', deps(prog, []));
+      const s = new Session(concept!, 0, deps(prog, []));
       s.start(); s.next(); s.next();
       toLastLine(s, lesson);
       s.next();
@@ -100,7 +100,7 @@ for (const concept of Object.values(concepts)) {
     it('tab jumps keep his code and hints, and can\'t farm a clean pass', async () => {
       const prog = { p: emptyProgress() };
       const lesson = concept!.lessons[0];
-      const s = new Session(concept!, 0, 'type', deps(prog, []));
+      const s = new Session(concept!, 0, deps(prog, []));
       s.start(); s.goTo('doit');
       s.setCode('# my work');
       s.goTo('example');
@@ -120,7 +120,7 @@ for (const concept of Object.values(concepts)) {
     it('a clean explanation after a clean typed pass shows mastered; a failed re-check keeps new code', async () => {
       const prog = { p: emptyProgress() };
       const lesson = concept!.lessons[0];
-      const s = new Session(concept!, 0, 'type', deps(prog, []));
+      const s = new Session(concept!, 0, deps(prog, []));
       s.start(); s.goTo('doit');
       s.setCode(lesson.doit.reference);
       await s.check();
@@ -134,28 +134,12 @@ for (const concept of Object.values(concepts)) {
       expect(s.state.code).toBe(lesson.doit.wrong[0]);
       // explaining cleanly after a clean typed pass masters it, and the screen says so
       const prog2 = { p: emptyProgress() };
-      const s3 = new Session(concept!, 0, 'type', deps(prog2, []));
+      const s3 = new Session(concept!, 0, deps(prog2, []));
       s3.start(); s3.goTo('doit'); s3.setCode(lesson.doit.reference); await s3.check();
       s3.goTo('talkthrough');
       await s3.say('GOOD');
       expect(s3.state.step).toBe('mastered');
       expect(sub(prog2.p, concept!.id, lesson.subskill).mastered).toBe(true);
-    }, 30_000);
-
-    it('talk mode grades spoken code and never marks typed mastery', async () => {
-      const prog = { p: emptyProgress() };
-      const lesson = concept!.lessons[0];
-      const calls: TutorAsk[] = [];
-      const s = new Session(concept!, 0, 'talk', deps(prog, calls));
-      s.start(); s.next(); s.next();
-      toLastLine(s, lesson);
-      s.next();
-      await s.say('GOOD');
-      s.next();
-      await s.say('GOOD code');
-      expect(calls.at(-1)?.kind).toBe('assess-spoken-code');
-      expect(s.state.step).toBe('check');
-      expect(sub(prog.p, concept!.id, lesson.subskill).mastered).toBe(false);
     }, 30_000);
   });
 }
@@ -171,7 +155,7 @@ for (const concept of Object.values(concepts)) {
         const d = deps(prog, []);
         const realRun = d.run;
         d.run = (c, s, f, t) => { ran.push(c); return realRun(c, s, f, t); };
-        const s = new Session(concept!, i, 'type', d);
+        const s = new Session(concept!, i, d);
         s.start();
         await s.run(''); // define: nothing on screen, nothing runs
         expect(ran).toEqual([]);
@@ -214,7 +198,7 @@ describe('jumping between steps', () => {
     const concept = Object.values(concepts)[0]!;
     const lesson = concept.lessons[0];
     const prog = { p: emptyProgress() };
-    const s = new Session(concept, 0, 'type', deps(prog, []));
+    const s = new Session(concept, 0, deps(prog, []));
     s.start();
     s.goTo('doit');
     expect(s.state.step).toBe('doit');
@@ -239,7 +223,7 @@ describe('every example can be played step by step', () => {
   for (const concept of Object.values(concepts)) {
     concept!.lessons.forEach((lesson, i) => {
       it(`${concept!.id}: ${lesson.subskill}`, async () => {
-        const s = new Session(concept!, i, 'type', deps({ p: emptyProgress() }, []));
+        const s = new Session(concept!, i, deps({ p: emptyProgress() }, []));
         const steps = await s.traceExample();
         expect(steps, 'trace failed').not.toBeNull();
         const n = lesson.example.split('\n').length;
@@ -258,7 +242,7 @@ describe('hints are free until the written ones run out', () => {
     const concept = Object.values(concepts)[0]!;
     const lesson = concept.lessons[0];
     const calls: TutorAsk[] = [];
-    const s = new Session(concept, 0, 'type', deps({ p: emptyProgress() }, calls));
+    const s = new Session(concept, 0, deps({ p: emptyProgress() }, calls));
     s.start();
     s.goTo('doit');
     for (let k = 0; k < lesson.doit.hints.length; k++) {
@@ -272,7 +256,7 @@ describe('hints are free until the written ones run out', () => {
   it('talk-it-through hints work the same way', async () => {
     const concept = Object.values(concepts)[0]!;
     const calls: TutorAsk[] = [];
-    const s = new Session(concept, 0, 'type', deps({ p: emptyProgress() }, calls));
+    const s = new Session(concept, 0, deps({ p: emptyProgress() }, calls));
     s.start();
     s.goTo('talkthrough');
     await s.hint();
@@ -286,7 +270,7 @@ describe('Check my code is always free; the tutor explains only when he asks', (
     const concept = Object.values(concepts)[0]!;
     const lesson = concept.lessons[0];
     const calls: TutorAsk[] = [];
-    const s = new Session(concept, 0, 'type', deps({ p: emptyProgress() }, calls));
+    const s = new Session(concept, 0, deps({ p: emptyProgress() }, calls));
     s.start();
     s.goTo('doit');
     s.setCode(lesson.doit.wrong[0]);
@@ -322,7 +306,7 @@ describe('a reply still streaming', () => {
           signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
         }) as never,
     };
-    const s = new Session(concept, 0, 'type', d);
+    const s = new Session(concept, 0, d);
     s.start();
     s.goTo('doit');
     const asking = s.say('what does this line do?');
@@ -343,7 +327,7 @@ describe('a reply still streaming', () => {
   it('a double tap on Check grades once', async () => {
     const concept = concepts.dictionaries!;
     const prog = { p: emptyProgress() };
-    const s = new Session(concept, 0, 'type', deps(prog, []));
+    const s = new Session(concept, 0, deps(prog, []));
     s.start();
     s.goTo('doit');
     s.setCode(concept.lessons[0].doit.wrong[0]);
@@ -367,7 +351,7 @@ describe('passing code is kept', () => {
       passed: { load: () => kept, save: (c) => { kept = c; } },
     };
     const streak = () => prog.p.concepts[concept.id][lesson.subskill]?.streak ?? 0;
-    const s = new Session(concept, 0, 'type', d);
+    const s = new Session(concept, 0, d);
     s.start(); s.goTo('doit');
     s.setCode(lesson.doit.reference);
     await s.check();
@@ -375,7 +359,7 @@ describe('passing code is kept', () => {
     expect(draft).toBe(lesson.doit.reference); // still saved after the pass
 
     // a reload: a new session starts with the passing code in the editor
-    const s2 = new Session(concept, 0, 'type', d);
+    const s2 = new Session(concept, 0, d);
     s2.start(); s2.goTo('doit');
     expect(s2.state.code).toBe(lesson.doit.reference);
     await s2.check();

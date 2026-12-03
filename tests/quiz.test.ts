@@ -79,8 +79,8 @@ for (const concept of Object.values(concepts)) {
             it(`${q.id}: code stays inside what class teaches`, async () => {
               const g = await py.grade(q.code!, [{ name: 'scan' }]);
               expect(g.bannedUsed).toEqual([]);
-              // class opens files with open()/close() and hasn't taught try yet
-              expect(q.code!).not.toMatch(/^\s*(with|try)\b/m);
+              // class opens files with open()/close(), and try is only taught in the Exceptions topic
+              expect(q.code!).not.toMatch(concept!.id === 'exceptions' ? /^\s*with\b/m : /^\s*(with|try)\b/m);
             });
           }
         }

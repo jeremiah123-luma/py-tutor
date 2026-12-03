@@ -4,11 +4,9 @@
 // and the month can never run past its budget. Admins are not capped and don't count against it.
 // Checks, written hints and Visualize run in the browser and never touch this.
 
-/** Prices in US dollars. Estimates for speech, exact token prices for Claude (Opus 5.5). */
+/** Prices in US dollars: exact token prices for Claude (Opus 5.5). */
 export const PRICES = {
   claude: { input: 4 / 1e6, output: 20 / 1e6, cacheRead: 0.2 / 1e6, cacheWrite: 5 / 1e6 },
-  sttPerCall: 0.003, // gpt-4o-mini-transcribe, ~$0.003/min; one spoken turn is under a minute
-  ttsPerChar: 0.015 / 900, // gpt-4o-mini-tts, ~$0.015/min of speech at ~15 characters a second
 };
 
 export interface ClaudeUsage {

@@ -17,7 +17,7 @@ describe('exam drill', () => {
   it('has unique ids and about 10 questions per concept', () => {
     expect(new Set(drill.map((q) => q.id)).size).toBe(drill.length);
     for (const c of ['dictionaries', 'files', 'classes'] as const) {
-      expect(drill.filter((q) => q.concept === c).length).toBeGreaterThanOrEqual(8);
+      expect(drill.filter((q) => q.concept === c).length).toBeGreaterThanOrEqual(20);
     }
   });
 

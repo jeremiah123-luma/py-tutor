@@ -59,6 +59,21 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: 'Arguments fill the parameters in order: a gets 4, b gets 8, c gets 1.',
     },
+    {
+      id: 'q-fn-def-call-6',
+      concept: 'functions',
+      kind: 'spot-bug',
+      prompt: 'This should print 40, but it crashes with a TypeError. Which line is the problem?',
+      code: 'def get_rate():\n    return 4\n\npay = get_rate * 10\nprint(pay)',
+      choices: [
+        'Line 1: a function needs at least one parameter',
+        'Line 2: return needs parentheses, like return(4)',
+        'Line 4: get_rate needs parentheses to run, get_rate(), even with no arguments',
+        'Line 5: pay should be printed as str(pay)',
+      ],
+      answer: 2,
+      explain: 'Without (), get_rate is the function itself, not the 4 it returns, and a function times 10 is a TypeError. The parentheses are what make it run.',
+    },
   ],
 
   'return-values': [
@@ -112,6 +127,15 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['0', 'An empty string ""', 'None', 'The last value it printed'],
       answer: 2,
       explain: 'A void function returns None, a special value that means no value. Printing something doesn’t count as returning it.',
+    },
+    {
+      id: 'q-fn-return-values-6',
+      concept: 'functions',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'def dbl(x):\n    print("dbl", x)\n    return x * 2\n\ny = dbl(dbl(3))\nprint(y)',
+      answer: 'dbl 3\ndbl 6\n12',
+      explain: 'The inner call runs first: it prints dbl 3 and returns 6. Then the outer call gets 6, prints dbl 6, and returns 12, which is stored in y.',
     },
   ],
 
@@ -226,6 +250,15 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       answer: 0,
       explain: 'The very first number is 0, so return True runs on the first pass and the function is over. 3 and 5 are never checked.',
     },
+    {
+      id: 'q-fn-branches-loops-6',
+      concept: 'functions',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'def label(n):\n    size = "small"\n    if n > 5:\n        size = "medium"\n    if n > 10:\n        size = "large"\n    else:\n        size = "tiny"\n    return size\n\nprint(label(7), label(12))',
+      answer: 'tiny large',
+      explain: 'These are two separate ifs, not if/elif. For 7, the first if sets medium, then the second if is False, so its else changes it to tiny. For 12, the second if sets large.',
+    },
   ],
 
   scope: [
@@ -286,6 +319,21 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       answer: '11\n5',
       explain: 'The parameter x is local, so inside show it starts at 10 and becomes 11. The global x is a different variable and stays 5.',
     },
+    {
+      id: 'q-fn-scope-6',
+      concept: 'functions',
+      kind: 'choice',
+      prompt: 'What happens when this runs?',
+      code: 'total = 0\n\ndef add(n):\n    total = total + n\n    return total\n\nprint(add(5))',
+      choices: [
+        'It prints 5',
+        'It prints 0',
+        'It crashes: total is assigned inside add, so total is local there, and total + n reads it before it has a value',
+        'It prints None',
+      ],
+      answer: 2,
+      explain: 'Assigning to a name anywhere in a function makes it local for the whole function, so total + n can’t see the global 0. Python raises UnboundLocalError. Pass total in and return the new value instead.',
+    },
   ],
 
   arguments: [
@@ -339,6 +387,15 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['tidy(my_list)', 'tidy(my_list[0])', 'tidy(my_list[:])', 'tidy(list)'],
       answer: 2,
       explain: 'my_list[:] makes a copy of the whole list, so tidy changes the copy. tidy(my_list) would hand over the original.',
+    },
+    {
+      id: 'q-fn-arguments-6',
+      concept: 'functions',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'def tweak(nums):\n    nums.append(1)\n    nums = [9]\n    nums.append(2)\n\na = [0]\ntweak(a)\nprint(a)',
+      answer: '[0, 1]',
+      explain: 'The first append changes the list a refers to. Then nums = [9] moves only the local name nums to a new list, so the 2 goes there and a never sees it.',
     },
   ],
 
@@ -398,6 +455,15 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 0,
       explain: 'The docstring is the first thing inside the function: a triple-quoted string right under the def line. help() shows it.',
+    },
+    {
+      id: 'q-fn-multiple-outputs-6',
+      concept: 'functions',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'def stats(nums):\n    return min(nums), max(nums), sum(nums)\n\nr = stats([4, 1, 7])\nprint(len(r))\nlo, hi, total = r\nprint(hi - lo, total)',
+      answer: '3\n6 12',
+      explain: 'The function returns one thing: a tuple holding 3 values, so len(r) is 3. Unpacking gives lo 1, hi 7 and total 12, and 7 minus 1 is 6.',
     },
   ],
 };

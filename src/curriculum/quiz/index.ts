@@ -10,12 +10,14 @@ import { whileLoopsQuiz } from './while-loops';
 import { classesQuiz } from './classes';
 import { dictionariesQuiz } from './dictionaries';
 import { filesQuiz } from './files';
+import { exceptionsQuiz } from './exceptions';
 
 export const quizzes: Partial<Record<ConceptId, Record<string, DrillQuestion[]>>> = {
   basics: basicsQuiz, 'strings-lists': stringsListsQuiz, branching: branchingQuiz, 'for-loops': forLoopsQuiz, functions: functionsQuiz, 'str-methods': strMethodsQuiz, 'while-loops': whileLoopsQuiz,
   dictionaries: dictionariesQuiz,
   files: filesQuiz,
   classes: classesQuiz,
+  exceptions: exceptionsQuiz,
 };
 
 export function quizFor(concept: ConceptId, subskill: string): DrillQuestion[] {

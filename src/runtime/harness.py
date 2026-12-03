@@ -73,7 +73,7 @@ def banned_used(code, extra_allowed=()):
                     found.append("import " + root)
     return sorted(set(found))
 
-def style_notes(code):
+def style_notes(code, extra_allowed=()):
     """Correct Python the course hasn't taught yet: passes, but the student should know."""
     try:
         tree = ast.parse(code)
@@ -83,7 +83,7 @@ def style_notes(code):
     kinds = {type(n).__name__ for n in ast.walk(tree)}
     if "With" in kinds:
         notes.append("You used with open(...). That works, but class teaches f = open(...) and f.close(), so write it that way on the final.")
-    if "Try" in kinds or "TryStar" in kinds:
+    if ("Try" in kinds or "TryStar" in kinds) and "try" not in extra_allowed:
         notes.append("You used try/except. That works, but the course hasn't covered it yet, so solve it without try on the final.")
     return notes
 
@@ -296,7 +296,7 @@ def grade(code, tests, extra_allowed=()):
         results.append(item)
     bu = banned_used(code, extra_allowed)
     return {"passed": all(x["passed"] for x in results) and not bu, "results": results, "bannedUsed": bu,
-            "notes": style_notes(code)}
+            "notes": style_notes(code, extra_allowed)}
 
 
 # ---------- Visualizer: a frames-and-objects trace of any program, one step per executed line ----------

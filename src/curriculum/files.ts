@@ -2,6 +2,11 @@ import type { Concept } from '../types';
 
 // Matches zyBooks Module 9 (ch 10): f = open(...), explicit f.close(), read/readline/readlines, for line in f,
 // write() takes strings only, modes "r" "w" "a". The book never uses `with`, so lessons don't either.
+// Hidden test: every file the program opened is closed by the end. Reading without close() still prints the right thing,
+// but the course (and the final) expects f.close() every time.
+const ALL_CLOSED =
+  'import io\nfor _v in list(globals().values()):\n    if isinstance(_v, io.IOBase):\n        assert _v.closed, "A file is still open when the program ends. Call f.close() once you are done with it."';
+
 export const files: Concept = {
   id: 'files',
   title: 'Files',
@@ -63,17 +68,23 @@ export const files: Concept = {
         tests: [
           { name: 'note.txt', stdin: ['note.txt'], files: { 'note.txt': 'hello there\nsee you soon\n' }, expectStdout: 'HELLO THERE\nSEE YOU SOON' },
           { name: 'a different file', stdin: ['todo.txt'], files: { 'note.txt': 'hello\n', 'todo.txt': 'buy milk\n' }, expectStdout: 'BUY MILK', hidden: true, why: 'this test types a different file name. Open the name input() gave you, open(name), not a fixed name like "note.txt".' },
+          { name: 'closes the file', stdin: ['note.txt'], files: { 'note.txt': 'hello there\nsee you soon\n' }, check: ALL_CLOSED, hidden: true, why: 'The file is never closed. Call f.close() after f.read().' },
         ],
         rubric: [],
         hints: [
+          'Three steps: open the file, read it, close it. Then print.',
           'Open the file using the name the user typed: open(name), not open("name").',
-          'f.read() returns the file contents as a string. Close the file, then print that string with .upper() on it.',
+          'f is the file object, not the text. f.read() returns the contents as a string. Close the file, then print that string with .upper() on it.',
         ],
         reference: 'name = input()\nf = open(name)\ncontents = f.read()\nf.close()\nprint(contents.upper())',
         wrong: [
           'name = input()\nf = open("note.txt")\ncontents = f.read()\nf.close()\nprint(contents.upper())',
           'name = input()\nf = open(name)\ncontents = f.read()\nf.close()\nprint(contents)',
           'name = input()\nf = open(name)\ncontents = f.read()\nf.close()\nprint(name.upper())',
+          'name = input()\nf = open(name)\ncontents = f.readline()\nf.close()\nprint(contents.upper())',
+          'name = input()\nf = open(name)\nf.close()\ncontents = f.read()\nprint(contents.upper())',
+          'name = input()\nf = open(name)\nprint(f.upper())\nf.close()',
+          'name = input()\nf = open(name)\ncontents = f.read()\nprint(contents.upper())',
         ],
       },
     },
@@ -99,7 +110,7 @@ export const files: Concept = {
         { line: 2, text: 'readline() returns a single line, the next one. Here that is the first line: cat, plus its newline.', spoken: 'first equals f dot readline' },
         { line: 3, text: 'This prints 4, not 3. The three letters c, a, t, plus the invisible newline at the end.', spoken: 'print len of first' },
         { line: 4, text: 'Iterating over the file object f gives one line per pass. It picks up where readline stopped, so it starts at dog, not cat, and stops at the end-of-file (EOF).', spoken: 'for line in f, colon' },
-        { line: 5, text: 'strip removes the newline. Without it, print adds its own newline too and you get blank lines in between. The book\'s echo example uses print(line, end="") instead, which does the same job.', spoken: 'print line dot strip' },
+        { line: 5, text: 'strip removes the newline. Without it, print adds its own newline too and you get blank lines in between. Another way is print(line, end=""), which tells print not to add its own newline.', spoken: 'print line dot strip' },
         { line: 6, text: 'Close the file once the loop is done.', spoken: 'f dot close' },
       ],
       talkthrough: {
@@ -119,9 +130,11 @@ export const files: Concept = {
         prompt: 'Read a file name with input(). Print every line of the file with its line number in front, starting at 1. Write the number, a colon, a space, then the line, like "1: cat". No blank lines in between.',
         starter: 'name = input()\n',
         tests: [
-          { name: 'pets', stdin: ['pets.txt'], files: { 'pets.txt': 'cat\ndog\nfish\n' }, expectStdout: '1: cat\n2: dog\n3: fish' },
+          { name: 'pets', stdin: ['pets.txt'], files: { 'pets.txt': 'cat\ndog\nfish\n' }, expectStdout: '1: cat\n2: dog\n3: fish', why: 'Every line should print once, numbered from 1, with no blank lines. Strip the newline, and add 1 to the counter after printing.' },
           { name: 'one line', stdin: ['one.txt'], files: { 'one.txt': 'hello\n' }, expectStdout: '1: hello', hidden: true },
           { name: 'no newline at the very end', stdin: ['ab.txt'], files: { 'ab.txt': 'a\nb' }, expectStdout: '1: a\n2: b', hidden: true },
+          { name: 'empty file', stdin: ['empty.txt'], files: { 'empty.txt': '' }, expectStdout: '', hidden: true, why: 'An empty file has no lines, so nothing should print. Let the for loop do the reading.' },
+          { name: 'closes the file', stdin: ['pets.txt'], files: { 'pets.txt': 'cat\ndog\nfish\n' }, check: ALL_CLOSED, hidden: true, why: 'The file is never closed. Call f.close() after the loop.' },
         ],
         rubric: [],
         hints: [
@@ -133,6 +146,9 @@ export const files: Concept = {
           'name = input()\nnum = 1\nf = open(name)\nfor line in f:\n    print(f"{num}: {line}")\n    num += 1\nf.close()',
           'name = input()\nnum = 0\nf = open(name)\nfor line in f:\n    print(f"{num}: {line.strip()}")\n    num += 1\nf.close()',
           'name = input()\nnum = 1\nf = open(name)\nline = f.readline()\nprint(f"{num}: {line.strip()}")\nf.close()',
+          'name = input()\nnum = 1\nf = open(name)\nfor line in f:\n    num += 1\n    print(f"{num}: {line.strip()}")\nf.close()',
+          'name = input()\nnum = 1\nf = open(name)\nfor line in f.read():\n    print(f"{num}: {line.strip()}")\n    num += 1\nf.close()',
+          'name = input()\nnum = 1\nf = open(name)\nfor line in f:\n    print(f"{num}: {line.strip()}")\n    num += 1',
         ],
       },
     },
@@ -180,10 +196,11 @@ export const files: Concept = {
         prompt: 'Read a file name with input(). Each line of the file is a day, a space, and a whole number of dollars made that day, like "Mon 12". Print the total of all the amounts as "Total: 50". Then print the day that made the most as "Best day: Tue". If two days tie for the most, print the one that comes first in the file.',
         starter: 'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = -1\n',
         tests: [
-          { name: 'three days', stdin: ['sales.txt'], files: { 'sales.txt': 'Mon 12\nTue 30\nWed 8\n' }, expectStdout: 'Total: 50\nBest day: Tue' },
+          { name: 'three days', stdin: ['sales.txt'], files: { 'sales.txt': 'Mon 12\nTue 30\nWed 8\n' }, expectStdout: 'Total: 50\nBest day: Tue', why: 'Each Total line and Best day line prints once, after the loop. Inside the loop, add each amount to total and remember the day with the biggest amount.' },
           { name: 'two days', stdin: ['week.txt'], files: { 'week.txt': 'Sat 5\nSun 10\n' }, expectStdout: 'Total: 15\nBest day: Sun', hidden: true },
           { name: 'one day', stdin: ['one.txt'], files: { 'one.txt': 'Fri 100\n' }, expectStdout: 'Total: 100\nBest day: Fri', hidden: true },
-          { name: 'a tie', stdin: ['tie.txt'], files: { 'tie.txt': 'Mon 7\nTue 7\nWed 3\n' }, expectStdout: 'Total: 17\nBest day: Mon', hidden: true },
+          { name: 'a tie', stdin: ['tie.txt'], files: { 'tie.txt': 'Mon 7\nTue 7\nWed 3\n' }, expectStdout: 'Total: 17\nBest day: Mon', hidden: true, why: 'Mon and Tue both made 7. Use >, not >=, so the first day keeps the spot.' },
+          { name: 'bigger numbers', stdin: ['big.txt'], files: { 'big.txt': 'Mon 9\nTue 10\n' }, expectStdout: 'Total: 19\nBest day: Tue', hidden: true, why: 'As strings, "9" is bigger than "10" because 9 comes after 1. Turn the amount into an int before comparing.' },
         ],
         rubric: [],
         hints: [
@@ -197,6 +214,8 @@ export const files: Concept = {
           'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = -1\nf = open(name)\nfor line in f:\n    parts = line.strip().split()\n    total += parts[1]\n    if parts[1] > best_amount:\n        best_amount = parts[1]\n        best_day = parts[0]\nf.close()\nprint(f"Total: {total}")\nprint(f"Best day: {best_day}")',
           'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = ""\nf = open(name)\nfor line in f:\n    parts = line.strip().split()\n    total += int(parts[1])\n    if parts[1] > best_amount:\n        best_amount = parts[1]\n        best_day = parts[0]\nf.close()\nprint(f"Total: {total}")\nprint(f"Best day: {best_day}")',
           'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = -1\nf = open(name)\nfor line in f:\n    parts = line.strip().split()\n    amount = int(parts[1])\n    total += amount\n    if amount >= best_amount:\n        best_amount = amount\n        best_day = parts[0]\nf.close()\nprint(f"Total: {total}")\nprint(f"Best day: {best_day}")',
+          'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = -1\nf = open(name)\nfor line in f:\n    parts = line.strip().split()\n    amount = int(parts[1])\n    total += amount\n    if amount > best_amount:\n        best_amount = amount\n        best_day = parts[0]\n    print(f"Total: {total}")\nf.close()\nprint(f"Best day: {best_day}")',
+          'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = -1\nf = open(name)\nfor line in f:\n    parts = line.strip().split()\n    amount = int(parts[1])\n    total += amount\n    if amount > best_amount:\n        best_amount = amount\nf.close()\nprint(f"Total: {total}")\nprint(f"Best day: {best_day}")',
           'name = input()\ntotal = 0\nbest_day = ""\nbest_amount = -1\nf = open(name)\nfor line in f:\n    parts = line.strip().split()\n    amount = int(parts[1])\n    total = amount\n    if amount > best_amount:\n        best_amount = amount\n        best_day = parts[0]\nf.close()\nprint(f"Total: {total}")\nprint(f"Best day: {best_day}")',
         ],
       },
@@ -243,8 +262,9 @@ export const files: Concept = {
         prompt: 'Read a number n with input(). Write a file called squares.txt with the squares of 1 through n, one per line (for 3: 1, 4, 9). If squares.txt already has something in it, replace it. Then print "Done".',
         starter: 'n = int(input())\n',
         tests: [
-          { name: 'n = 3, old file replaced', stdin: ['3'], files: { 'squares.txt': 'old data\n' }, expectStdout: 'Done', expectFiles: { 'squares.txt': '1\n4\n9\n' } },
-          { name: 'n = 5, no file yet', stdin: ['5'], expectStdout: 'Done', expectFiles: { 'squares.txt': '1\n4\n9\n16\n25\n' }, hidden: true },
+          { name: 'n = 3, old file replaced', stdin: ['3'], files: { 'squares.txt': 'old data\n' }, expectStdout: 'Done', expectFiles: { 'squares.txt': '1\n4\n9\n' }, why: 'squares.txt should hold only 1, 4, 9, one per line. "w" erases the old data, a newline goes after each number, the loop runs from 1 through n, and f.close() saves it.' },
+          { name: 'n = 5, no file yet', stdin: ['5'], expectStdout: 'Done', expectFiles: { 'squares.txt': '1\n4\n9\n16\n25\n' }, hidden: true, why: 'Start at 1 and include n itself: range(1, n + 1).' },
+          { name: 'n = 1', stdin: ['1'], expectStdout: 'Done', expectFiles: { 'squares.txt': '1\n' }, hidden: true, why: 'For n = 1 the file is just 1. range(1, n) would write nothing.' },
           {
             name: 'one number per line',
             stdin: ['2'],
@@ -265,6 +285,8 @@ export const files: Concept = {
           'n = int(input())\nf = open("squares.txt", "w")\nfor i in range(1, n + 1):\n    f.write(str(i * i))\nf.close()\nprint("Done")',
           'n = int(input())\nfor i in range(1, n + 1):\n    f = open("squares.txt", "w")\n    f.write(str(i * i) + "\\n")\n    f.close()\nprint("Done")',
           'n = int(input())\nf = open("squares.txt", "w")\nfor i in range(n):\n    f.write(str(i * i) + "\\n")\nf.close()\nprint("Done")',
+          'n = int(input())\nf = open("squares.txt", "w")\nfor i in range(1, n):\n    f.write(str(i * i) + "\\n")\nf.close()\nprint("Done")',
+          'n = int(input())\nf = open("squares.txt", "w")\nfor i in range(1, n + 1):\n    f.write(str(i * i) + "\\n")\nprint("Done")',
         ],
       },
     },
@@ -310,9 +332,9 @@ export const files: Concept = {
         prompt: 'shopping.txt may already have items in it, one per line. It might not exist yet. Read item names with input() until you get "done" (don\'t save "done"). Add each item to the end of shopping.txt on its own line, keeping the old items. Then print how many lines shopping.txt has now, as just the number.',
         starter: 'item = input()\nwhile item != "done":\n    # add item to shopping.txt\n    item = input()\n',
         tests: [
-          { name: 'adds to the list', stdin: ['eggs', 'bread', 'done'], files: { 'shopping.txt': 'milk\n' }, expectStdout: '3', expectFiles: { 'shopping.txt': 'milk\neggs\nbread\n' } },
+          { name: 'adds to the list', stdin: ['eggs', 'bread', 'done'], files: { 'shopping.txt': 'milk\n' }, expectStdout: '3', expectFiles: { 'shopping.txt': 'milk\neggs\nbread\n' }, why: 'milk has to stay, so open with "a", not "w". Write a newline after each item, close the file, then count every line in the file, old ones too.' },
           { name: 'no file yet', stdin: ['tea', 'done'], expectStdout: '1', expectFiles: { 'shopping.txt': 'tea\n' }, hidden: true },
-          { name: 'nothing to add', stdin: ['done'], files: { 'shopping.txt': 'milk\nrice\n' }, expectStdout: '2', expectFiles: { 'shopping.txt': 'milk\nrice\n' }, hidden: true },
+          { name: 'nothing to add', stdin: ['done'], files: { 'shopping.txt': 'milk\nrice\n' }, expectStdout: '2', expectFiles: { 'shopping.txt': 'milk\nrice\n' }, hidden: true, why: 'Nothing new was typed, but the file still has 2 lines. Count the lines in the file, not the items you added.' },
         ],
         rubric: [],
         hints: [
@@ -326,6 +348,8 @@ export const files: Concept = {
           'f = open("shopping.txt", "w")\nitem = input()\nwhile item != "done":\n    f.write(item + "\\n")\n    item = input()\nf.close()\nf = open("shopping.txt")\nprint(len(f.readlines()))\nf.close()',
           'f = open("shopping.txt", "a")\nitem = input()\nwhile item != "done":\n    f.write(item)\n    item = input()\nf.close()\nf = open("shopping.txt")\nprint(len(f.readlines()))\nf.close()',
           'count = 0\nf = open("shopping.txt", "a")\nitem = input()\nwhile item != "done":\n    f.write(item + "\\n")\n    count += 1\n    item = input()\nf.close()\nprint(count)',
+          'f = open("shopping.txt", "a")\nitem = input()\nwhile item != "done":\n    f.write(item + "\\n")\n    item = input()\nr = open("shopping.txt")\nprint(len(r.readlines()))\nr.close()',
+          'item = input()\nwhile item != "done":\n    f = open("shopping.txt", "a")\n    f.write(item + "\\n")\n    f.close()\n    item = input()\nf = open("shopping.txt")\nprint(len(f.read()))\nf.close()',
         ],
       },
     },
@@ -372,7 +396,7 @@ export const files: Concept = {
         prompt: 'scores.txt has lines like "Ana,90": a name, a comma, then points. A name can show up more than once. Add up each person\'s points. Write summary.txt (replace it if it exists) with one line per person, like "Ana: 150", in the order names first appear in scores.txt. Then print how many different people there are, as just the number.',
         starter: 'totals = {}\n',
         tests: [
-          { name: 'repeated names', files: { 'scores.txt': 'Ana,90\nBen,72\nAna,60\n' }, expectStdout: '2', expectFiles: { 'summary.txt': 'Ana: 150\nBen: 72\n' } },
+          { name: 'repeated names', files: { 'scores.txt': 'Ana,90\nBen,72\nAna,60\n' }, expectStdout: '2', expectFiles: { 'summary.txt': 'Ana: 150\nBen: 72\n' }, why: 'Ana shows up twice, so her line is 90 + 60 = 150, and there are 2 different people (not 3 lines). Add to a name that is already a key instead of replacing it, and close summary.txt so it is saved.' },
           { name: 'everyone once', files: { 'scores.txt': 'Cy,5\nDee,7\nEd,9\n' }, expectStdout: '3', expectFiles: { 'summary.txt': 'Cy: 5\nDee: 7\nEd: 9\n' }, hidden: true },
           {
             name: 'one person, three times',
@@ -389,6 +413,7 @@ export const files: Concept = {
             hidden: true,
             why: 'summary.txt has to list people in the order they first appear in scores.txt (here Zed, then Amy), not sorted.',
           },
+          { name: 'empty scores file', files: { 'scores.txt': '', 'summary.txt': 'old summary\n' }, expectStdout: '0', expectFiles: { 'summary.txt': '' }, hidden: true, why: 'With no lines there are 0 people, and summary.txt still gets opened with "w", which empties it.' },
         ],
         rubric: [],
         hints: [
@@ -404,6 +429,8 @@ export const files: Concept = {
           'totals = {}\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "w")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}")\nout.close()\nprint(len(totals))',
           'totals = {}\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "w")\nfor name in sorted(totals):\n    out.write(f"{name}: {totals[name]}\\n")\nout.close()\nprint(len(totals))',
           'totals = {}\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "a")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}\\n")\nout.close()\nprint(len(totals))',
+          'totals = {}\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "w")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}\\n")\nprint(len(totals))',
+          'totals = {}\ncount = 0\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    count += 1\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "w")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}\\n")\nout.close()\nprint(count)',
         ],
       },
     },

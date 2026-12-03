@@ -3,7 +3,7 @@
 // Scripted steps (define/example/walkthrough) come straight from the curriculum: no AI call, no latency.
 import { track } from './track';
 import { gradeFeedback } from './feedback';
-import type { CodeQuote, Concept, GradeResult, Lesson, Mode, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
+import type { CodeQuote, Concept, GradeResult, Lesson, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
 import { ServerError, noteError, type TutorAsk, type TutorMeta } from './api';
 import { record, sub, withLast } from './progress';
 
@@ -73,13 +73,6 @@ export interface SavedWork {
   checks: number;
 }
 
-export interface SessionEvents {
-  /** Fires for every chunk of tutor text as it streams (voice uses this). */
-  onTutorText?: (delta: string) => void;
-  /** Fires when a whole tutor line is known (scripted lines, or the end of a stream). */
-  onTutorLine?: (text: string, scripted: boolean) => void;
-}
-
 export class Session {
   state: SessionState;
   private listeners = new Set<() => void>();
@@ -99,15 +92,11 @@ export class Session {
   readonly lesson: Lesson;
 
   readonly concept: Concept;
-  mode: Mode;
-  events: SessionEvents;
   private deps: EngineDeps;
 
-  constructor(concept: Concept, lessonIndex: number, mode: Mode, deps: EngineDeps, events: SessionEvents = {}) {
+  constructor(concept: Concept, lessonIndex: number, deps: EngineDeps) {
     this.concept = concept;
-    this.mode = mode;
     this.deps = deps;
-    this.events = events;
     this.lesson = concept.lessons[lessonIndex];
     this.wasMastered = sub(deps.getProgress(), concept.id, this.lesson.subskill).mastered;
     track('lesson:open', `${concept.id}/${this.lesson.subskill}`);
@@ -167,7 +156,6 @@ export class Session {
   }
   private scripted(text: string, highlightLines?: number[]) {
     this.push({ role: 'tutor', text, highlightLines, scripted: true });
-    this.events.onTutorLine?.(text, true);
   }
   private saveLast() {
     this.deps.setProgress(withLast(this.deps.getProgress(), this.concept.id, this.lesson.subskill, this.state.step, this.state.walkLine));
@@ -198,23 +186,19 @@ export class Session {
     switch (s.step) {
       case 'define':
         this.set({ step: 'example' });
-        this.scripted(
-          this.mode === 'talk'
-            ? "Here's a short example. I'll read it to you one line at a time."
-            : "Here's a short example. Read it once, then we'll go line by line.",
-        );
+        this.scripted("Here's a short example. Read it once, then we'll go line by line.");
         break;
       case 'example': {
         const first = this.walkStop(0, 1) || 1;
         this.set({ step: 'walkthrough', walkLine: first });
-        this.speakWalkLine(first);
+        this.showWalkLine(first);
         break;
       }
       case 'walkthrough': {
         const to = this.walkStop(s.walkLine, 1);
         if (to) {
           this.set({ walkLine: to });
-          this.speakWalkLine(to);
+          this.showWalkLine(to);
         } else {
           this.set({ step: 'talkthrough', walkLine: 0 });
           this.scripted(
@@ -231,11 +215,7 @@ export class Session {
         break;
       case 'feedback':
         this.enterDoit();
-        this.scripted(
-          this.mode === 'talk'
-            ? `Now let's build it. ${this.lesson.doit.prompt} Say the code you'd write, line by line.`
-            : `Now you write it. ${this.lesson.doit.prompt} Press Check when you're ready.`,
-        );
+        this.scripted(`Now you write it. ${this.lesson.doit.prompt} Press Check when you're ready.`);
         break;
       default:
         return;
@@ -279,7 +259,7 @@ export class Session {
         let at = Math.max(1, Math.min(this.lesson.walkthrough.length || 1, Math.floor(line) || 1));
         if (isBlankLine(this.lesson, at)) at = this.walkStop(at, 1) || this.walkStop(at, -1) || at;
         this.set({ step, walkLine: at });
-        this.speakWalkLine(at);
+        this.showWalkLine(at);
         break;
       }
       case 'talkthrough':
@@ -290,11 +270,7 @@ export class Session {
         break;
       case 'doit':
         this.enterDoit();
-        this.scripted(
-          this.mode === 'talk'
-            ? `Now let's build it. ${this.lesson.doit.prompt} Say the code you'd write, line by line.`
-            : `Now you write it. ${this.lesson.doit.prompt} Press Check when you're ready.`,
-        );
+        this.scripted(`Now you write it. ${this.lesson.doit.prompt} Press Check when you're ready.`);
         break;
       case 'quiz':
         // Practice only: answered and scored on screen, nothing here touches mastery or calls the tutor.
@@ -310,7 +286,7 @@ export class Session {
     const prev = s.step === 'walkthrough' ? this.walkStop(s.walkLine, -1) : 0;
     if (prev) {
       this.set({ walkLine: prev });
-      this.speakWalkLine(prev);
+      this.showWalkLine(prev);
     } else if (s.step === 'walkthrough') {
       this.set({ step: 'example', walkLine: 0 });
     } else if (s.step === 'example') {
@@ -319,11 +295,10 @@ export class Session {
     this.saveLast();
   }
 
-  private speakWalkLine(line: number) {
+  private showWalkLine(line: number) {
     const note = this.lesson.walkthrough.find((w) => w.line === line);
     if (!note) return;
-    const text = this.mode === 'talk' && note.spoken ? `${note.spoken}. ${note.text}` : note.text;
-    this.scripted(text, [line]);
+    this.scripted(note.text, [line]);
   }
 
   setCode(code: string) {
@@ -379,10 +354,10 @@ export class Session {
   interrupt() {
     this.ctrl?.abort();
     this.ctrl = null;
-    if (this.state.busy === 'thinking' || this.state.busy === 'speaking') this.set({ busy: 'idle' });
+    if (this.state.busy === 'thinking') this.set({ busy: 'idle' });
   }
 
-  private async callTutor(req: Omit<TutorAsk, 'concept' | 'subskill' | 'step' | 'mode' | 'history'>) {
+  private async callTutor(req: Omit<TutorAsk, 'concept' | 'subskill' | 'step' | 'history'>) {
     this.interrupt();
     const ctrl = new AbortController();
     this.ctrl = ctrl;
@@ -404,12 +379,11 @@ export class Session {
     this.set({ turns: [...this.state.turns, mine] });
     try {
       const res = await this.deps.tutor(
-        { ...req, concept: this.concept.id, subskill: this.lesson.subskill, step: this.state.step, mode: this.mode, history },
+        { ...req, concept: this.concept.id, subskill: this.lesson.subskill, step: this.state.step, history },
         (d) => {
           if (ctrl.signal.aborted) return; // stopped: text still in flight is dropped
           live += d;
           fill({ role: 'tutor', text: live, at });
-          this.events.onTutorText?.(d);
         },
         ctrl.signal,
       );
@@ -422,7 +396,6 @@ export class Session {
         feedback: res.meta.feedback ? 'tutor' : undefined,
         at,
       });
-      this.events.onTutorLine?.(res.text, false);
       return res;
     } catch (e) {
       if ((e as Error).name === 'AbortError') {
@@ -445,7 +418,6 @@ export class Session {
       if (broke) noteError(`tutor: ${m}`);
       // a reply that failed gets a card under it to report it in one tap
       fill({ role: 'tutor', text: msg, feedback: broke ? 'error' : undefined, at });
-      this.events.onTutorLine?.(msg, true); // Talk mode says it out loud and finishes the turn
       return null;
     } finally {
       if (this.ctrl === ctrl) {
@@ -455,12 +427,12 @@ export class Session {
     }
   }
 
-  /** He said or typed something. What it means depends on the step. */
+  /** He typed something. What it means depends on the step. */
   async say(text: string, extra: { quote?: CodeQuote; shot?: Shot } = {}) {
     const t = text.trim() || (extra.quote ? 'Can you explain this part?' : extra.shot ? 'Can you help me with this?' : '');
     if (!t) return;
     const step = this.state.step;
-    track(extra.quote ? 'ask:selection' : extra.shot ? 'ask:screenshot' : `tutor:${this.mode === 'talk' ? 'spoken' : 'typed'}`, this.where);
+    track(extra.quote ? 'ask:selection' : extra.shot ? 'ask:screenshot' : 'tutor:typed', this.where);
     this.push({ role: 'learner', text: t, quote: extra.quote, image: extra.shot?.thumb, sentOn: step });
     if (extra.shot) this.sentShots.set(this.state.turns.at(-1)!.at, extra.shot);
     if (extra.quote || extra.shot) {
@@ -501,13 +473,6 @@ export class Session {
       }
       return;
     }
-    if (step === 'doit' && this.mode === 'talk') {
-      const res = await this.callTutor({ kind: 'assess-spoken-code', learnerText: t, hintsUsed: this.doHints });
-      if (!res) return;
-      this.checks++;
-      this.finishDoit(res.meta.verdict === 'pass', false);
-      return;
-    }
     await this.callTutor({ kind: 'ask', learnerText: t, code: isWriting(step) ? this.state.code : undefined });
   }
 
@@ -538,7 +503,6 @@ export class Session {
       const fh = this.state.freeHints ?? { talk: 0, doit: 0 };
       this.set({ freeHints: step === 'talkthrough' ? { ...fh, talk: fh.talk + 1 } : { ...fh, doit: fh.doit + 1 } });
       this.push({ role: 'tutor', text });
-      this.events.onTutorLine?.(text, true);
       return;
     }
     await this.callTutor({
@@ -588,15 +552,14 @@ export class Session {
     const s = this.state.step;
     if (s !== 'doit' && s !== 'check' && s !== 'mastered') {
       this.set({ busy: 'idle' });
-      this.finishDoit(lastGrade.passed, true, false);
+      this.finishDoit(lastGrade.passed, false);
       return;
     }
     this.set({ lastGrade, busy: 'idle', gradeExplained: false });
     this.push({ role: 'learner', text: 'Check my code.' });
     const fb = gradeFeedback(lastGrade, this.state.code);
     this.push({ role: 'tutor', text: fb.text, nailed: fb.nailed, fix: fb.fix });
-    this.events.onTutorLine?.(fb.text, true);
-    this.finishDoit(lastGrade.passed, true);
+    this.finishDoit(lastGrade.passed);
   }
 
   /** "Ask the tutor about this": only when he taps it does the tutor (AI, uses credits) explain the last failed check. */
@@ -610,13 +573,13 @@ export class Session {
     if (res === null) this.set({ gradeExplained: false });
   }
 
-  private finishDoit(passed: boolean, typed: boolean, move = true) {
+  private finishDoit(passed: boolean, move = true) {
     // Code that already passed, checked again (as it was, or touched up): it still passes, but it is not a second
     // pass toward mastery. Only an answer written again from a cleared editor counts (setCode forgets the old one).
     const again = passed && !!this.deps.passed?.load();
     const clean = passed && this.checks === 1 && this.doHints === 0 && !again;
     if (passed) this.deps.passed?.save(this.state.code);
-    const p = record(this.deps.getProgress(), this.concept.id, this.lesson.subskill, { passed, clean, typed });
+    const p = record(this.deps.getProgress(), this.concept.id, this.lesson.subskill, { passed, clean, typed: true });
     this.deps.setProgress(p);
     if (!move) {
       if (passed) this.roundDone = true;
@@ -638,13 +601,10 @@ export class Session {
     const mastered = sub(p, this.concept.id, this.lesson.subskill).mastered;
     if (mastered) this.wasMastered = true;
     // why it isn't mastered yet, in plain words (shown on the pass screen)
-    const sp = sub(p, this.concept.id, this.lesson.subskill);
     const passReason: SessionState['passReason'] = again
       ? 'sameCode'
       : !clean
         ? 'notClean'
-      : !sp.typedPass
-        ? 'notTyped'
         : this.state.skippedTalk
           ? 'skippedTalk'
           : this.talkClean

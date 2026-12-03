@@ -35,7 +35,6 @@ test('every lesson works end to end', async ({ page }) => {
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   await page.route('**/api/tutor', (r) => r.fulfill({ status: 500, body: 'no AI in the sweep' }));
-  await page.route('**/api/tts', (r) => r.fulfill({ status: 500, body: 'no' }));
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');

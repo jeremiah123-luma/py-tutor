@@ -54,6 +54,15 @@ export const strMethodsQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'The method returns a new string, so you save it back into name. name[0] = "A" crashes, because you can’t change a string, and capitalize is a method, not a plain function.',
     },
+    {
+      id: 'q-sm-case-methods-6',
+      concept: 'str-methods',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 's = "mY cAT"\nt = s.lower().title()\nprint(t)\nprint(s.upper().lower() == s.lower())\nprint(s)',
+      answer: 'My Cat\nTrue\nmY cAT',
+      explain: 'Chained methods run left to right: lower() makes "my cat", then title() works on that copy. Whatever the steps before it, ending with lower() gives all lowercase. s itself never changes.',
+    },
   ],
 
   'search-methods': [
@@ -107,6 +116,15 @@ export const strMethodsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: 'Not found is -1, not 0. Check pet.find("cat") != -1, or better, "cat" in pet.',
+    },
+    {
+      id: 'q-sm-search-methods-6',
+      concept: 'str-methods',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'names = ["Ana", "bob", "Abe"]\nfor n in names:\n    if n.startswith("A"):\n        print(n, n.count("a"))',
+      answer: 'Ana 1\nAbe 0',
+      explain: 'bob does not start with A, so it is skipped. count is case-sensitive: Ana has one lowercase a (the A does not count), and Abe has none.',
     },
   ],
 
@@ -162,6 +180,15 @@ export const strMethodsQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: 'strip() cuts the whitespace off both ends and leaves the space in the middle alone.',
     },
+    {
+      id: 'q-sm-replace-strip-6',
+      concept: 'str-methods',
+      kind: 'predict',
+      prompt: 'Lines read from a file end with a newline, \\n. What does this print?',
+      code: 'lines = ["  ok\\n", "no  \\n"]\nfor line in lines:\n    print("[" + line.strip() + "]", len(line))',
+      answer: '[ok] 5\n[no] 5',
+      explain: 'strip() removes the spaces and the newline from both ends, so the brackets hug the word. len(line) is still 5, because strip made a copy and line kept its spaces and its \\n.',
+    },
   ],
 
   'check-methods': [
@@ -216,6 +243,15 @@ export const strMethodsQuiz: Record<string, DrillQuestion[]> = {
       answer: 1,
       explain: 'Every character is a letter or a digit, so isalnum() is True. It has letters, so not isdigit(), and it mixes capital and lowercase, so neither isupper() nor islower().',
     },
+    {
+      id: 'q-sm-check-methods-6',
+      concept: 'str-methods',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'code = "A7b-9 "\ndigits = 0\ncaps = 0\nfor ch in code:\n    if ch.isdigit():\n        digits += 1\n    elif ch.isupper():\n        caps += 1\nprint(digits, caps, code.isalnum())',
+      answer: '2 1 False',
+      explain: 'The loop checks one character at a time: 7 and 9 are digits, and A is the only capital (b is lowercase). The dash and the space are neither letters nor digits, so isalnum() on the whole string is False.',
+    },
   ],
 
   'split-join': [
@@ -269,6 +305,15 @@ export const strMethodsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['path.split()[2]', 'path.split("/")[3]', 'path.split("/")[2]', '"/".join(path)[2]'],
       answer: 2,
       explain: 'Splitting at "/" gives [\'home\', \'docs\', \'notes.txt\'], and notes.txt is at index 2. split() with no separator finds no spaces, so it makes a one-item list.',
+    },
+    {
+      id: 'q-sm-split-join-6',
+      concept: 'str-methods',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'line = "3 10 7"\nnums = line.split()\ntotal = 0\nfor n in nums:\n    total += int(n)\nprint(total, "+".join(nums))\nprint(nums[0] + nums[1])',
+      answer: '20 3+10+7\n310',
+      explain: 'int(n) turns each piece into a number, so the total is 20. join needs strings, and the pieces still are strings. That is also why nums[0] + nums[1] glues "3" and "10" into 310 instead of adding.',
     },
   ],
 };

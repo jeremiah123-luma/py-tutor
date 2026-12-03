@@ -55,6 +55,15 @@ export const whileLoopsQuiz: Record<string, DrillQuestion[]> = {
       answer: 3,
       explain: 'The body runs with i at 0, 4 and 8. After that i is 12, and 12 < 12 is False. That is 3 iterations.',
     },
+    {
+      id: 'q-wl-while-basics-6',
+      concept: 'while-loops',
+      kind: 'predict',
+      prompt: 'An if and a while with the same body. What does this print?',
+      code: 'n = 3\nif n > 0:\n    print(n)\n    n -= 1\nwhile n > 0:\n    print(n)\n    n -= 1',
+      answer: '3\n2\n1',
+      explain: 'An if body runs at most once, so it prints 3 and n becomes 2. Only the while goes back and checks again, so it prints 2 and 1 and stops when n is 0.',
+    },
   ],
 
   'sentinel-input': [
@@ -114,6 +123,15 @@ export const whileLoopsQuiz: Record<string, DrillQuestion[]> = {
       answer: 2,
       explain: 'A sentinel, like "quit" or -1, is not real data. It is there to tell the loop the input is over.',
     },
+    {
+      id: 'q-wl-sentinel-input-6',
+      concept: 'while-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'data = "4 7 -1 9".split()\ni = 0\ntotal = 0\nwhile int(data[i]) != -1:\n    total += int(data[i])\n    i += 1\nprint(total, i)',
+      answer: '11 2',
+      explain: 'split() gives the strings "4", "7", "-1", "9", so int() is needed before comparing with -1. The loop adds 4 and 7, stops at "-1" when i is 2, and never looks at 9.',
+    },
   ],
 
   counting: [
@@ -167,6 +185,21 @@ export const whileLoopsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['points *= 2', 'points =* 2', 'points ** 2', 'points += 2'],
       answer: 0,
       explain: 'The compound operator puts the math sign before the equals sign: *=. points += 2 would add 2 instead of doubling.',
+    },
+    {
+      id: 'q-wl-counting-6',
+      concept: 'while-loops',
+      kind: 'spot-bug',
+      prompt: 'This should print 12, the sum of the list, but it prints 6. Which line is the problem?',
+      code: 'nums = [2, 4, 6]\ni = 0\nwhile i < len(nums):\n    total = 0\n    total += nums[i]\n    i += 1\nprint(total)',
+      choices: [
+        'Line 3: it should be i <= len(nums)',
+        'Line 5: it should be total = nums[i]',
+        'Line 4: total is reset to 0 on every pass. Move total = 0 above the loop',
+        'Line 7: print(total) should be indented into the loop',
+      ],
+      answer: 2,
+      explain: 'Each pass wipes total back to 0 before adding, so only the last number, 6, survives. Start a running total once, before the loop.',
     },
   ],
 
@@ -228,6 +261,15 @@ export const whileLoopsQuiz: Record<string, DrillQuestion[]> = {
       answer: 3,
       explain: 'A for loop sets i for you, but a while loop needs its loop variable set before the loop. The first check i < 4 fails because i doesn’t exist yet.',
     },
+    {
+      id: 'q-wl-while-vs-for-6',
+      concept: 'while-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'word = "loop"\ni = len(word) - 1\nout = ""\nwhile i >= 0:\n    out += word[i]\n    i -= 1\nprint(out)',
+      answer: 'pool',
+      explain: 'i starts at the last index, 3, and counts down to 0, so the letters are added back to front: p, o, o, l. The same job fits for i in range(3, -1, -1).',
+    },
   ],
 
   'nested-loops': [
@@ -281,6 +323,15 @@ export const whileLoopsQuiz: Record<string, DrillQuestion[]> = {
       choices: ['9', '5', '4', '20'],
       answer: 3,
       explain: 'The inner loop runs completely for each outer iteration, so it is 4 times 5, which is 20.',
+    },
+    {
+      id: 'q-wl-nested-loops-6',
+      concept: 'while-loops',
+      kind: 'predict',
+      prompt: 'What does this print?',
+      code: 'grid = [[1, 2], [3, 4, 5]]\ntotal = 0\nfor row in grid:\n    for x in row:\n        total += x\n    print(total)',
+      answer: '3\n15',
+      explain: 'The print is inside the outer loop but after the inner one, so it runs once per row. total is set before both loops, so it keeps growing: 1 + 2 is 3, then 3 + 3 + 4 + 5 is 15.',
     },
   ],
 
@@ -340,6 +391,20 @@ export const whileLoopsQuiz: Record<string, DrillQuestion[]> = {
       ],
       answer: 3,
       explain: 'Without break the loop keeps going, and 9 replaces 8. A break right after found = nums[i] stops at the first match.',
+    },
+    {
+      id: 'q-wl-break-continue-6',
+      concept: 'while-loops',
+      kind: 'choice',
+      prompt: 'A while loop counts with i, and i += 1 is the last line of its body. When i is 2, an if above that line runs continue. What happens?',
+      choices: [
+        'The loop skips 2 and goes on to 3, like it would in a for loop',
+        'The loop ends right away',
+        'i += 1 is skipped, so i stays 2, the same continue runs again, and the loop never ends',
+        'Python gives an error, because continue only works in for loops',
+      ],
+      answer: 2,
+      explain: 'continue jumps straight back to the condition, past i += 1. Nothing changes i, so it is an infinite loop. Put i += 1 before the continue. A for loop does not have this problem, because it moves i for you.',
     },
   ],
 };

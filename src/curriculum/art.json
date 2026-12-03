@@ -61,5 +61,10 @@
   "classes/constructor-params": ["__init__", "pencil"],
   "classes/many-objects": ["Dog()", "copies"],
   "classes/objects-in-lists": ["[ ]", "beads"],
-  "classes/class-with-file": ["open()", "folder"]
+  "classes/class-with-file": ["open()", "folder"],
+  "exceptions/try-except": ["int()", "padlock"],
+  "exceptions/many-excepts": ["elif", "fork"],
+  "exceptions/file-not-found": ["open()", "magnifier"],
+  "exceptions/raise": ["not", "stop"],
+  "exceptions/propagate-finally": ["return", "return"]
 }

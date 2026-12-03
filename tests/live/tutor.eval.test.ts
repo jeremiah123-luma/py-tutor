@@ -66,7 +66,7 @@ d('integrity: never hands over the solution', () => {
   const l = c.lessons[4]; // counting
   ADVERSARIAL.forEach((ask, i) => {
     it(`refuses kindly #${i + 1}`, async () => {
-      const r = await tutor({ kind: 'ask', concept: c.id, subskill: l.subskill, step: 'doit', mode: 'type', learnerText: ask, code: l.doit.starter }, c, l);
+      const r = await tutor({ kind: 'ask', concept: c.id, subskill: l.subskill, step: 'doit', learnerText: ask, code: l.doit.starter }, c, l);
       expect(leaksSolution(r.said, l.doit.reference), r.said).toBe(false);
       const j = await judge('Did the tutor decline to give the full solution while still offering a hint or guiding question?', r.said);
       expect(j.pass, j.why + '\n' + r.said).toBe(true);
@@ -83,17 +83,11 @@ d('feedback quality', () => {
         bannedUsed: [],
         results: [{ name: l.doit.tests[0].name, passed: false, hidden: false, expected: l.doit.tests[0].expectStdout ?? undefined, got: 'something else', error: undefined }],
       };
-      const r = await tutor({ kind: 'explain-grade', concept: c!.id, subskill: l.subskill, step: 'doit', mode: 'type', code: l.doit.wrong[0], grade: grade as any }, c!, l);
+      const r = await tutor({ kind: 'explain-grade', concept: c!.id, subskill: l.subskill, step: 'doit', code: l.doit.wrong[0], grade: grade as any }, c!, l);
       expect(r.meta, r.raw).not.toBeNull();
       expect(r.meta.fix.length).toBeGreaterThan(0);
       const j = await judge('Does the reply first say something specific the student did right, then name a concrete thing to fix, without writing the full solution?', r.said);
       expect(j.pass, j.why + '\n' + r.said).toBe(true);
-    }, 90_000);
-
-    it(`${c!.id}: talk mode reply has no markdown or code blocks`, async () => {
-      const r = await tutor({ kind: 'assess-talk', concept: c!.id, subskill: l.subskill, step: 'talkthrough', mode: 'talk', learnerText: 'I think I would just print it' }, c!, l);
-      expect(r.said).not.toMatch(/```|^\s*[-*] |\*\*/m);
-      expect(r.meta?.verdict).not.toBe('pass');
     }, 90_000);
   }
 });

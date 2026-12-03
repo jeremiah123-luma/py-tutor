@@ -1,6 +1,6 @@
 // Thin client for the Worker API.
 import { trackError } from './track';
-import type { GradeResult, Mode, Progress } from '../types';
+import type { GradeResult, Progress } from '../types';
 
 export const META_SEP = '␞';
 
@@ -15,11 +15,10 @@ export interface TutorMeta {
 }
 
 export interface TutorAsk {
-  kind: 'ask' | 'assess-talk' | 'explain-grade' | 'hint' | 'assess-spoken-code';
+  kind: 'ask' | 'assess-talk' | 'explain-grade' | 'hint';
   concept: string;
   subskill: string;
   step: string;
-  mode: Mode;
   learnerText?: string;
   code?: string;
   grade?: GradeResult;
@@ -279,7 +278,7 @@ export function parseMeta(raw: string): TutorMeta {
   }
 }
 
-/** Streams the tutor's spoken text through onText (only the part before ␞), then resolves with text + meta. */
+/** Streams the tutor's reply text through onText (only the part before ␞), then resolves with text + meta. */
 export async function askTutor(
   req: TutorAsk,
   onText: (delta: string) => void,
@@ -319,26 +318,6 @@ export async function askTutor(
   const sep = all.indexOf(META_SEP);
   const text = (sep === -1 ? all : all.slice(0, sep)).trim();
   return { text, meta: sep === -1 ? EMPTY_META : parseMeta(all.slice(sep + 1)) };
-}
-
-export async function transcribe(audio: Blob, signal?: AbortSignal): Promise<string> {
-  const fd = new FormData();
-  const ext = audio.type.includes('mp4') ? 'mp4' : audio.type.includes('wav') ? 'wav' : 'webm';
-  fd.append('audio', audio, `speech.${ext}`);
-  const r = await fetch('/api/stt', { method: 'POST', body: fd, signal });
-  if (!r.ok) return failed(r, 'stt');
-  return ((await r.json()) as { text: string }).text;
-}
-
-export async function speechAudio(text: string, signal?: AbortSignal): Promise<ArrayBuffer> {
-  const r = await fetch('/api/tts', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ text }),
-    signal,
-  });
-  if (!r.ok) return failed(r, 'tts');
-  return r.arrayBuffer();
 }
 
 export async function pullProgress(): Promise<Progress | null> {

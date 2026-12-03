@@ -88,8 +88,7 @@ export function useScreenReveal<T extends HTMLElement>() {
     const finishAll = () => anims.forEach((a) => a.finish());
     el.classList.add('page-entering');
     // While the circle grows, the new screen only takes taps inside it. A tap anywhere else (people tap right
-    // away) finishes the reveal and goes straight to what was tapped, still inside the same gesture (so an
-    // iPhone still lets that tap start the microphone).
+    // away) finishes the reveal and goes straight to what was tapped, still inside the same gesture.
     // (A touch that lands outside the clipped circle never becomes a click at all, so this listens for the
     // finger lifting, which iPhone also counts as the gesture.)
     let forwardedAt = -1e9;

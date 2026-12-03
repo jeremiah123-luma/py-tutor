@@ -1,4 +1,4 @@
-// Cloudflare Worker: accounts, tutor (Claude), speech in/out (OpenAI), progress (KV).
+// Cloudflare Worker: accounts, tutor (Claude), progress (KV).
 // All keys stay here. Every /api route except sign-in needs a signed-in account.
 import { cleanUsage, summarize } from './insights';
 import Anthropic from '@anthropic-ai/sdk';
@@ -13,7 +13,7 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { usernameFromEmail, verifyGoogleToken } from './google';
 import { concepts } from '../src/curriculum';
 import { RESTORE_SECONDS, USERNAME_RE, Store, b64u, checkPassword, hashPassword, normUsername, randomId, type User } from './accounts';
-import { PRICES, claudeCost, nyDate, type ClaudeUsage } from './budget';
+import { claudeCost, nyDate, type ClaudeUsage } from './budget';
 import { Ledger } from './ledger';
 import { cleanTutorRequest, tutorParams } from './prompt';
 import { STATUSES, addFeedback, deleteFeedback, feedbackShot, listFeedback, myFeedback, newFeedbackCount, setFeedbackStatus, type FeedbackStatus } from './feedback';
@@ -23,7 +23,6 @@ type Env = {
   /** Only for local tests: a shorter restore window than the real 15 minutes. */
   RESTORE_SECONDS?: string;
   ANTHROPIC_API_KEY: string;
-  OPENAI_API_KEY: string;
   /** Code that makes an admin account (the old passcode). Sign-up itself is open. */
   ADMIN_CODE: string;
   /** Monthly AI budget for the class, USD. */
@@ -31,9 +30,6 @@ type Env = {
   /** Where "Ask for more" emails go. */
   ADMIN_EMAIL?: string;
   TUTOR_MODEL?: string;
-  STT_MODEL?: string;
-  TTS_MODEL?: string;
-  TTS_VOICE?: string;
   /** Google sign-in client id (public). Without it, Sign in with Google is hidden. */
   GOOGLE_CLIENT_ID?: string;
   KV: KVNamespace;
@@ -65,7 +61,7 @@ app.use('*', async (c, next) => {
 /** Hosts this app is served from. Passkeys and the cross-site check only trust these. */
 const isOwnHost = (h: string) => h === CANONICAL_HOST || h === 'localhost' || h === '127.0.0.1';
 
-// Every API write must be JSON from this site (the voice upload is the one form). Blocks cross-site form posts,
+// Every API write must be JSON from this site. Blocks cross-site form posts,
 // like a page that signs a visitor into someone else's account.
 app.use('/api/*', async (c, next) => {
   if (c.req.method === 'POST' || c.req.method === 'PUT') {
@@ -80,8 +76,7 @@ app.use('/api/*', async (c, next) => {
       if (!isOwnHost(host) && host !== new URL(c.req.url).hostname) return c.json({ error: 'wrong site' }, 403);
     }
     const ct = c.req.header('content-type') ?? '';
-    const isForm = c.req.path === '/api/stt';
-    if (!(isForm ? ct.startsWith('multipart/form-data') : ct.startsWith('application/json')) && c.req.path !== '/api/auth/logout')
+    if (!ct.startsWith('application/json') && c.req.path !== '/api/auth/logout')
       return c.json({ error: 'expected JSON' }, 415);
   }
   await next();
@@ -94,12 +89,6 @@ app.onError((e, c) => {
   console.error('unhandled', e);
   return c.json({ error: 'Something went wrong. Try again.' }, 500);
 });
-
-const STT_VOCAB =
-  'Python tutoring for an intro course. Words: variable, int, float, str, list, tuple, slice, index, f-string, range, def, return, argument, parameter, while, break, continue, elif, and, or, not, import, math, random, upper, lower, split, join, replace, find, dict, key, value, .items(), .keys(), .values(), .get(), append, len, for, in, while, if, elif, else, print, input, int, str, open, with, as, read, readline, readlines, write, strip, split, close, "r", "w", "a", class, def, self, __init__, __str__, return, True, False, None, KeyError, FileNotFoundError, colon, square bracket, curly brace.';
-
-const TTS_INSTRUCTIONS =
-  'Voice: a warm, relaxed, encouraging tutor in his twenties sitting next to a friend. Natural conversational pace, slightly slower when reading code aloud. Friendly, never salesy or theatrical. Small natural pauses between ideas.';
 
 const isLocal = (c: C) => ['localhost', '127.0.0.1'].includes(new URL(c.req.url).hostname);
 const budget = (c: C) => Number(c.env.MONTHLY_BUDGET_USD ?? '40');
@@ -519,7 +508,7 @@ app.post('/api/tutor', async (c) => {
     if (charged) return;
     charged = true;
     c.executionCtx.waitUntil(Promise.resolve(store.endTutor(user.id, ticket)).catch(() => {}));
-    // Cut off early (barge-in), the final token count never arrives: bill what was streamed (~3.5 characters a token).
+    // Cut off early (he pressed Stop), the final token count never arrives: bill what was streamed (~3.5 characters a token).
     usage.output_tokens = Math.max(usage.output_tokens ?? 0, Math.ceil(sentChars / 3.5));
     c.executionCtx.waitUntil(store.charge(user, claudeCost(usage), budget(c)));
   };
@@ -558,73 +547,11 @@ app.post('/api/tutor', async (c) => {
       }
     },
     cancel() {
-      (stream as any).abort?.(); // barge-in: stop paying for tokens nobody will hear
+      (stream as any).abort?.(); // stopped: stop paying for tokens nobody will read
       chargeOnce();
     },
   });
   return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
-});
-
-app.post('/api/stt', async (c) => {
-  const capped = await capCheck(c);
-  if (capped) return capped;
-  const form = await c.req.formData();
-  const audio = form.get('audio');
-  if (!(audio instanceof File)) return c.json({ error: 'no audio' }, 400);
-  if (audio.size > 3_000_000) return c.json({ error: 'That was too long. Try a shorter answer.' }, 413);
-  // priced per minute; compressed speech is about 16 KB a second
-  const sttCost = Math.max(PRICES.sttPerCall, (audio.size / (16_000 * 60)) * PRICES.sttPerCall);
-  // a few at a time per person: the cap is checked before a call and charged after, so a burst could run past it
-  const store = c.get('store');
-  const sttTicket = await store.beginTutor(`${c.get('user').id}:stt`, 2);
-  if (sttTicket === null) return c.json({ error: 'One at a time. Wait for the last answer to finish.' }, 429);
-  const out = new FormData();
-  out.append('file', audio, audio.name || 'speech.webm');
-  out.append('model', c.env.STT_MODEL ?? 'gpt-4o-mini-transcribe');
-  out.append('prompt', STT_VOCAB);
-  out.append('language', 'en');
-  const r = await fetch('https://api.openai.com/v1/audio/transcriptions', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${c.env.OPENAI_API_KEY}` },
-    body: out,
-  }).finally(() => c.executionCtx.waitUntil(Promise.resolve(store.endTutor(`${c.get('user').id}:stt`, sttTicket)).catch(() => {})));
-  if (!r.ok) {
-    console.error('stt failed', r.status, await r.text()); // the details stay in the logs, not the browser
-    return c.json({ error: 'stt failed' }, 502);
-  }
-  c.executionCtx.waitUntil(c.get('store').charge(c.get('user'), sttCost, budget(c)));
-  const j = (await r.json()) as { text: string };
-  return c.json({ text: j.text });
-});
-
-app.post('/api/tts', async (c) => {
-  const b = (await c.req.json()) as { text?: unknown } | null;
-  const text = typeof b?.text === 'string' ? b.text : '';
-  if (!text.trim()) return c.body(null, 204);
-  const capped = await capCheck(c);
-  if (capped) return capped;
-  const input = text.slice(0, 1500);
-  const store = c.get('store');
-  const key = `${c.get('user').id}:tts`;
-  const ticket = await store.beginTutor(key, 3); // the speaker fetches a sentence or two ahead, never more
-  if (ticket === null) return c.json({ error: 'Too many at once.' }, 429);
-  const r = await fetch('https://api.openai.com/v1/audio/speech', {
-    method: 'POST',
-    headers: { authorization: `Bearer ${c.env.OPENAI_API_KEY}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      model: c.env.TTS_MODEL ?? 'gpt-4o-mini-tts',
-      voice: c.env.TTS_VOICE ?? 'ash',
-      input,
-      instructions: TTS_INSTRUCTIONS,
-      response_format: 'mp3',
-    }),
-  }).finally(() => c.executionCtx.waitUntil(Promise.resolve(store.endTutor(key, ticket)).catch(() => {})));
-  if (!r.ok || !r.body) {
-    console.error('tts failed', r.status, await r.text());
-    return c.json({ error: 'tts failed' }, 502);
-  }
-  c.executionCtx.waitUntil(c.get('store').charge(c.get('user'), input.length * PRICES.ttsPerChar, budget(c)));
-  return new Response(r.body, { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } });
 });
 
 // ---------- "Ask for more" ----------
