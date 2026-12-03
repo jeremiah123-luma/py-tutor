@@ -198,7 +198,7 @@ export function FeedbackSent({ compact }: { compact?: boolean }) {
       </span>
       <div className="text-[0.9375rem]">
         <p className="font-medium">Sent. Thank you.</p>
-        <p className="mt-0.5 text-ink-2">It went straight to the people who build py-tutor. We read every one.</p>
+        <p className="mt-0.5 text-ink-2">We’re working on it as soon as possible.</p>
       </div>
     </div>
   );
