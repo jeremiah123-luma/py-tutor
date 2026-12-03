@@ -36,10 +36,20 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
   await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'What py-tutor is' })).toHaveCount(0);
   await page.getByRole('tab', { name: 'Create account' }).click();
-  await page.getByLabel('Your name').fill('Jordan Test');
+  // page 1: username and password
   await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password').fill('short');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByText('Use at least 8 characters for your password.')).toBeVisible(); // said on page 1
   await page.getByLabel('Password').fill(E2E.password);
   await page.screenshot({ path: shot('2-create-account') });
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  // page 2: the name
+  await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
+  await expect(page.getByLabel('Your name')).toBeFocused();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: shot('2b-your-name') });
+  await page.getByLabel('Your name').fill('Jordan Test');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
 
   // Right after sign-up: offer a passkey.
@@ -86,6 +96,11 @@ test('sign-up answers on the live site without making an account', async ({ requ
   const r = await request.post('/api/auth/signup', { data: { name: 'Jordan Test', username: `check-${Date.now().toString(36)}`, password: 'short' } });
   expect(r.status()).toBe(400);
   expect((await r.json()).field).toBe('password');
+  // the first sign-up page's check: a free name and a good password pass, a short one doesn't
+  const ok = await request.post('/api/auth/signup/check', { data: { username: `check-${Date.now().toString(36)}`, password: 'long enough password' } });
+  expect(ok.status()).toBe(200);
+  const short = await request.post('/api/auth/signup/check', { data: { username: `check-${Date.now().toString(36)}`, password: 'short' } });
+  expect((await short.json()).field).toBe('password');
 });
 
 test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, browser }, info) => {

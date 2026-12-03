@@ -145,6 +145,24 @@ async function noteFail(store: Store, key: string) {
   await store.raw().put(`fail:${key}`, String(n + 1), { expirationTtl: 15 * 60 });
 }
 
+// Sign-up asks for the username and password first, then the name on a page of its own. This checks the first page
+// before moving on, so a taken username is said there and not after the name. It makes nothing.
+app.post('/api/auth/signup/check', async (c) => {
+  const store = c.get('store');
+  const b = (await c.req.json<{ username?: string; password?: string }>().catch(() => null)) ?? ({} as any);
+  const username = normUsername(String(b.username ?? ''));
+  const password = String(b.password ?? '');
+  const ip = c.req.header('cf-connecting-ip') ?? 'local';
+  if (c.env.SIGNUP_LIMITER && new URL(c.req.url).hostname !== 'localhost' && !(await c.env.SIGNUP_LIMITER.limit({ key: `check:${ip}` })).success)
+    return c.json({ error: 'Too many tries from here. Wait a minute and try again.' }, 429);
+  if (!USERNAME_RE.test(username))
+    return c.json({ error: 'Usernames are 3 to 24 letters, numbers, dots, dashes or underscores.', field: 'username' }, 400);
+  if (username.startsWith('e2e-') && !isLocal(c)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
+  if (password.length < 8) return c.json({ error: 'Use at least 8 characters for your password.', field: 'password' }, 400);
+  if (await store.userByName(username)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
+  return c.json({ ok: true });
+});
+
 app.post('/api/auth/signup', async (c) => {
   const store = c.get('store');
   const b = (await c.req.json<{ name?: string; username?: string; password?: string; code?: string }>().catch(() => null)) ?? ({} as any);

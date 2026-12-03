@@ -132,6 +132,8 @@ export async function me(): Promise<{ user: Account; usage: Usage; feedbackNew?:
     return null;
   }
 }
+/** The first sign-up page: is this username free, and is the password long enough? Makes nothing. */
+export const checkSignUp = (b: { username: string; password: string }) => postJSON<{ ok: true }>('/api/auth/signup/check', b);
 export const signUp = (b: { name: string; username: string; password: string; code?: string }) => postJSON<{ user: Account }>('/api/auth/signup', b);
 export const signIn = (b: { username: string; password: string }) => postJSON<{ user: Account }>('/api/auth/login', b);
 /** "What's new" was shown: remember it on the account so no other device shows it again. */

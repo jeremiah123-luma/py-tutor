@@ -1,7 +1,7 @@
 // Sign in / create account. Real <form>s with the right autocomplete fields so iPhone and Chrome
 // offer to save the username and password, plus passkeys (Face ID / Touch ID).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Fingerprint, KeyRound, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Fingerprint, KeyRound, ShieldCheck } from 'lucide-react';
 import { Button } from '../ui/primitives';
 import { Logo } from '../ui/TopBar';
 import { Aurora } from '../ui/Aurora';
@@ -9,7 +9,7 @@ import { Intro } from '../ui/Intro';
 import { introSeen, markIntroSeen } from '../intro/state';
 import { distortionWave, recentTap } from '../ui/wave';
 import { useScreenReveal } from '../ui/pageTransition';
-import { addPasskey, passkeysSupported, restorableUntil, restoreAccount, signIn, signInWithGoogle, signInWithPasskey, signUp, type Account } from '../loop/api';
+import { addPasskey, passkeysSupported, restorableUntil, restoreAccount, signIn, signInWithGoogle, signInWithPasskey, checkSignUp, signUp, type Account } from '../loop/api';
 import { GoogleButton } from '../ui/GoogleButton';
 import { toast } from 'sonner';
 
@@ -46,6 +46,9 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [offer, setOffer] = useState<Account | null>(null); // just signed up: offer a passkey
   const [f, setF] = useState({ name: '', username: '', password: '' });
+  // Create account is two pages: username and password, then the name
+  const [page, setPage] = useState<'account' | 'name'>('account');
+  const naming = tab === 'signup' && page === 'name';
   const canPasskey = passkeysSupported();
   const [intro, setIntro] = useState(() => !introSeen());
   const cardRef = useRef<HTMLDivElement>(null);
@@ -67,7 +70,10 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
     setError(null);
     try {
       if (tab === 'signin') await welcome((await signIn({ username: f.username, password: f.password })).user);
-      else {
+      else if (page === 'account') {
+        await checkSignUp({ username: f.username, password: f.password });
+        setPage('name');
+      } else {
         const { user } = await signUp(f);
         if (canPasskey) {
           void distortionWave(cardRef.current, { origin: recentTap(), tone: 'success' });
@@ -75,7 +81,10 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
         } else await welcome(user);
       }
     } catch (x) {
-      setError({ text: (x as Error).message, field: (x as { field?: string }).field });
+      const field = (x as { field?: string }).field;
+      // taken in the moment between the two pages: back to the first one, with the reason under the box
+      if (field === 'username' || field === 'password') setPage('account');
+      setError({ text: (x as Error).message, field });
     }
     setBusy('');
   }
@@ -135,6 +144,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
           <PasskeyOffer user={offer} onDone={(u) => void welcome(u)} />
         ) : (
           <>
+            {!naming && (
             <div role="tablist" aria-label="Account" className="mb-5 grid grid-cols-2 rounded-lg bg-surface-2 p-1">
               {(['signin', 'signup'] as Tab[]).map((t) => (
                 <button
@@ -144,6 +154,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                   aria-selected={tab === t}
                   onClick={() => {
                     setTab(t);
+                    setPage('account');
                     setError(null);
                   }}
                   className="press h-10 rounded-md text-[0.9375rem] font-medium text-ink-2 outline-none aria-selected:bg-seg-on aria-selected:text-ink focus-visible:ring-2 focus-visible:ring-accent"
@@ -152,14 +163,25 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                 </button>
               ))}
             </div>
+            )}
 
             <RestoreOffer />
             <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-              {tab === 'signup' && (
-                <Field id="name" label="Your name" hint="Shown to the tutor so it can use your name." error={err('name')}>
-                  <input id="name" name="name" autoComplete="name" value={f.name} onChange={set('name')} aria-invalid={!!err('name')} className={inputCls} />
-                </Field>
+              {naming && (
+                <div className="flex flex-col gap-4 animate-[stage-in_220ms_var(--ease-out)]">
+                  <div>
+                    <p className="text-sm text-ink-3">
+                      Step 2 of 2 · <span className="text-ink-2">@{f.username.trim().toLowerCase()}</span>
+                    </p>
+                    <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em]">What should we call you?</h2>
+                  </div>
+                  <Field id="name" label="Your name" hint="The tutor uses it when it talks to you. You can use just your first name." error={err('name')}>
+                    <input id="name" name="name" autoComplete="name" autoFocus value={f.name} onChange={set('name')} aria-invalid={!!err('name')} className={inputCls} />
+                  </Field>
+                </div>
               )}
+              {/* on the name page the username and password stay in the form, out of sight, so the phone can save them */}
+              <div className={naming ? 'sr-only' : 'flex flex-col gap-4'} aria-hidden={naming || undefined}>
               <Field id="username" label="Username" error={err('username')} hint={tab === 'signup' ? '3 to 24 letters, numbers, dots, dashes, or underscores. You’ll sign in with this.' : undefined}>
                 <input
                   id="username"
@@ -171,6 +193,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                   value={f.username}
                   onChange={set('username')}
                   aria-invalid={!!err('username')}
+                  tabIndex={naming ? -1 : undefined}
                   className={inputCls}
                 />
               </Field>
@@ -184,9 +207,11 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                   value={f.password}
                   onChange={set('password')}
                   aria-invalid={!!err('password')}
+                  tabIndex={naming ? -1 : undefined}
                   className={inputCls}
                 />
               </Field>
+              </div>
 
               {error && !error.field && (
                 <p role="alert" className="text-sm text-err">
@@ -199,13 +224,31 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                 variant="primary"
                 size="lg"
                 loading={busy === 'form'}
-                disabled={!!busy || !f.username.trim() || !f.password || (tab === 'signup' && !f.name.trim())}
+                disabled={!!busy || !f.username.trim() || !f.password || (naming && !f.name.trim())}
                 className="justify-center"
               >
-                {tab === 'signin' ? 'Sign in' : 'Create account'}
+                {tab === 'signin' ? 'Sign in' : naming ? 'Create account' : 'Continue'}
               </Button>
+              {naming && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className="-mt-1 justify-center"
+                  disabled={!!busy}
+                  onClick={() => {
+                    setPage('account');
+                    setError(null);
+                  }}
+                  icon={<ArrowLeft className="size-4" strokeWidth={2} />}
+                >
+                  Back
+                </Button>
+              )}
             </form>
 
+            {!naming && (
+            <>
             <div className="my-4 flex items-center gap-3 text-sm text-ink-3" aria-hidden="true">
               <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
             </div>
@@ -234,6 +277,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                 </button>
                 . It takes ten seconds.
               </p>
+            )}
+            </>
             )}
           </>
         )}
