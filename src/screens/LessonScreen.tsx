@@ -144,7 +144,7 @@ export function LessonScreen(p: LessonScreenProps) {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col md:h-dvh md:min-h-0">
+    <div className="flex min-h-dvh flex-col md:h-dvh md:min-h-0 md:overflow-clip">
       <header>
         <TopBar
           crumbs={[concept.title.replace(' and objects', ''), lesson.title]}
@@ -324,7 +324,7 @@ export function LessonScreen(p: LessonScreenProps) {
             />
           </div>
           {showConsole && (
-          <div ref={consoleRef} className="relative border-t border-line bg-paper md:h-[var(--ch,17rem)] animate-[stage-in_360ms_var(--ease-out)]">
+          <div ref={consoleRef} className="relative border-t border-line bg-paper md:flex md:h-[var(--ch,17rem)] md:flex-col md:overflow-hidden animate-[stage-in_360ms_var(--ease-out)]">
             <Splitter
               axis="y"
               label="Resize the output panel"

@@ -1,4 +1,5 @@
 import { FilePreview } from './FilePreview';
+import { whatDiffered } from './QuestionCard';
 import { useState } from 'react';
 import { CircleCheck, CircleX, EyeOff } from 'lucide-react';
 import type { GradeResult, RunResult } from '../types';
@@ -78,6 +79,22 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
                 ))}
               </div>
             )}
+            {!r.passed && r.expected && r.got && (() => {
+              // point at the exact words that differ, so "it prints the same thing" is easy to check
+              const off = whatDiffered(r.got, r.expected);
+              return off.length ? (
+                <p className="mt-2 pl-6 text-sm text-ink-2">
+                  Where yours is different:{' '}
+                  {off.map((d, k) => (
+                    <span key={k}>
+                      {k > 0 && ', '}
+                      yours has <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px] text-ink">{d.got}</code>, the test wants{' '}
+                      <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px] text-ink">{d.want}</code>
+                    </span>
+                  ))}
+                </p>
+              ) : null;
+            })()}
             {r.error && (
               <p className={`mt-1.5 pl-6 text-[13px] break-words ${r.checkFailed ? 'font-ui text-fix' : 'font-code text-err'}`}>{r.error}</p>
             )}

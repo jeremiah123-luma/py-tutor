@@ -285,3 +285,23 @@ test('the tutor chat can be cleared, and Undo brings it back', async ({ page }) 
   await expect(page.locator('#composer')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('Good question. Keys are labels.')).toHaveCount(0);
 });
+
+test('on a laptop the lesson page never scrolls past the window, however long the tests or chat get', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop', 'a phone page scrolls on purpose');
+  await mockTutor(page);
+  await unlock(page);
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
+  await page.getByRole('button', { name: 'Check my code' }).click(); // the starter fails every test: a long list
+  await expect(page.getByText(/tests pass/).first()).toBeVisible({ timeout: 30_000 });
+  for (const m of ['why', 'what is a key?', 'and a value?']) {
+    await page.locator('#composer').fill(m);
+    await page.locator('#composer').press('Enter');
+    await expect(page.getByText('Good question. Keys are labels.').last()).toBeVisible();
+  }
+  await page.mouse.move(200, 800);
+  for (let k = 0; k < 10; k++) await page.mouse.wheel(0, 500);
+  const { docH, vh, y } = await page.evaluate(() => ({ docH: document.documentElement.scrollHeight, vh: innerHeight, y: scrollY }));
+  expect(docH).toBeLessThanOrEqual(vh + 1);
+  expect(y).toBe(0);
+});
