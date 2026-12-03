@@ -194,8 +194,10 @@ test('exam drill: answer, finish, score', async ({ page }) => {
   await expect(page.getByLabel(/^Level 1 of 3/)).toBeVisible(); // it starts with a warm-up
   await expect(page.getByText('1 of 18')).toBeVisible();
   await expectFitsScreen(page, 'drill');
-  await expect(page.getByLabel('time left')).toHaveText('90:00');
-  await expect(page.getByLabel('time left')).not.toHaveText('90:00', { timeout: 3000 }); // the clock ticks
+  // it starts at 90:00 and ticks (on a slow connection the first second can already be gone)
+  const first = await page.getByLabel('time left').innerText();
+  expect(first).toMatch(/^(90:00|89:5\d)$/);
+  await expect(page.getByLabel('time left')).not.toHaveText(first, { timeout: 3000 });
   for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   // nothing answered: it warns before scoring
   page.once('dialog', (d) => void d.accept());
