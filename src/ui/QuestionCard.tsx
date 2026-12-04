@@ -138,17 +138,19 @@ export function QuestionCard({
                 {reduce && <span className="ml-1.5">{cheer.char}</span>}
               </p>
               {!reduce && (
-                // the emoji pops in with a little spin, then keeps playing its own animation
-                <motion.img
-                  src={emojiSrc(cheer.emoji)}
-                  alt=""
-                  aria-hidden="true"
-                  draggable={false}
-                  className="pointer-events-none absolute top-1/2 right-3 size-14 -translate-y-1/2 select-none"
-                  initial={{ scale: 0.4, rotate: -18, opacity: 0 }}
-                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
-                  transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }}
-                />
+                // the emoji pops in with a little spin, then keeps playing its own animation. The wrapper centres it:
+                // motion writes its own transform on the img, which would drop a translate set there.
+                <span className="pointer-events-none absolute inset-y-0 right-5 grid place-items-center" aria-hidden="true">
+                  <motion.img
+                    src={emojiSrc(cheer.emoji)}
+                    alt=""
+                    draggable={false}
+                    className="size-14 select-none"
+                    initial={{ scale: 0.4, rotate: -18, opacity: 0 }}
+                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                    transition={{ type: 'spring', duration: 0.5, bounce: 0.45 }}
+                  />
+                </span>
               )}
             </>
           ) : (

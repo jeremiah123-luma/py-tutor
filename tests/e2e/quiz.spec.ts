@@ -76,7 +76,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   expect(wide).toBeLessThanOrEqual(1);
 });
 
-test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and a retry of only the misses', async ({ page }, info) => {
+test('Quick check is fast: keyboard answers, skip, a question for the tutor, an explanation, and a retry of only the misses', async ({ page }, info) => {
   const qs = dictionariesQuiz[dictionaries.lessons[0].subskill];
   const asks: any[] = [];
   const scores: any[] = [];
@@ -88,8 +88,8 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
   await page.route('**/api/tutor', (r) => {
     const body = r.request().postDataJSON();
     asks.push(body);
-    const nudge = /I have not answered yet/.test(body.learnerText);
-    return r.fulfill({ status: 200, contentType: 'text/plain', body: `${nudge ? 'Start with what n + 1 works out to.' : 'You read the number as a position, but it is a key.'}\n␞{"verdict":"none","next":"stay"}` });
+    const asked = /I have not answered yet/.test(body.learnerText);
+    return r.fulfill({ status: 200, contentType: 'text/plain', body: `${asked ? 'Start with what n + 1 works out to.' : 'You read the number as a position, but it is a key.'}\n␞{"verdict":"none","next":"stay"}` });
   });
   await skipTour(page);
   await signInApi(page);
@@ -111,9 +111,14 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
     const q = qs[k];
     await expect(page.getByText(`Question ${k + 1} of ${qs.length}`)).toBeVisible();
     if (k === 0) {
-      // a nudge before answering: asks the tutor without giving the answer away, then skip
-      await page.getByRole('button', { name: 'Give me a nudge' }).click();
+      // his own question before answering: the tutor answers it without giving the answer away, then skip
+      await page.getByRole('button', { name: 'Ask a question' }).click();
+      const ask = page.getByLabel('Your question for the tutor');
+      await expect(ask).toBeFocused();
+      await ask.fill('what does n + 1 do here?');
+      await ask.press('Enter');
       await expect(page.getByText('Start with what n + 1 works out to.')).toBeVisible();
+      expect(asks.at(-1).learnerText).toContain('My question: what does n + 1 do here?');
       expect(asks.at(-1).learnerText).toContain('Do not tell me the answer');
       expect(asks.at(-1).learnerText).not.toContain('The right answer');
       await page.getByRole('button', { name: 'Show me the answer' }).click();
@@ -173,4 +178,24 @@ test('Quick check is fast: keyboard answers, skip, a nudge, an explanation, and 
   const quiz = scores.at(-1)?.quiz?.dictionaries?.[dictionaries.lessons[0].subskill];
   expect(quiz).toMatchObject({ best: qs.length - 2, of: qs.length });
   expect(scores.length).toBeGreaterThanOrEqual(before);
+});
+
+test('Quick check: Back shows the last question with its answer, and Next carries on', async ({ page }) => {
+  const qs = dictionariesQuiz[dictionaries.lessons[0].subskill];
+  await page.route('**/api/progress', (r) => r.fulfill({ json: r.request().method() === 'GET' ? null : { ok: true } }));
+  await skipTour(page);
+  await signInApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.getByRole('tab', { name: /Quick check/ }).or(page.getByRole('button', { name: /Quick check/ })).first().click();
+  await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0); // nothing to go back to yet
+  await answer(page, qs[0]);
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await expect(page.getByText(`Question 2 of ${qs.length}`)).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
+  await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible(); // his answer, as he left it
+  await page.getByRole('button', { name: 'Next question' }).click();
+  await expect(page.getByText(`Question 2 of ${qs.length}`)).toBeVisible();
 });

@@ -115,7 +115,7 @@ export const NEWS: {
       id: 'quiz',
       title: 'Quick check is faster, and the tutor is in it',
       body: 'Answer from the keyboard, skip any question, and see every answer with its reason on the score screen.',
-      how: 'Press Enter to lock in and move on, or 1 to 4 to pick a choice. Tap Give me a nudge before you answer, or Explain it to me after a miss.',
+      how: 'Press Enter to lock in and move on, or 1 to 4 to pick a choice. Tap Ask a question before you answer, or Explain it to me after a miss.',
       image: '/whats-new/quiz.jpg',
       alt: 'A Quick check question answered wrong, showing exactly where the answer was different',
     },

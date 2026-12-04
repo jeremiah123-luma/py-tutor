@@ -1,16 +1,21 @@
-// The tutor inside Quick check and topic practice: a nudge before answering (never the answer), or an explanation
-// after a miss (the right answer is already on screen by then). Both use the student's AI help for the day.
+// The tutor inside Quick check and topic practice: the student's own question before answering (answered without
+// giving the answer away), or an explanation after a miss (the right answer is already on screen by then). Both use the student's AI help for the day.
 import { askTutor, CapError, ServerError } from './api';
 import type { ConceptId, DrillQuestion } from '../types';
 
-export type QuizHelpMode = 'nudge' | 'explain';
+export type QuizHelpMode = 'ask' | 'explain';
 
 export function quizHelpText(q: DrillQuestion, mode: QuizHelpMode, given?: string | number): string {
   const lines = [`[Quick check question] ${q.prompt}`];
   if (q.code) lines.push(`Code:\n${q.code}`);
   if (q.choices) lines.push(`Choices:\n${q.choices.map((c, i) => `${i + 1}. ${c}`).join('\n')}`);
-  if (mode === 'nudge') {
-    lines.push('I have not answered yet. Give me one short nudge toward working it out myself: what to look at first, or a question to ask myself. Do not tell me the answer, and do not say which choice is right.');
+  if (mode === 'ask') {
+    const asked = String(given ?? '').trim();
+    lines.push(
+      asked
+        ? `I have not answered yet. My question: ${asked}\nAnswer my question in two or three sentences so I can work it out myself. Do not tell me the answer, and do not say which choice is right.`
+        : 'I have not answered yet. Give me one short nudge toward working it out myself: what to look at first, or a question to ask myself. Do not tell me the answer, and do not say which choice is right.',
+    );
   } else {
     const show = (a: string | number | undefined) => (q.choices && typeof a === 'number' ? `${a + 1}. ${q.choices[a] ?? ''}` : String(a ?? ''));
     lines.push(`The right answer: ${show(q.kind === 'predict' ? q.answer : Number(q.answer))}`);

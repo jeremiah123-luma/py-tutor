@@ -21,6 +21,7 @@ const LABEL: Record<string, string> = {
   'practice:finish': 'Finished topic practice',
   'quiz:finish': 'Finished a Quick check',
   'quiz:nudge': 'Quick check: asked for a nudge',
+  'quiz:ask': 'Quick check: asked a question',
   'quiz:explain': 'Quick check: asked for an explanation',
   'visualize:home': 'Visualize, from Home',
   'visualize:lesson': 'Visualize, from a lesson',

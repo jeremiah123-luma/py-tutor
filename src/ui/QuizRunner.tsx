@@ -5,7 +5,7 @@ import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowRight, Check, Eye, Minus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, Check, Eye, Minus, RotateCcw, Sparkles, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { checkShort } from '../loop/drill';
@@ -29,7 +29,7 @@ export interface QuizRunnerProps {
   /** Keep a half-finished run on this device under this key, so leaving and coming back picks it up. */
   saveKey?: string;
   /**
-   * The tutor, for a nudge before answering or an explanation after a miss (uses AI help). Streams the text so far
+   * The tutor, for the student's own question before answering or an explanation after a miss (uses AI help). Streams the text so far
    * through onText; resolves with a message to show instead if it could not answer.
    */
   help?: (q: DrillQuestion, mode: QuizHelpMode, given: string | number | undefined, onText: (all: string) => void, signal: AbortSignal) => Promise<string | null>;
@@ -82,10 +82,13 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   const reported = useRef(-1);
   // A second go at only the ones he missed doesn't count as a new score (2 of 2 there is not a perfect Quick check).
   const [retry, setRetry] = useState(false);
-  // The tutor's nudge or explanation for the question on screen.
+  // The tutor's answer to his question, or its explanation, for the question on screen.
+  // `asking` is the question box he opened with Ask a question (null when it's closed).
+  const [asking, setAsking] = useState<string | null>(null);
   const [aid, setAid] = useState<{ id: string; mode: QuizHelpMode; text: string; busy: boolean; error?: string } | null>(null);
   const aidCtrl = useRef<AbortController | null>(null);
   const stopAid = () => {
+    setAsking(null);
     aidCtrl.current?.abort();
     aidCtrl.current = null;
     setAid(null);
@@ -134,6 +137,13 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
       else return setFinished(true);
     } else if (i >= queue.length - 1) return setFinished(true);
     setI(i + 1);
+    scrollUp();
+  };
+  /** Back to the one before: it shows his answer as he left it, and Next carries on from there. */
+  const back = () => {
+    if (i === 0) return;
+    stopAid();
+    setI(i - 1);
     scrollUp();
   };
   /** Skip this question: it counts as not right, shows its answer on the score screen, and doesn't come back. */
@@ -284,9 +294,16 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   return (
     <div ref={top} className="flex scroll-mt-4 flex-col gap-6">
       <div>
-        <p className="tnum text-sm text-ink-3" aria-live="polite">
-          {firstPass ? `Question ${i + 1} of ${n}` : `One more look · ${i - n + 1} of ${missedCount}`}
-        </p>
+        <div className="flex min-h-8 items-center justify-between gap-3">
+          <p className="tnum text-sm text-ink-3" aria-live="polite">
+            {firstPass ? `Question ${i + 1} of ${n}` : `One more look · ${i - n + 1} of ${missedCount}`}
+          </p>
+          {i > 0 && (
+            <Button variant="ghost" size="sm" onClick={back} icon={<ArrowLeft className="size-4" strokeWidth={1.75} />}>
+              Back
+            </Button>
+          )}
+        </div>
         <div className="mt-2 h-0.5 w-full rounded-full bg-line" aria-hidden="true">
           <div
             className="h-full origin-left rounded-full bg-accent transition-transform duration-[240ms] ease-[var(--ease-out)]"
@@ -310,7 +327,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         <div className="rounded-xl border border-line-strong bg-surface p-4" aria-live="polite">
           <p className="mb-1.5 flex items-center gap-2 text-sm font-medium text-accent">
             <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            {aid.mode === 'nudge' ? 'A nudge from the tutor' : 'The tutor explains'}
+            {aid.mode === 'ask' ? 'The tutor' : 'The tutor explains'}
             {aid.busy && <Spinner />}
           </p>
           <p className="text-[0.9375rem] leading-relaxed">{aid.error ?? aid.text}</p>
@@ -330,19 +347,48 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <Button variant="ghost" size="sm" onClick={skip} icon={<Eye className="size-4" strokeWidth={1.75} />}>
-            {firstPass ? 'Show me the answer' : 'Show me'}
-          </Button>
-          {!firstPass && (
-            <Button variant="ghost" size="sm" onClick={() => { stopAid(); setFinished(true); }}>
-              Skip the rest and see my score
+          {help && asking === null && !(aid && aid.id === q.id && aid.busy) && (
+            <Button variant="ghost" size="sm" onClick={() => setAsking('')} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
+              Ask a question
             </Button>
           )}
-          {help && !(aid && aid.id === q.id) && (
-            <Button variant="ghost" size="sm" onClick={() => void askAid(q, 'nudge')} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
-              Give me a nudge
-            </Button>
+          {help && asking !== null && (
+            <form
+              className="flex w-full items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const text = asking.trim();
+                if (!text) return;
+                setAsking(null);
+                void askAid(q, 'ask', text);
+              }}
+            >
+              <input
+                autoFocus
+                value={asking}
+                maxLength={400}
+                onChange={(e) => setAsking(e.target.value)}
+                onKeyDown={(e) => e.key === 'Escape' && setAsking(null)}
+                placeholder="What’s confusing you about this one?"
+                aria-label="Your question for the tutor"
+                className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-ink-3 focus-visible:border-accent"
+              />
+              <Button type="submit" variant="primary" size="sm" disabled={!asking.trim()} aria-label="Ask the tutor" icon={<ArrowUp className="size-4" strokeWidth={2} />}>
+                Ask
+              </Button>
+            </form>
           )}
+          {/* giving up on a question sits on the far right, away from asking for help */}
+          <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {!firstPass && (
+              <Button variant="ghost" size="sm" onClick={() => { stopAid(); setFinished(true); }}>
+                Skip the rest and see my score
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={skip} icon={<Eye className="size-4" strokeWidth={1.75} />}>
+              {firstPass ? 'Show me the answer' : 'Show me'}
+            </Button>
+          </span>
         </div>
       )}
     </div>
