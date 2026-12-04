@@ -5,13 +5,18 @@ import type { Concept } from '../types';
 // except ... as e, else, finally, raise (in functions and in a class method that checks its input), and an exception
 // leaving a function and reaching its caller. Custom exception classes need inheritance, which CS 100 never teaches,
 // so lessons raise the built-in ValueError only. This is the last topic, so every lesson leans on earlier ones.
+// Her Module 12 slides teach the bare except: first (it catches everything), then naming the type, a tuple of types in
+// one handler, except Exception as ex: as a last catch-all, a while True retry loop with break, IndexError from
+// parts[1], syntax vs runtime ("erroneous state") errors, the default exception handler, and her list of error types.
 export const exceptions: Concept = {
   id: 'exceptions',
   title: 'Exceptions',
   blurb: 'Keep a program running when something goes wrong: catch errors, raise your own, and clean up either way.',
   allowed: [
-    'try: / except ErrorName:', 'several except blocks after one try', 'except ErrorName as e: and print(e)',
-    'else: and finally: after try', 'raise ValueError("message")', 'ValueError ZeroDivisionError KeyError IndexError FileNotFoundError',
+    'try: / except ErrorName:', 'bare except: (catches every kind)', 'several except blocks after one try',
+    'except (ErrorA, ErrorB): (a tuple of kinds)', 'except ErrorName as e: and print(e)', 'except Exception as ex: as the last handler',
+    'while True: with try and break (ask again until the input is good)',
+    'else: and finally: after try', 'raise ValueError("message")', 'ValueError ZeroDivisionError KeyError IndexError FileNotFoundError TypeError NameError',
     'f = open(name) and f.close()', 'lists', 'dictionaries', 'functions', 'classes with __init__ and methods',
     'if/elif/else', 'while/for', 'f-strings with :.2f',
   ],
@@ -22,15 +27,15 @@ export const exceptions: Concept = {
       title: 'Catching a bad value with try and except',
       define: [
         'Sometimes a line cannot do its job. int("ten") has no number to make, so Python stops the whole program with an error message.',
-        'Python calls that kind of error an exception. Each kind has a name. int("ten") raises a ValueError, and the program crashes right there.',
+        'There are two kinds of error. A syntax error, like a missing colon, stops Python before anything runs. A runtime (state) error happens while it runs.',
+        'A runtime error makes an error object called an exception. Each kind has a name. int("ten") raises a ValueError, and the program crashes there.',
         'Think of a cashier scanning groceries. When one item will not scan, they do not close the store. They type the code in by hand and keep going.',
-        'try: marks the lines that might fail, like the scanner. except ValueError: is plan B. It runs only if a line inside try raises a ValueError.',
-        'If nothing goes wrong, every line in try runs and the except block is skipped, as if it were not there.',
-        'If a line in try fails, Python skips the rest of try and jumps into except. Lines in try that already ran stay done. Then it carries on below.',
+        'try: marks the lines that might fail, like the scanner. except: is plan B. If a line in try raises an error, except runs. That is called catching it.',
+        'A bare except: catches every kind. except ValueError: is more precise: it catches only ValueError, so dividing by zero would still crash.',
+        'If nothing goes wrong, except is skipped. If a line in try fails, the rest of try is skipped and except runs. Lines that already ran stay done.',
         'The catch: only lines inside try are protected. Write n = int(input()) above the try and a bad value still crashes the program.',
-        'And except ValueError: catches only ValueError. A different kind, like dividing by zero, still crashes. Name the kind you expect.',
-        'Why not test with .isdigit() first? It says no to "-5", which int() reads fine. With try, int() itself decides what counts as a number.',
-        'Official terms: an exception is an error that happens while a program runs. A try block holds code that may raise one, and an except block handles it.',
+        'To ask again until the value is good, wrap it in while True:. Put break right after int(input()) inside try, so only a good value ends the loop.',
+        'Official terms: an exception is an error while a program runs. With no except to catch it, the default exception handler prints it and stops.',
       ].join('\n'),
       example: 'entries = ["12", "ten", "-3"]\ntotal = 0\nfor text in entries:\n    try:\n        total += int(text)\n    except ValueError:\n        print(f"Skipped {text}")\nprint("Total:", total)',
       walkthrough: [
@@ -120,12 +125,12 @@ export const exceptions: Concept = {
         'Different lines fail in different ways. A missing dictionary key, a list position past the end, and dividing by zero are three different errors.',
         'Each has its own name. d["zz"] with no "zz" key raises KeyError. nums[9] on a short list raises IndexError. 10 / 0 raises ZeroDivisionError.',
         'Think of a help desk with a window for each problem: lost cards here, refunds there. Each problem goes to the window with its name on it.',
-        'One try can have several except blocks, one for each kind. Python checks them top to bottom and runs only the first one that matches.',
-        'After that one handler runs, the others are skipped, and the program carries on below the whole try statement.',
-        'except Exception: matches nearly every kind. Put it first and it grabs everything, so the handlers under it never get a turn.',
-        'So list them from specific to general: KeyError, IndexError, and so on first. A catch-all, if you want one at all, goes last.',
+        'One try can have several except blocks, one per kind. Python checks them top to bottom, runs only the first match, and skips the rest.',
+        'When two kinds need the same message, name both in one handler: except (ValueError, FileNotFoundError): catches either one.',
         'except KeyError as e: also gives the error a name, e. print(e) shows Python\'s own message. For a KeyError that is the missing key, in quotes.',
-        'The catch: a bare except: with no name catches every error, even a typo in your own code. It hides real bugs, so name the kinds you expect.',
+        'except Exception as ex: with print(ex) catches nearly every kind and shows its message. Put it last, as the catch-all for what you did not expect.',
+        'Put a catch-all first and it grabs everything, so the handlers under it never get a turn. List them from specific to general.',
+        'A bare except: also catches everything, typos included. That is the basic form. Naming the kinds you expect is more precise and shows real bugs.',
         'Official terms: each except block is an exception handler. Multiple handlers can follow one try, and only the first matching handler runs.',
       ].join('\n'),
       example: 'prices = {"tea": 3, "cake": 5}\norders = ["tea", "pie", "cake"]\nfor i in [0, 1, 5]:\n    try:\n        item = orders[i]\n        print(item, prices[item])\n    except KeyError as e:\n        print("No price for", e)\n    except IndexError:\n        print("No order", i)',
@@ -168,12 +173,12 @@ export const exceptions: Concept = {
         hints: [
           'Inside try, look the dish up in menu and divide by int(people). Print the share with :.2f.',
           'Write one except block per error name: KeyError, ValueError, ZeroDivisionError.',
-          'Each handler prints its own message. A bare except: would give every problem the same message.',
+          'Each handler prints its own message. One bare except: would catch all three, but then every problem gets the same message.',
         ],
         reference:
           'menu = {"pizza": 24, "salad": 9, "soup": 6}\ndish = input()\npeople = input()\ntry:\n    share = menu[dish] / int(people)\n    print(f"Each pays ${share:.2f}")\nexcept KeyError:\n    print(f"No dish: {dish}")\nexcept ValueError:\n    print("People must be a number")\nexcept ZeroDivisionError:\n    print("Nobody to split with")',
         wrong: [
-          // one bare except for everything
+          // one handler for everything, so every problem gets the same message
           'menu = {"pizza": 24, "salad": 9, "soup": 6}\ndish = input()\npeople = input()\ntry:\n    share = menu[dish] / int(people)\n    print(f"Each pays ${share:.2f}")\nexcept:\n    print(f"No dish: {dish}")',
           // the catch-all comes first, so the named handlers never run
           'menu = {"pizza": 24, "salad": 9, "soup": 6}\ndish = input()\npeople = input()\ntry:\n    share = menu[dish] / int(people)\n    print(f"Each pays ${share:.2f}")\nexcept Exception:\n    print(f"No dish: {dish}")\nexcept ValueError:\n    print("People must be a number")\nexcept ZeroDivisionError:\n    print("Nobody to split with")',
@@ -198,6 +203,7 @@ export const exceptions: Concept = {
         'That is where the reading goes. Keep try short, just the line that can fail, so you know exactly which line your except is answering for.',
         'The catch: if open() failed, f was never made. Using f below the except, as if nothing happened, crashes with a NameError.',
         'So every line that uses f goes in the else block, including f.close() once you are done reading.',
+        'Reading can fail too. A line with no comma splits into one piece, so parts[1] raises IndexError. Catch it like any other kind.',
         'Official terms: FileNotFoundError is raised when open() can not find the file. An else clause runs only if the try block raised no exception.',
       ].join('\n'),
       example: 'for name in ["tea.txt", "coffee.txt"]:\n    try:\n        f = open(name)\n    except FileNotFoundError:\n        print(f"No file named {name}")\n    else:\n        print(name, "has", len(f.readlines()), "lines")\n        f.close()',
@@ -280,7 +286,7 @@ export const exceptions: Concept = {
           'name = input()\ntry:\n    f = open(name)\nexcept FileNotFoundError:\n    print(f"No file named {name}")\nscores = {}\nfor line in f:\n    parts = line.strip().split(",")\n    scores[parts[0]] = int(parts[1])\nf.close()\nif len(scores) == 0:\n    print("0 students")\nelse:\n    top = ""\n    for student in scores:\n        if top == "" or scores[student] > scores[top]:\n            top = student\n    print(f"{len(scores)} students, top: {top} ({scores[top]})")',
           // scores kept as text
           'name = input()\ntry:\n    f = open(name)\nexcept FileNotFoundError:\n    print(f"No file named {name}")\nelse:\n    scores = {}\n    for line in f:\n        parts = line.strip().split(",")\n        scores[parts[0]] = parts[1]\n    f.close()\n    if len(scores) == 0:\n        print("0 students")\n    else:\n        top = ""\n        for student in scores:\n            if top == "" or scores[student] > scores[top]:\n                top = student\n        print(f"{len(scores)} students, top: {top} ({scores[top]})")',
-          // treats an empty file as missing
+          // one handler for everything, and an empty file crashes into it, so it is reported as missing
           'name = input()\ntry:\n    f = open(name)\n    scores = {}\n    for line in f:\n        parts = line.strip().split(",")\n        scores[parts[0]] = int(parts[1])\n    f.close()\n    top = ""\n    for student in scores:\n        if top == "" or scores[student] > scores[top]:\n            top = student\n    print(f"{len(scores)} students, top: {top} ({scores[top]})")\nexcept:\n    print(f"No file named {name}")',
         ],
       },
@@ -290,6 +296,7 @@ export const exceptions: Concept = {
       title: 'Raising your own errors with raise',
       define: [
         'Python raises errors when it can not do something. Your own code can raise one too, when it is handed a value that makes no sense.',
+        'Python raises its own kinds: TypeError ("5" + 5), NameError (a name never set), OverflowError (a float too big), KeyboardInterrupt (Ctrl-C).',
         'A test score of 150, or a negative price, is not a Python mistake. Python would store it happily. Only your program knows it is wrong.',
         'Think of a ticket scanner at a stadium gate. A bad ticket is not let through quietly. It beeps red, and the guard decides what happens next.',
         'raise ValueError("Score must be 0 to 100") is that beep. It stops the function right there, like return does, but with an error instead of a value.',
@@ -488,7 +495,7 @@ export const exceptions: Concept = {
           'def total_in(name):\n    f = open(name)\n    total = 0\n    for line in f:\n        total += int(line)\n    f.close()\n    return total\n\nname = input()\nwhile name != "done":\n    try:\n        print(f"{name}: {total_in(name)}")\n    except FileNotFoundError:\n        print(f"{name}: missing")\n    except ValueError:\n        print(f"{name}: bad data")\n    name = input()',
           // open() inside try: finally then uses an f that was never made
           'def total_in(name):\n    try:\n        f = open(name)\n        total = 0\n        for line in f:\n            total += int(line)\n        return total\n    finally:\n        f.close()\n\nname = input()\nwhile name != "done":\n    try:\n        print(f"{name}: {total_in(name)}")\n    except FileNotFoundError:\n        print(f"{name}: missing")\n    except ValueError:\n        print(f"{name}: bad data")\n    name = input()',
-          // bare except in the caller gives every problem the same message
+          // one handler in the caller gives every problem the same message
           'def total_in(name):\n    f = open(name)\n    try:\n        total = 0\n        for line in f:\n            total += int(line)\n        return total\n    finally:\n        f.close()\n\nname = input()\nwhile name != "done":\n    try:\n        print(f"{name}: {total_in(name)}")\n    except:\n        print(f"{name}: missing")\n    name = input()',
           // return inside the loop stops after the first line
           'def total_in(name):\n    f = open(name)\n    try:\n        total = 0\n        for line in f:\n            total += int(line)\n            return total\n        return total\n    finally:\n        f.close()\n\nname = input()\nwhile name != "done":\n    try:\n        print(f"{name}: {total_in(name)}")\n    except FileNotFoundError:\n        print(f"{name}: missing")\n    except ValueError:\n        print(f"{name}: bad data")\n    name = input()',

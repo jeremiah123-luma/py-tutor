@@ -85,7 +85,12 @@ export const cheatsheet: CheatSection[] = [
         note: 'A value can be a list: the key gets the list, then [0] or append() works on it',
       },
       { note: 'Adding or deleting keys inside for k in d: crashes. Loop over list(d) instead', trap: true },
-      { note: 'd[[1, 2]] = 0 crashes: a list can\'t be a key (TypeError). Use a string or number', trap: true },
+      {
+        code: 'seats = {}\nseats[(1, 2)] = "Ana"\nseats[tuple([3, 1])] = "Ben"\nprint(seats[(1, 2)], len(seats))',
+        out: 'Ana 2',
+        note: 'A tuple can be a key. A list can\'t: d[[1, 2]] is TypeError (unhashable)',
+        trap: true,
+      },
     ],
   },
   {
@@ -124,9 +129,9 @@ export const cheatsheet: CheatSection[] = [
       },
       {
         files: { 'pets.txt': 'cat\ndog\n' },
-        code: 'f = open("pets.txt")\na = f.read()\nb = f.read()\nf.close()\nprint(len(a), len(b))',
-        out: '8 0',
-        note: 'Your place never jumps back to the top: a second read() gives an empty string',
+        code: 'f = open("pets.txt")\nprint(f.read(2))\nrest = f.read()\nprint(len(rest), len(f.read()))\nf.close()',
+        out: 'ca\n6 0',
+        note: 'read(n) reads n characters from the cursor. The cursor never jumps back up',
         trap: true,
       },
       {
@@ -156,12 +161,22 @@ export const cheatsheet: CheatSection[] = [
       {
         code: 'f = open("log.txt", "w")\nf.write("first")\nf.write("second")\nf.close()\nf = open("log.txt")\nprint(f.read())\nf.close()',
         out: 'firstsecond',
-        note: 'write() never starts a new line for you. Add "\\n" yourself',
+        note: 'write() never starts a new line for you. Add "\\n" yourself, and close()',
         trap: true,
       },
-      { note: 'f.write(42) crashes: write() only takes a string. Use f.write(str(42) + "\\n")', trap: true },
-      { note: 'Modes: "r" read (what you get if you leave it out), "w" write, "a" append' },
-      { note: 'Always f.close(). When writing, closing makes sure the text lands in the file' },
+      {
+        code: 'f = open("log.txt", "w")\nn = f.write("hi\\n")\nf.close()\nprint(n)',
+        out: '3',
+        note: 'write() returns how many characters it wrote. f.write(42) crashes: strings only',
+        trap: true,
+      },
+      { note: 'Modes: "r" read (the default, same as "rt"), "w" write, "a" append, "r+" both' },
+      {
+        files: { 'pets.txt': 'cat\ndog\n' },
+        code: 'def count_lines(name):\n    f = open(name)\n    n = len(f.readlines())\n    f.close()\n    return n\nprint(count_lines("pets.txt"))',
+        out: '2',
+        note: 'File name as a parameter: open(name), not open("name"). Close before return',
+      },
     ],
   },
   {
@@ -180,7 +195,7 @@ export const cheatsheet: CheatSection[] = [
       {
         code: 'class Employee:\n    def __init__(self):\n        self.wage = 10\n    def calculate_pay(self, hours):\n        return self.wage * hours\nalice = Employee()\nprint(alice.calculate_pay(3))',
         out: '30',
-        note: 'The def lists self but the call does not: Python fills in self for you',
+        note: 'The call skips self: Python fills it in. A return prints nothing without print()',
       },
       {
         code: 'class Counter:\n    def __init__(self):\n        self.count = 0\n        count = 5\nc = Counter()\nprint(c.count)',
@@ -201,9 +216,9 @@ export const cheatsheet: CheatSection[] = [
         trap: true,
       },
       {
-        code: 'class Time:\n    gmt_offset = 0\ntime1 = Time()\ntime2 = Time()\nTime.gmt_offset = -8\nprint(time1.gmt_offset, time2.gmt_offset)',
-        out: '-8 -8',
-        note: 'A class attribute sits in the class, outside every method. All objects share it',
+        code: 'class Time:\n    """ A time of day """\n    gmt_offset = 0\ntime1 = Time()\ntime2 = Time()\nTime.gmt_offset = -8\nprint(Time.gmt_offset, time1.gmt_offset, time2.gmt_offset)',
+        out: '-8 -8 -8',
+        note: 'Class data (class attribute): outside every method, shared. Read Time.x or obj.x',
       },
       {
         code: 'class Time:\n    gmt_offset = 0\ntime1 = Time()\ntime1.gmt_offset = -8\nprint(Time.gmt_offset, time1.gmt_offset)',
@@ -223,7 +238,11 @@ export const cheatsheet: CheatSection[] = [
         note: 'Each line of a file: strip(), split(","), then hand the pieces to the class',
       },
       { note: 'Make the empty list once, before the loop. Inside, it is emptied on every line', trap: true },
-      { note: 'A method that returns prints nothing by itself: print(alice.calculate_pay())' },
+      {
+        code: 'class Stop:\n    def __init__(self, x, y):\n        self.x = x\n        self.y = y\n    def gap_to(self, other):\n        return (other.x - self.x, other.y - self.y)\nprint(Stop(1, 2).gap_to(Stop(4, 6)))',
+        out: '(3, 4)',
+        note: 'A method can take another object (other), read other.x, and return a tuple',
+      },
     ],
   },
   {
@@ -289,8 +308,12 @@ export const cheatsheet: CheatSection[] = [
         out: '42.16 km',
         note: ':.2f shows 2 digits after the decimal point. The last digit is rounded',
       },
-      { note: 'Binary place values are 8 4 2 1, so 1011 is 8 + 2 + 1 = 11' },
-      { note: 'A byte is 8 bits. A bit is a single 0 or 1' },
+      {
+        code: 'print(abs(-7), min(4, -2, 9), int(2.9), int(), 2 + 3.0)',
+        out: '7 -2 2 0 5.0',
+        note: 'abs() drops the sign. min() takes many values. int(2.9) cuts decimals',
+      },
+      { note: 'A byte is 8 bits. Binary places are 8 4 2 1, so 1011 is 8 + 2 + 1 = 11' },
     ],
   },
   {
@@ -335,14 +358,14 @@ export const cheatsheet: CheatSection[] = [
         note: 'remove(x) takes out the first x only. del nums[i] removes by position',
       },
       {
-        code: 'nums = [3, 1, 2]\nprint(min(nums), max(nums), sum(nums), len(nums))',
-        out: '1 3 6 3',
-        note: 'min(), max(), sum() and len() work on a whole list',
+        code: 'nums = [3, 1, 2]\nprint(min(nums), max(nums), sum(nums), len(nums))\nprint(3 * "ab", 2 * [0])',
+        out: '1 3 6 3\nababab [0, 0]',
+        note: 'min(), max(), sum() and len() work on a whole list. * repeats a string or list',
       },
       {
-        code: 'due = (2026, 12, 19)\nprint(due[0], len(due))',
-        out: '2026 3',
-        note: 'A tuple reads like a list, but it can\'t change: due[0] = 2027 is an error',
+        code: 'due = 2026, 12, 19\nprint(due[0], len(due), 2 * (1, 2))',
+        out: '2026 3 (1, 2, 1, 2)',
+        note: 'Commas make a tuple. It can\'t change and has no append() (AttributeError)',
       },
       {
         code: 'pets = ["cat", "dog"]\nsame = pets\nprint(same is pets, pets[:] is pets)',
@@ -373,7 +396,7 @@ export const cheatsheet: CheatSection[] = [
       {
         code: 'if 3 > 5:\n    print("inside")\nprint("after")',
         out: 'after',
-        note: 'Only the indented lines belong to the if. The next line runs either way',
+        note: 'if condition: runs only its indented code block. The next line runs either way',
       },
       {
         code: 'battery = 20\nprint(battery < 20, battery <= 20)',
@@ -455,11 +478,16 @@ export const cheatsheet: CheatSection[] = [
         note: 'Start total = 0 before the loop. Inside the loop it goes back to 0 on every pass',
         trap: true,
       },
-      { note: 'Removing while looping over the same list skips one. Loop over a copy, nums[:]', trap: true },
+      { note: 'Removing while looping skips one. Appending never ends. Loop over nums[:]', trap: true },
       {
-        code: 'nums = [-5, -2, -9]\nprint(max(nums), min(nums), sum(nums))',
-        out: '-2 -9 -16',
-        note: 'Finding the biggest by hand: start at the first item, not 0 (negatives lose)',
+        code: 'nums = [-5, -2, -9]\nbig = nums[0]\nfor n in nums:\n    if n > big:\n        big = n\nprint(big, max(nums))',
+        out: '-2 -2',
+        note: 'Biggest by hand: start at nums[0], not 0 (negatives lose). Exams may ban max()',
+      },
+      {
+        code: 'for p in (2, 4):\n    print(p, end="!!!")',
+        out: '2!!!4!!!',
+        note: 'A tuple loops like a list. end= can be any string, like "!!!"',
       },
       {
         code: 'grid = [[1, 2], [3, 4]]\nprint(grid[1][0], grid[0], len(grid))',
@@ -500,8 +528,7 @@ export const cheatsheet: CheatSection[] = [
         trap: true,
       },
       { note: 'show(5) * 2 crashes when show() only prints: None times 2 is an error', trap: true },
-      { note: 'return ends the function at once. Lines after it do not run' },
-      { note: 'A return indented inside a loop answers after the first pass. Check the indent', trap: true },
+      { note: 'return ends the function at once. Inside a loop, it answers on the first pass', trap: true },
       {
         code: 'def min_max(nums):\n    return min(nums), max(nums)\nprint(min_max([3, 1, 2]))',
         out: '(1, 3)',
@@ -520,7 +547,12 @@ export const cheatsheet: CheatSection[] = [
         note: 'bonus = 99 inside a function makes a new local. The global bonus does not change',
         trap: true,
       },
-      { note: 'A function can read a global variable. A local is gone when the function ends' },
+      {
+        code: 'count = 0\ndef bump():\n    global count\n    count = count + 1\nbump()\nprint(count)',
+        out: '1',
+        note: 'global count as the first line lets the function change the global count',
+      },
+      { note: 'Each call has its own local namespace. Lookup: local, then global, then builtins' },
       {
         code: 'def add_zero(nums):\n    nums.append(0)\nscores = [1]\nadd_zero(scores)\nprint(scores)',
         out: '[1, 0]',
@@ -545,20 +577,21 @@ export const cheatsheet: CheatSection[] = [
         trap: true,
       },
       {
-        code: 'email = "ana@njit.edu"\nprint(email.find("@"), email.find("#"), email.count("n"))',
-        out: '3 -1 2',
-        note: 'find() gives the first index, or -1 when it comes up empty. It is not an error',
+        code: 's = "banana"\nprint(s.find("a"), s.find("a", 2), s.rfind("a"), s.find("z"))',
+        out: '1 3 5 -1',
+        note: 'find(x, start) looks from start, rfind(x) finds the last. Missing gives -1',
         trap: true,
       },
       {
-        code: 's = "banana"\nprint(s.find("a"), s.find("a", 2), s.rfind("a"))',
-        out: '1 3 5',
-        note: 'find(x, start) begins looking at start. rfind(x) gives the last one',
+        code: 'email = "ana@njit.edu"\nprint(email.index("@"), email.count("n"))',
+        out: '3 2',
+        note: 'index() finds like find(), but a missing value crashes (ValueError)',
+        trap: true,
       },
       {
-        code: 'name = "notes.txt"\nprint(name.startswith("no"), name.endswith(".txt"), "te" in name)',
-        out: 'True True True',
-        note: 'startswith(), endswith() and in all answer True or False',
+        code: 'name = "Notes.txt"\nprint(name.startswith("no"), name.endswith(".txt"), "te" in name)',
+        out: 'False True True',
+        note: 'startswith(), endswith(), in and == answer True or False. Capitals count',
       },
       {
         code: 's = "a-b-c"\nprint(s.replace("-", "+"), s.replace("-", "+", 1))',
@@ -566,9 +599,14 @@ export const cheatsheet: CheatSection[] = [
         note: 'replace(old, new) changes every old. A third value limits how many',
       },
       {
-        code: 'raw = "  hi there \\n"\nprint(raw.strip() + "!")',
-        out: 'hi there!',
-        note: 'strip() cuts spaces and newlines off both ends, never out of the middle',
+        code: 'raw = "  hi there \\n"\nprint(raw.strip() + "!", "(hey!)".strip("()!"))',
+        out: 'hi there! hey',
+        note: 'strip() trims both ends, never the middle. strip("()!") trims those instead',
+      },
+      {
+        code: 'import string\nfor w in "Hi, you!".split():\n    print(w.strip(string.punctuation))',
+        out: 'Hi\nyou',
+        note: 'import string: w.strip(string.punctuation) cleans one word at a time',
       },
       {
         code: 'print("42".isdigit(), "-3".isdigit(), "20.5".isdigit())',
@@ -577,9 +615,9 @@ export const cheatsheet: CheatSection[] = [
         trap: true,
       },
       {
-        code: 'print("abc1".isalnum(), "ABC".isupper(), "aB".islower(), " ".isspace())',
-        out: 'True True False True',
-        note: 'isalnum: letters or digits. isupper, islower: the case. isspace: only spaces',
+        code: 'print("abc1".isalnum(), "abc1".isalpha(), "ABC".isupper(), " ".isspace())',
+        out: 'True False True True',
+        note: 'isalnum: letters or digits. isalpha: letters only. isupper/islower. isspace',
       },
       {
         code: 's = "abc"\nif s.isdigit:\n    print("always runs")',
@@ -596,13 +634,12 @@ export const cheatsheet: CheatSection[] = [
       {
         code: 'print("-".join(["a", "b", "c"]), " ".join(["hi", "you"]))',
         out: 'a-b-c hi you',
-        note: 'join: the separator comes first, then the dot, and the list goes inside',
+        note: 'join: separator first, list inside. ", ".join([1, 2]) crashes: strings only',
       },
-      { note: '", ".join([1, 2]) crashes: join() needs a list of strings (TypeError)', trap: true },
       {
-        code: 'print("YES" == "yes", "YES".lower() == "yes")',
-        out: 'False True',
-        note: 'Compare strings with ==. Capitals count, so lower() both sides first if needed',
+        code: 'print("{} is {}".format("Ana", 19), "{:.2f}".format(2.5))\nprint("It\\\'s\\tok")',
+        out: 'Ana is 19 2.50\nIt\'s\tok',
+        note: 'format() fills each {} in order. {:.2f}: 2 decimals. \\\' \\" \\n \\t are escapes',
       },
     ],
   },
@@ -624,9 +661,13 @@ export const cheatsheet: CheatSection[] = [
       {
         code: 'left = ["a", "b", "c"]\nwhile len(left) > 0:\n    print(left.pop(), end=",")',
         out: 'c,b,a,',
-        note: 'A while loop fits when you can not tell the number of passes ahead of time',
+        note: 'Can\'t tell the number of passes ahead of time? while. Know it? for',
       },
-      { note: 'Know the number of passes before the loop? Use for. If not, use while' },
+      {
+        code: 'a, b = 1, 2\nwhile b < 10:\n    a, b = b, a + b\nprint(a, b)',
+        out: '8 13',
+        note: 'a, b = b, a + b works out the right side from the old values first',
+      },
       {
         code: 'while True:\n    print("one pass")\n    break',
         out: 'one pass',
@@ -639,7 +680,7 @@ export const cheatsheet: CheatSection[] = [
       },
       { note: 'continue gives up on one pass. break gives up on the whole loop', trap: true },
       { note: 'Sentinel: check for the stop value before you use it, or it gets treated as data', trap: true },
-      { note: 'Set count and total to 0 before the loop, not inside it' },
+      { note: 'A return inside the loop body ends the function on the first pass', trap: true },
       {
         code: 'for row in range(2):\n    for col in range(3):\n        print(row, col, end="|")',
         out: '0 0|0 1|0 2|1 0|1 1|1 2|',
@@ -683,14 +724,14 @@ export const cheatsheet: CheatSection[] = [
         note: 'as e gives the error a name. For a KeyError, print(e) shows the missing key',
       },
       {
-        code: 'try:\n    print(10 / 0)\nexcept ValueError:\n    print("bad value")\nexcept ZeroDivisionError:\n    print("divide by zero")',
-        out: 'divide by zero',
-        note: 'Several excepts: only the first one that matches runs. The others are skipped',
+        code: 'try:\n    print(10 / 0)\nexcept ValueError:\n    print("bad value")\nexcept Exception as ex:\n    print(ex)',
+        out: 'division by zero',
+        note: 'Only the first matching except runs. except Exception as ex: goes last',
       },
       {
-        code: 'nums = [1, 2]\ntry:\n    print(nums[9])\nexcept IndexError:\n    print("no such position")',
-        out: 'no such position',
-        note: 'A list position past the end raises IndexError',
+        code: 'nums = [1, 2]\ntry:\n    print(nums[9])\nexcept:\n    print("something went wrong")',
+        out: 'something went wrong',
+        note: 'Bare except: catches every kind (here IndexError). Naming one is more precise',
       },
       {
         code: 'try:\n    f = open("coffee.txt")\nexcept FileNotFoundError:\n    print("No file named coffee.txt")',
@@ -713,9 +754,13 @@ export const cheatsheet: CheatSection[] = [
         note: 'raise stops right there with your message. The caller prints it with print(e)',
       },
       { note: 'Only lines inside try are protected. int(input()) above the try still crashes', trap: true },
-      { note: 'except ValueError: catches only ValueError. A different kind still crashes', trap: true },
-      { note: 'raise is not print: print keeps going, raise stops the function', trap: true },
-      { note: 'With no try in the function, the error travels back to the caller' },
+      {
+        code: 'try:\n    f = open("ages.txt")\nexcept (ValueError, FileNotFoundError):\n    print("bad value or no file")',
+        out: 'bad value or no file',
+        note: 'One handler for several kinds: name them in parentheses, as a tuple',
+      },
+      { note: 'raise is not print: raise stops the function and travels back to the caller', trap: true },
+      { note: 'Ask until good: while True:, then try: int(input()) and break. except prints why' },
     ],
   },
 ];

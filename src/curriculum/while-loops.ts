@@ -3,6 +3,9 @@ import type { Concept } from '../types';
 // Matches zyBooks Module 8 (ch 9): while loops and iterations, sentinel values, % 10 and // 10 digit loops,
 // counting with a loop variable and compound operators (+= -= *= /=), while vs. for (for with range when the count
 // is known), nested loops (rows and columns, chr/ord), break and continue. The chapter does not teach loop else.
+// The instructor's Module 8 slides add the traps in the last lesson: return inside a loop body, while True: over a
+// list index, a continue that skips the update, and multiple assignment (a, b = b, a + b). Her Module 7 slides list
+// .isalpha() and .format(), so both are allowed here.
 export const whileLoops: Concept = {
   id: 'while-loops',
   title: 'while loops',
@@ -11,13 +14,14 @@ export const whileLoops: Concept = {
     'while condition: loops', 'while True: with break', 'sentinel values read with input()', 'loop variables, counters and totals',
     'compound operators += -= *= /= //=', '% and // on whole numbers', 'for loops and range()', 'nested loops',
     'break and continue', 'print(..., end="")', 'ord() and chr()', 'if/elif/else', 'strings and string methods, split/join',
-    'lists and tuples', 'functions', 'f-strings with :.2f', 'import math / import random',
+    'lists and tuples', 'functions', 'return inside or after a loop', 'multiple assignment a, b = b, a + b',
+    'f-strings with :.2f', '.format()', '.isalpha()', 'import math / import random',
   ],
   banned: [
     'loop else (while ... else, for ... else is not taught)', 'list comprehension', 'lambda', 'try/except',
-    'dictionaries (Module 10)', 'open() and files (Module 9)', 'classes (Module 11)', 'global',
+    'dictionaries (Module 10)', 'open() and files (Module 9)', 'classes (Module 11)',
     'enumerate(), any(), all() (skipped by the instructor)',
-    '.isalpha() .lstrip() .rstrip() .swapcase() .format() (not listed in Module 7)',
+    '.lstrip() .rstrip() .swapcase() (not in the zyBook or the slides)',
   ],
   lessons: [
     {
@@ -412,6 +416,80 @@ export const whileLoops: Concept = {
           'total = 0\nwhile True:\n    num = int(input())\n    if num == 0:\n        break\n    if num > 100:\n        print("Too big")\n        break\n    total += num\nprint(f"Total: {total}")',
           'total = 0\nwhile True:\n    num = int(input())\n    if num == 0:\n        break\n    if num < 0:\n        continue\n    total += num\n    if num > 100:\n        print("Too big")\n        break\nprint(f"Total: {total}")',
           'total = 0\nwhile True:\n    num = int(input())\n    if num == 0:\n        break\n    if num < 0:\n        continue\n    if num >= 100:\n        print("Too big")\n        break\n    total += num\nprint(f"Total: {total}")',
+        ],
+      },
+    },
+    {
+      subskill: 'loop-traps',
+      title: 'Loop traps: an early return, running off a list, two updates at once',
+      define: [
+        'Most loop bugs on a test are not typos. The code runs, but it stops too soon, crashes at the end, or never stops at all.',
+        'Picture checking every locker in a hallway. Stop after the first one and you missed the rest. Walk past the last one and you hit a wall.',
+        'return ends the whole function at once, loop and all. A return inside the loop body runs on the first pass, so there is never a second pass.',
+        'So when a function adds things up in a loop, the return goes after the loop, lined up with the while, not indented under it.',
+        'while True: with an index walks a list one spot at a time. If no break stops it at the end, nums[i] runs off the end: IndexError.',
+        'continue jumps straight back to the condition. If the line that moves the loop forward sits after the continue, it is skipped and the loop never ends.',
+        'In nested loops, break and continue only touch the loop they sit in. A break in the inner loop ends the inner loop. The outer one keeps going.',
+        'x, y = y, x + y changes two names at once. Python works out both values on the right first, from the old x and y, then stores them.',
+        'The catch: x = y and then y = x + y on two lines is not the same. By the second line x has already changed, so y gets the wrong sum.',
+        'Official terms: return exits the function immediately. break exits only the innermost loop. An infinite loop never has a False condition.',
+      ].join('\n'),
+      example:
+        'def rounds_until(goal):\n    x, y = 2, 1\n    rounds = 0\n    while y < goal:\n        x, y = y, x + y\n        rounds += 1\n    return rounds\n\nprint(rounds_until(10))\nprint(rounds_until(1))',
+      walkthrough: [
+        { line: 1, text: 'A function that counts rounds until y reaches goal.' },
+        { line: 2, text: 'Two names set on one line: x gets 2 and y gets 1.' },
+        { line: 3, text: 'The round counter starts at 0, before the loop.' },
+        { line: 4, text: 'The condition is checked before every pass. When y is at least goal, the loop is over.' },
+        { line: 5, text: 'Both values on the right are worked out first, from the old x and y. Then x gets the old y and y gets the old x + y. So y goes 1, 3, 4, 7, 11.' },
+        { line: 6, text: 'One more round done. This line moves nothing toward the end, line 5 does, by making y bigger.' },
+        { line: 7, text: 'The return is lined up with the while, so it runs once, after the loop ends. Indented one more step, it would return 1 on the first pass.' },
+        { line: 8, text: 'A blank line between the function and the code that calls it.' },
+        { line: 9, text: 'y reaches 11 after 4 rounds, the first value that is not under 10. Prints 4.' },
+        { line: 10, text: 'y starts at 1, and 1 < 1 is False, so the body never runs. Prints 0.' },
+      ],
+      talkthrough: {
+        id: 'wl-lt-talk',
+        subskill: 'loop-traps',
+        prompt: 'A function should add up every number in a list with a while loop and an index i. A classmate put return total inside the loop body, right after i += 1. What does it return for [4, 5, 6], and how do you fix it?',
+        starter: '',
+        tests: [],
+        rubric: [
+          'says it returns 4, because the return runs at the end of the first pass',
+          'explains that return ends the whole function, so the loop never gets a second pass',
+          'moves return total after the loop, lined up with the while',
+        ],
+        hints: [
+          'Trace the first pass. What is total when Python reaches the return?',
+          'What does return do to the function, and to the loop it sits in?',
+        ],
+        reference: 'def add_all(nums):\n    i = 0\n    total = 0\n    while i < len(nums):\n        total += nums[i]\n        i += 1\n    return total',
+        wrong: [],
+      },
+      doit: {
+        id: 'wl-lt-do',
+        subskill: 'loop-traps',
+        prompt: 'Write a function rounds(goal). Start with small = 1 and big = 2. Each round, update both at the same time: small becomes the old big, and big becomes the old small plus the old big. Keep going while big is less than goal, and count the rounds. Return the count, do not print it. rounds(10) returns 4, because big goes 2, 3, 5, 8, 13. Only write the function: the tests call it.',
+        starter: 'def rounds(goal):\n    small, big = 1, 2\n    count = 0\n',
+        tests: [
+          { name: 'rounds(10)', check: 'print(rounds(10))', expectStdout: '4', why: 'big goes 2, 3, 5, 8, 13, so 4 rounds. Update both on one line, small, big = big, small + big, and return the count after the loop.' },
+          { name: 'rounds(100)', check: 'print(rounds(100))', expectStdout: '9', hidden: true, why: 'Splitting the update over two lines changes the sum: big has to use the OLD small. Use small, big = big, small + big.' },
+          { name: 'already there', check: 'print(rounds(2))', expectStdout: '0', hidden: true, why: 'big starts at 2, and 2 is not less than 2, so the loop never runs. Use < goal, not <= goal.' },
+          { name: 'one round', check: 'print(rounds(3))', expectStdout: '1', hidden: true },
+        ],
+        rubric: [],
+        hints: [
+          'The loop is while big < goal:. Inside, update both names on one line, then add 1 to count.',
+          'small, big = big, small + big works out the right side first, from the old values.',
+          'return count goes after the loop, lined up with the while. Inside the loop it would return on the first pass.',
+        ],
+        reference: 'def rounds(goal):\n    small, big = 1, 2\n    count = 0\n    while big < goal:\n        small, big = big, small + big\n        count += 1\n    return count',
+        wrong: [
+          'def rounds(goal):\n    small, big = 1, 2\n    count = 0\n    while big < goal:\n        small, big = big, small + big\n        count += 1\n        return count\n    return count',
+          'def rounds(goal):\n    small, big = 1, 2\n    count = 0\n    while big < goal:\n        small = big\n        big = small + big\n        count += 1\n    return count',
+          'def rounds(goal):\n    small, big = 1, 2\n    count = 0\n    while big <= goal:\n        small, big = big, small + big\n        count += 1\n    return count',
+          'def rounds(goal):\n    small, big = 1, 2\n    count = 0\n    while big < goal:\n        small, big = big, small + big\n        count += 1\n    print(count)',
+          'def rounds(goal):\n    small, big = 1, 2\n    count = 1\n    while big < goal:\n        small, big = big, small + big\n        count += 1\n    return count',
         ],
       },
     },

@@ -3,6 +3,10 @@ import type { Concept } from '../types';
 // Matches zyBooks Module 11 (ch 12). Reading: __init__(self) sets defaults, attributes assigned from outside, instance
 // methods (setters, getters, methods calling methods), class vs instance attributes, aliasing, lists of objects.
 // Labs/HW 11 add constructors with parameters and defaults, and a list attribute made in __init__.
+// Her Module 11 slides and class problems add: a docstring as the first line of each class, "class data" read through
+// the class name or an object, methods that take another object (of the same class or another one) and read its
+// attributes, methods returning a tuple, and two classes working together (a list of tuples with an "already in?"
+// check, remove-if-present, a dict attribute, a class-level lookup dict, methods that print and return a value or None).
 // __str__, inheritance, and operator overloading are NOT in Module 11.
 export const classes: Concept = {
   id: 'classes',
@@ -12,6 +16,8 @@ export const classes: Concept = {
     'class Name:', 'def __init__(self) and def __init__(self, a, b="default")', 'self.attribute (instance attributes)',
     'class attributes (inside the class, outside any method)', 'instance methods with self, including ones that return',
     'obj.method() and obj.attribute (dot notation)', 'lists of objects', 'reading files into objects',
+    'docstrings', 'class data read as ClassName.attr or obj.attr', 'methods that take another object (self, other)',
+    'tuples in a list attribute, and methods that return a tuple', 'lists and dictionaries as attributes',
     'if __name__ == "__main__":', 'if/elif/else', 'while/for', 'strings and string methods', 'functions', 'f-strings with :.2f',
   ],
   banned: ['inheritance', '__str__ / __repr__ (not in Module 11)', 'operator overloading', '@property', 'dataclasses', 'list comprehension', 'lambda'],
@@ -196,7 +202,7 @@ export const classes: Concept = {
         'Some facts belong to one object, like one time\'s hours. Other facts are the same for every object of that kind, and you want to store those once.',
         'In Contacts, each contact has its own name and number. But the default ringtone is one setting for the whole phone. Every contact uses it.',
         'Change the default ringtone once and every contact rings the new way. You did not open a single contact to do it.',
-        'Python calls a shared value like that a class attribute. You write it inside the class but outside every method, with no self in front.',
+        'Python calls a shared value like that a class attribute (class slides say class data). It goes inside the class, outside every method, no self.',
         'In the example, gmt_offset = 0 sits right under class Time: and above the methods. Every Time object shares that one value.',
         'A value that belongs to one object is called an instance attribute. Those are the self lines in __init__: self.hours and self.minutes.',
         'Inside a method you still write self.gmt_offset. Python looks on the object first. It finds no gmt_offset there, so it uses the one on the class.',
@@ -647,6 +653,96 @@ export const classes: Concept = {
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], int(parts[1]), int(parts[2])))\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() >= best.value():\n        best = p\nprint("Top:", best.name)',
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nproducts = []\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products.append(Product(parts[0], int(parts[1]), int(parts[2])))\n    f.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() > best.value():\n        best = p\nprint("Top:", best.name)',
           'class Product:\n    def __init__(self, name, price, qty):\n        self.name = name\n        self.price = price\n        self.qty = qty\n\n    def value(self):\n        return self.price * self.qty\n\nf = open("products.txt")\nfor line in f:\n    parts = line.strip().split(",")\n    products = [Product(parts[0], int(parts[1]), int(parts[2]))]\nf.close()\nfor p in products:\n    print(f"{p.name}: {p.value()}")\nbest = products[0]\nfor p in products:\n    if p.value() > best.value():\n        best = p\nprint("Top:", best.name)',
+        ],
+      },
+    },
+    {
+      subskill: 'objects-together',
+      title: 'Two classes working together',
+      define: [
+        "Real programs use more than one class. A food bank has volunteers and shifts, and each shift keeps track of who signed up for it.",
+        "Think of a sign-up sheet on a clipboard. Each row is a name and an ID. Before you add a row, you check the person is not on it already.",
+        "In code the sheet is a list attribute, self.crew = [], and each row is a tuple like (\"Ana\", \"v7\"). (v.name, v.vid) in self.crew does the check.",
+        "sign_up(self, v) takes a whole Volunteer object. Inside, v.name and v.vid read that other object's data with a dot, the same way self.slot does.",
+        "To take a row off, check first, then remove: if row in self.crew: self.crew.remove(row). Removing a row that is not there is a ValueError.",
+        "hours = {\"morning\": 4, \"evening\": 3} sits in the class, outside any method. It is class data: one lookup table that every shift shares.",
+        "Read class data through the class name, Shift.hours, or through any object, am.hours. Both find the same dictionary.",
+        "A method can print a message and also return a value. When there is nothing to give back, it returns None, and the caller can check for that.",
+        "Start each class with a one-line docstring in triple quotes. Method names can be sign_up or camelCase like signUp. Python takes both.",
+        "Official terms: bundling data and the methods that use it into one class is encapsulation. A value stored on self is a data attribute.",
+      ].join('\n'),
+      example: "class Volunteer:\n    \"\"\" One person who helps at the food bank \"\"\"\n    def __init__(self, name, vid):\n        self.name = name\n        self.vid = vid\n\nclass Shift:\n    \"\"\" One shift and the crew signed up for it \"\"\"\n    hours = {\"morning\": 4, \"evening\": 3}\n\n    def __init__(self, slot):\n        self.slot = slot\n        self.crew = []\n\n    def sign_up(self, v):\n        if (v.name, v.vid) in self.crew:\n            print(f\"{v.name} is already on {self.slot}\")\n            return None\n        self.crew.append((v.name, v.vid))\n        print(f\"{v.name} signed up for {self.slot}\")\n        return Shift.hours[self.slot]\n\nana = Volunteer(\"Ana\", \"v7\")\nam = Shift(\"morning\")\nprint(am.sign_up(ana))\nprint(am.sign_up(ana))\nprint(am.crew, am.hours[\"evening\"])",
+      walkthrough: [
+        { line: 1, text: "A Volunteer class: one person who helps out." },
+        { line: 2, text: "The docstring comes first in the class. It says what the class is for." },
+        { line: 3, text: "The constructor takes a name and an ID." },
+        { line: 4, text: "Store the name as a data attribute." },
+        { line: 5, text: "Store the ID too." },
+        { line: 6, text: "Blank line. The first class is done." },
+        { line: 7, text: "A second class, Shift. Its objects will hold Volunteers' details." },
+        { line: 8, text: "Its docstring." },
+        { line: 9, text: "Class data: a dictionary inside the class but outside every method. Every Shift shares this one lookup table." },
+        { line: 10, text: "Blank line." },
+        { line: 11, text: "Each shift is made with a slot, like \"morning\"." },
+        { line: 12, text: "Store the slot." },
+        { line: 13, text: "crew starts as an empty list. Each shift gets its own list, because it is made on self." },
+        { line: 14, text: "Blank line." },
+        { line: 15, text: "This method takes a whole Volunteer object, called v here.", spoken: "def sign up, open paren self, v, colon" },
+        { line: 16, text: "Build the tuple (v.name, v.vid) from the other object and ask: is that row already in the list?", spoken: "if, open paren v dot name, v dot v i d, close paren, in self dot crew, colon" },
+        { line: 17, text: "If so, print a message that says so." },
+        { line: 18, text: "And return None: there are no new hours to hand back." },
+        { line: 19, text: "Not on the list yet, so add the tuple to the end of crew." },
+        { line: 20, text: "Print a message saying it worked." },
+        { line: 21, text: "Look up this shift's hours in the class data through the class name, and return that number.", spoken: "return Shift dot hours, square bracket self dot slot" },
+        { line: 22, text: "Blank line. Both classes are done." },
+        { line: 23, text: "Make one Volunteer." },
+        { line: 24, text: "Make one Shift for the morning." },
+        { line: 25, text: "The first sign-up prints Ana signed up for morning. The method returns 4, so print shows 4." },
+        { line: 26, text: "Ana is already on the list, so this prints Ana is already on morning, then None." },
+        { line: 27, text: "crew holds one tuple, [('Ana', 'v7')]. am.hours reads the class data through the object, so this prints 3 on the end." },
+      ],
+      talkthrough: {
+        id: 'cls-ot-talk',
+        subskill: 'objects-together',
+        prompt: "A Desk class saves a row and a col. How would you write a method gap_to(self, other) that takes another Desk and returns a tuple of how many rows and how many columns apart they are? How would you call it for desks a and b?",
+        starter: '',
+        tests: [],
+        rubric: ["def gap_to(self, other): inside the class, with self first and other second", "reads the other desk with other.row and other.col", "returns a tuple like (other.row - self.row, other.col - self.col)", "calls it as a.gap_to(b), passing only the other desk"],
+        hints: ["other is a whole Desk, just like self. How do you read its row?", "Put the two differences in parentheses with a comma between them, and return that."],
+        reference: "def gap_to(self, other):\n    return (other.row - self.row, other.col - self.col)\n\nprint(a.gap_to(b))",
+        wrong: [],
+      },
+      doit: {
+        id: 'cls-ot-do',
+        subskill: 'objects-together',
+        prompt: "Finish the class Workshop. Maker is done. seats holds one (name, badge) tuple per maker, and fees is class data. join(m) takes a Maker: if the tuple (m.name, m.badge) is already in seats, print \"Ana is already in laser\" and return None. Otherwise append the tuple, print \"Ana joined laser\", and return the fee for this topic, looked up in Workshop.fees. leave(m): if the tuple is in seats, remove it, print \"Ana left laser\" and return True. Otherwise print \"Ana is not in laser\" and return False. Only write the methods: the tests make the objects.",
+        starter: "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        pass\n\n    def leave(self, m):\n        pass\n",
+        tests: [
+          { name: "joining adds a tuple and returns the fee", check: "w = Workshop(\"laser\")\na = Maker(\"Ana\", \"b1\")\nfee = w.join(a)\nassert w.seats == [(\"Ana\", \"b1\")], f\"After join, seats should be [('Ana', 'b1')], got {w.seats!r}. Append the tuple (m.name, m.badge), not the Maker itself.\"\nassert fee == 15, f\"join should return the fee for laser, 15, got {fee!r}. Look it up with Workshop.fees[self.topic] and return it.\"", expectStdout: "Ana joined laser", why: "Build the tuple (m.name, m.badge) from the Maker you were handed. Print the message, then return the fee from the class data." },
+          { name: "joining twice", check: "w = Workshop(\"sewing\")\na = Maker(\"Ana\", \"b1\")\nw.join(a)\nagain = w.join(a)\nassert again is None, f\"The second join should return None, got {again!r}\"\nassert len(w.seats) == 1, f\"Ana should be in seats once, got {w.seats!r}\"", expectStdout: "Ana joined sewing\nAna is already in sewing", why: "Check if the tuple is already in self.seats before you append. If it is, print the message and return None, so the append never runs." },
+          { name: "same name, different badge", hidden: true, check: "w = Workshop(\"3d\")\nw.join(Maker(\"Ana\", \"b1\"))\nfee = w.join(Maker(\"Ana\", \"b9\"))\nassert fee == 20, \"Ana with badge b9 is a different person from Ana with b1, so she should get in.\"\nassert w.seats == [(\"Ana\", \"b1\"), (\"Ana\", \"b9\")], f\"seats should hold both tuples, got {w.seats!r}\"", why: "Compare the whole (name, badge) tuple, not only the name." },
+          { name: "leaving", hidden: true, check: "w = Workshop(\"laser\")\na = Maker(\"Ana\", \"b1\")\nb = Maker(\"Ben\", \"b2\")\nw.join(a)\nw.join(b)\nok = w.leave(a)\nassert ok is True, f\"leave should return True when the maker was in, got {ok!r}\"\nassert w.seats == [(\"Ben\", \"b2\")], f\"After Ana leaves, seats should be [('Ben', 'b2')], got {w.seats!r}\"", expectStdout: "Ana joined laser\nBen joined laser\nAna left laser" },
+          { name: "leaving when not in", hidden: true, check: "w = Workshop(\"laser\")\nok = w.leave(Maker(\"Cy\", \"b3\"))\nassert ok is False, f\"leave should return False when the maker was not in, got {ok!r}\"", expectStdout: "Cy is not in laser", why: "remove() on a tuple that is not in the list is a ValueError. Check with in first, and print the message when it is missing." },
+          { name: "fees is class data", hidden: true, check: "assert \"fees\" not in vars(Workshop(\"laser\")), \"fees should be class data: written inside the class, outside every method, with no self.\"\nWorkshop.fees[\"wood\"] = 12\nfee = Workshop(\"wood\").join(Maker(\"Dee\", \"b4\"))\nassert fee == 12, f\"join should look the fee up in Workshop.fees, so a new topic wood costs 12, got {fee!r}\"" },
+        ],
+        rubric: [],
+        hints: ["In both methods, start with row = (m.name, m.badge). That tuple is what lives in self.seats.", "In join, if row in self.seats: print and return None. Below that if, append, print, and return Workshop.fees[self.topic].", "In leave, check if row in self.seats before you remove it. remove() on a missing row is a ValueError."],
+        reference: "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        return Workshop.fees[self.topic]\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
+        wrong: [
+          // stores the Maker object instead of a (name, badge) tuple
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        if m in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(m)\n        print(f\"{m.name} joined {self.topic}\")\n        return Workshop.fees[self.topic]\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
+          // checks only the name, so a different Maker with the same name is turned away
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if m.name in self.names():\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        return Workshop.fees[self.topic]\n\n    def names(self):\n        result = []\n        for r in self.seats:\n            result.append(r[0])\n        return result\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
+          // removes without checking first: a missing row crashes with ValueError
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        return Workshop.fees[self.topic]\n\n    def leave(self, m):\n        self.seats.remove((m.name, m.badge))\n        print(f\"{m.name} left {self.topic}\")\n        return True",
+          // types the fee instead of looking it up in the class data
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        return 15\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
+          // prints the fee instead of returning it
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        print(Workshop.fees[self.topic])\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
+          // fees made on self in __init__, so it is not class data
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    def __init__(self, topic):\n        self.fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n            return None\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        return self.fees[self.topic]\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
+          // appends even when the person is already in
+          "class Maker:\n    \"\"\" One person at the makerspace \"\"\"\n    def __init__(self, name, badge):\n        self.name = name\n        self.badge = badge\n\nclass Workshop:\n    \"\"\" One workshop and who has a seat in it \"\"\"\n    fees = {\"laser\": 15, \"sewing\": 10, \"3d\": 20}\n\n    def __init__(self, topic):\n        self.topic = topic\n        self.seats = []\n\n    def join(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            print(f\"{m.name} is already in {self.topic}\")\n        self.seats.append(row)\n        print(f\"{m.name} joined {self.topic}\")\n        return Workshop.fees[self.topic]\n\n    def leave(self, m):\n        row = (m.name, m.badge)\n        if row in self.seats:\n            self.seats.remove(row)\n            print(f\"{m.name} left {self.topic}\")\n            return True\n        print(f\"{m.name} is not in {self.topic}\")\n        return False",
         ],
       },
     },

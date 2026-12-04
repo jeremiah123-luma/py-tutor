@@ -77,6 +77,7 @@ function DrillIntro({ drill, onStart, onExit }: { drill: Drill; onStart: () => v
         <li>No tutor and no hints, like the real thing.</li>
         <li>You see each answer after you lock it in.</li>
         <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
+        <li>The real final is a Canvas quiz in LockDown Browser with no notes, just one blank sheet of scrap paper. The number of questions here is our estimate, not hers.</li>
       </motion.ul>
       <motion.div {...rise(7)} className="mt-9">
         <Button variant="primary" size="lg" onClick={onStart} icon={<Play className="size-4" strokeWidth={2} fill="currentColor" />}>

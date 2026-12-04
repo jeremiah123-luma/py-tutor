@@ -6,10 +6,13 @@ export const dictionaries: Concept = {
   blurb: 'Look things up by name instead of by position.',
   // Matches zyBooks Module 10 (ch 11): {} and dict(a=1), d[k], d[k] = v, del, exactly four methods
   // (clear, get, update, pop), keys/values/items views, list(view), sorted(). Labs and HW 10 use in, counting, dict of lists.
+  // Her Module 10 slides add tuples as keys (a list key is TypeError: unhashable) and tuple(list); her lab adds flipping a
+  // dict of lists, counting the lines each word is on, and building a dict of lists from a list of tuples (see the quiz).
   allowed: [
     'dict literals {} and dict(a=1)', 'd[key] read and assign', 'del d[key]', 'in / not in',
     '.get(key, default) .pop(key, default) .update(other) .clear()', '.keys() .values() .items() (views)',
     'list(view) and sorted()', 'for key in d / for k, v in d.items()', 'len()', 'dicts holding lists',
+    'tuples as keys, like d[(1, 2)], and tuple(list)', 'lists of tuples',
     'if/elif/else', 'while/for', 'strings and string methods', 'lists', 'functions', 'f-strings',
   ],
   banned: ['dict comprehension', 'list comprehension', 'lambda', 'import collections', '.setdefault() (not taught in Module 10)'],
@@ -376,15 +379,15 @@ export const dictionaries: Concept = {
       title: 'Dictionaries that hold lists',
       define: [
         'So far each key led to one value: one price, one count. Sometimes one name has to lead to many things, like a student and all their scores.',
-        'scores = {"Ana": [90, 85]} has one entry. The key is "Ana". The value is the list [90, 85], square brackets and all.',
-        'scores["Ana"] gives you that whole list. Anything you can do with a list, you can do with scores["Ana"].',
+        'scores = {"Ana": [90, 85]} has one entry. The key is "Ana" and the value is the whole list. scores["Ana"] hands you that list to work with.',
         'scores["Ana"].append(100) adds 100 to the end of Ana\'s list. Read it left to right: find Ana\'s list, then append to it.',
         'scores["Ana"][0] is two lookups in a row. First the key gets the list. Then [0] gets the first score in that list, 90.',
         'len(scores["Ana"]) counts the scores in Ana\'s list. After the append there are 3. len(scores) would count entries, and there is 1.',
         'The catch: a new name has no list yet, so append on it is a KeyError. Give the name an empty list first, like scores["Ben"] = [].',
         'A second catch: scores["Ana"] = [100] throws away her old list and puts a new one in its place. To keep the old scores, use append.',
         'A value can be a dictionary too. With grades = {"ana": {"cs": 88}}, grades["ana"]["cs"] is 88. The first key gets the inner dictionary.',
-        'Official terms: a key must be an immutable type, like a number or a string. Immutable means it cannot change. A value can be any type, even a list.',
+        'A key can be a tuple, like d[(1, 2)] = "Ana" for row 1, seat 2. tuple(row) turns a list into a tuple, so it can be a key too.',
+        'Official terms: a key must be immutable, like a number, string, or tuple. A list can change, so d[[1, 2]] raises TypeError: unhashable type.',
       ].join('\n'),
       example: 'scores = {"Ana": [90, 85]}\nscores["Ana"].append(100)\nprint(scores["Ana"][0])\nprint(len(scores["Ana"]))',
       walkthrough: [

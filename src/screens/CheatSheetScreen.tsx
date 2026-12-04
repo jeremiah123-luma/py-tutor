@@ -125,6 +125,10 @@ export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false
           Every rule and trap from the course, on one page. Each example was run in real Python, so the output is exactly
           what you’d see. Read it the night before.
         </p>
+        <p className="mt-2 max-w-[56ch] text-sm text-ink-3">
+          It’s for studying only. The final allows no notes or books, just one blank sheet of scrap paper, in LockDown
+          Browser.
+        </p>
 
         {sections.map((s) => {
           const c = byId.get(s.concept)!;

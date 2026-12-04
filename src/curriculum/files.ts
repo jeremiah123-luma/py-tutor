@@ -2,18 +2,28 @@ import type { Concept } from '../types';
 
 // Matches zyBooks Module 9 (ch 10): f = open(...), explicit f.close(), read/readline/readlines, for line in f,
 // write() takes strings only, modes "r" "w" "a". The book never uses `with`, so lessons don't either.
+// The instructor's Module 9 slides add read(n) and the cursor, "r+" and "rt", write() returning the number of
+// characters, relative vs absolute paths, counting characters/words/lines, and her lab's shape: a function that gets
+// an input file name and an output file name as parameters. The last two lessons teach those.
 // Hidden test: every file the program opened is closed by the end. Reading without close() still prints the right thing,
 // but the course (and the final) expects f.close() every time.
 const ALL_CLOSED =
   'import io\nfor _v in list(globals().values()):\n    if isinstance(_v, io.IOBase):\n        assert _v.closed, "A file is still open when the program ends. Call f.close() once you are done with it."';
+// Hidden test for a function: runs the call while watching open(), then checks every file it opened was closed.
+// (A file opened inside a function is not a global, so ALL_CLOSED can't see it.)
+const FN_CLOSED = (call: string) =>
+  'import builtins\n_opened = []\n_real_open = builtins.open\ndef _track(*args, **kwargs):\n    _f = _real_open(*args, **kwargs)\n    _opened.append(_f)\n    return _f\nbuiltins.open = _track\ntry:\n    ' +
+  call +
+  '\nfinally:\n    builtins.open = _real_open\nfor _f in _opened:\n    assert _f.closed, "A file the function opened is still open when it returns. Close every file before the function ends."';
 
 export const files: Concept = {
   id: 'files',
   title: 'Files',
   blurb: 'Read text that lives on disk, and save your results so they stick around.',
   allowed: [
-    'f = open(name) and open(name, mode)', 'modes "r" "w" "a"', 'f.read() f.readline() f.readlines()', 'for line in f',
-    'f.write(string)', 'f.close()', 'str() int() float()', '.strip() .split() .split("\\t")', 'f-strings with :.2f',
+    'f = open(name) and open(name, mode)', 'modes "r" "w" "a" "r+" and "rt"', 'f.read() f.read(n) f.readline() f.readlines()', 'for line in f',
+    'f.write(string), and the number it returns', 'f.close()', 'functions that take file names as parameters', 'relative and absolute paths',
+    '.isdigit() .format()', 'str() int() float()', '.strip() .split() .split("\\t")', 'f-strings with :.2f',
     'lists', 'dictionaries', 'if/elif/else', 'while/for', 'functions',
   ],
   banned: ['list comprehension', 'lambda', 'import csv', 'import json', 'import pathlib'],
@@ -431,6 +441,204 @@ export const files: Concept = {
           'totals = {}\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "a")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}\\n")\nout.close()\nprint(len(totals))',
           'totals = {}\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "w")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}\\n")\nprint(len(totals))',
           'totals = {}\ncount = 0\nf = open("scores.txt")\nfor line in f:\n    name, points = line.strip().split(",")\n    count += 1\n    if name in totals:\n        totals[name] += int(points)\n    else:\n        totals[name] = int(points)\nf.close()\nout = open("summary.txt", "w")\nfor name, total in totals.items():\n    out.write(f"{name}: {total}\\n")\nout.close()\nprint(count)',
+        ],
+      },
+    },
+    {
+      subskill: 'cursor-count',
+      title: 'Your place in a file: read(n), modes, and counting',
+      define: [
+        'Sometimes you need only part of a file, or a quick count of its characters, words, and lines. A few small tools cover all of that.',
+        'Back to the notebook: a bookmark marks where you stopped. Every read starts at the bookmark and moves it forward.',
+        'Python calls that bookmark the cursor. Open a file with "r" and the cursor starts at the very first character.',
+        'f.read(4) reads only the next 4 characters from the cursor. The next read picks up right after them. f.read() reads all the rest.',
+        'With "w" or "a" the cursor starts at the end, since that is where writing happens. "r+" opens one file for both reading and writing.',
+        'A t in the mode means text, and text is the default. So open(name, "rt"), open(name, "r") and open(name) all do the same thing.',
+        'f.write(s) hands back a number: how many characters it wrote. f.write("hi\\n") returns 3, because the newline counts too.',
+        'To count a file, read it once into text. len(text) is the characters, len(text.split()) the words, and readlines() gives one item per line.',
+        'A name like "notes.txt" is a relative path: Python looks in the current folder. A path from the very top, like "/Users/ana/notes.txt", is absolute.',
+        'Official terms: read(n) returns n characters starting from the cursor. write() returns the number of characters written.',
+      ].join('\n'),
+      example:
+        'f = open("poem.txt")\nprint(f.read(4))\nprint(f.readline())\ntext = f.read()\nf.close()\nprint(len(text), len(text.split()))\nout = open("copy.txt", "w")\nprint(out.write("hi\\n"))\nout.close()',
+      exampleFiles: { 'poem.txt': 'Roses bloom\nin May\nand June\n' },
+      walkthrough: [
+        { line: 1, text: 'Open poem.txt for reading. Its three lines are Roses bloom, in May, and and June. The cursor sits before the R.' },
+        { line: 2, text: 'read(4) reads 4 characters from the cursor: Rose. The cursor now sits before the s.' },
+        { line: 3, text: 'readline() reads from the cursor to the end of that line: s bloom, plus the newline. print adds one more, so a blank line follows.' },
+        { line: 4, text: 'read() with nothing inside reads everything left: "in May\\nand June\\n". The first line is not in it, because the cursor already passed it.' },
+        { line: 5, text: 'Done reading, so close the file.' },
+        { line: 6, text: 'Prints 16 4. 16 characters, newlines included, and split() finds 4 words: in, May, and, June.' },
+        { line: 7, text: 'Open copy.txt for writing. With "w" the file starts empty and the cursor sits at the end.' },
+        { line: 8, text: 'write() returns how many characters it wrote. "hi\\n" is h, i and the newline, so this prints 3.' },
+        { line: 9, text: 'Close it so the text is saved.' },
+      ],
+      talkthrough: {
+        id: 'files-cc-talk',
+        subskill: 'cursor-count',
+        prompt: 'You read a whole file with text = f.read(), then call f.readlines() to count the lines, and you get an empty list. Why? How would you count characters, words, and lines correctly?',
+        starter: '',
+        tests: [],
+        rubric: [
+          'explains that read() moved the cursor to the end, so readlines() has nothing left to read',
+          'counts characters with len(text) and words with len(text.split())',
+          'counts lines by opening the file again for readlines(), or by reading the lines first and adding up from them',
+        ],
+        hints: [
+          'Where is the cursor after read() with nothing inside?',
+          'Could you open the file a second time, or read the lines first and get the characters and words from them?',
+        ],
+        reference:
+          'f = open(name)\ntext = f.read()\nf.close()\nf = open(name)\nlines = f.readlines()\nf.close()\nprint(len(text), len(text.split()), len(lines))',
+        wrong: [],
+      },
+      doit: {
+        id: 'files-cc-do',
+        subskill: 'cursor-count',
+        prompt: 'Write a function summary(name). It opens the file called name and returns a string with three numbers split by single spaces: how many characters, words, and lines the file has. Every character counts, newlines too. If the file holds red fish and blue fish, each on its own line ending in a newline, summary returns "19 4 2". Close the file before you return. Only write the function: the tests call it.',
+        starter: 'def summary(name):\n',
+        tests: [
+          { name: 'two lines', files: { 'note.txt': 'red fish\nblue fish\n' }, check: 'print(summary("note.txt"))', expectStdout: '19 4 2', why: 'red fish has 8 characters and blue fish has 9, plus 2 newlines: 19. Return the string, don\'t print it. If the lines come out as 0, a read() already moved the cursor to the end.' },
+          { name: 'empty file', files: { 'empty.txt': '' }, check: 'print(summary("empty.txt"))', expectStdout: '0 0 0', hidden: true },
+          { name: 'no newline at the end', files: { 'one.txt': 'one two' }, check: 'print(summary("one.txt"))', expectStdout: '7 2 1', hidden: true, why: 'The last line has no newline, but it is still a line. Counting "\\n" characters misses it. readlines() counts it.' },
+          { name: 'a blank line', files: { 'gap.txt': 'a\n\nb\n' }, check: 'print(summary("gap.txt"))', expectStdout: '5 2 3', hidden: true, why: 'A blank line is still a line, and its newline is still a character. Use split() with nothing inside to count words.' },
+          { name: 'closes the file', files: { 'note.txt': 'red fish\nblue fish\n' }, check: FN_CLOSED('summary("note.txt")'), hidden: true, why: 'The file is never closed. Call f.close() before the return.' },
+        ],
+        rubric: [],
+        hints: [
+          'f.readlines() gives the lines. len() of that list is the line count.',
+          'Loop over the lines: add len(line) to a character count and len(line.split()) to a word count.',
+          'Build the answer with an f-string, f"{chars} {words} {len(lines)}", and return it after f.close().',
+        ],
+        reference:
+          'def summary(name):\n    f = open(name)\n    lines = f.readlines()\n    f.close()\n    chars = 0\n    words = 0\n    for line in lines:\n        chars += len(line)\n        words += len(line.split())\n    return f"{chars} {words} {len(lines)}"',
+        wrong: [
+          'def summary(name):\n    f = open(name)\n    text = f.read()\n    lines = f.readlines()\n    f.close()\n    return f"{len(text)} {len(text.split())} {len(lines)}"',
+          'def summary(name):\n    f = open(name)\n    text = f.read()\n    f.close()\n    lines = text.count("\\n")\n    return f"{len(text)} {len(text.split())} {lines}"',
+          'def summary(name):\n    f = open(name)\n    text = f.read()\n    f.close()\n    f = open(name)\n    lines = f.readlines()\n    f.close()\n    return f"{len(text)} {len(text.split(\' \'))} {len(lines)}"',
+          'def summary(name):\n    f = open(name)\n    lines = f.readlines()\n    f.close()\n    chars = 0\n    words = 0\n    for line in lines:\n        chars += len(line)\n        words += len(line.split())\n    print(f"{chars} {words} {len(lines)}")',
+          'def summary(name):\n    f = open(name)\n    lines = f.readlines()\n    chars = 0\n    words = 0\n    for line in lines:\n        chars += len(line)\n        words += len(line.split())\n    return f"{chars} {words} {len(lines)}"',
+          'def summary(name):\n    f = open(name)\n    lines = f.readlines()\n    f.close()\n    chars = 0\n    words = 0\n    for line in lines:\n        chars += len(line.strip())\n        words += len(line.split())\n    return f"{chars} {words} {len(lines)}"',
+        ],
+      },
+    },
+    {
+      subskill: 'file-functions',
+      title: 'A function that reads one file and writes another',
+      define: [
+        'File questions on the final often come as a function. You get the name of a file to read and the name of a file to write, and you fill in the rest.',
+        'Picture a clerk with two notebooks. They read a line from the first, write the matching line in the second, then move on to the next line.',
+        'def pack_list(in_name, out_name): takes both file names as parameters. Inside, open(in_name) reads and open(out_name, "w") writes.',
+        'Use the parameter, not a fixed name. open(in_name) opens whatever file the caller passed in. open("in_name") looks for a file called in_name.',
+        'Loop with for line in inf: and write one output line for each input line. Every write needs its own "\\n" at the end.',
+        'Lines often hold fields split by commas, like "pen, 3". line.split(",") cuts them, and .strip() on each piece drops the spaces around it.',
+        'Check a line before you trust it: the right number of fields, and isdigit() on each field that must be a number. If a check fails, write invalid.',
+        'Close both files at the end. The function writes a file, so it usually returns nothing. The test opens the output file to see what you wrote.',
+        'The catch: a line with no comma still splits into one field. "tape".split(",") gives ["tape"], so check len(parts) before you use parts[1].',
+        'Official terms: the file names are string parameters. The function opens the input file for reading and creates the output file with mode "w".',
+      ].join('\n'),
+      example:
+        'def pack_list(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            outf.write(parts[0].strip() + " x" + parts[1].strip() + "\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()\n\npack_list("order.txt", "packed.txt")\nf = open("packed.txt")\nprint(f.read())\nf.close()',
+      exampleFiles: { 'order.txt': 'pen, 3\ntape,two\nglue , 12\nstapler\n' },
+      walkthrough: [
+        { line: 1, text: 'The function takes two strings: the file to read and the file to write. It does not care what they are called.' },
+        { line: 2, text: 'Open the input file using the parameter in_name, with no quotes around it.' },
+        { line: 3, text: 'Open the output file for writing. "w" makes it, or empties it if it was already there.' },
+        { line: 4, text: 'One line of the input file per pass.' },
+        { line: 5, text: 'Cut the line at the comma. "pen, 3\\n" becomes ["pen", " 3\\n"]. The spaces and the newline are still stuck on.' },
+        { line: 6, text: 'Two checks: exactly two fields, and the second one, once stripped, is all digits. "two" fails, and "stapler" has only one field.' },
+        { line: 7, text: 'Write the cleaned name, " x", the cleaned number, and a newline: pen x3.' },
+        { line: 8, text: 'Every other line still gets a line in the output, so the two files stay lined up.' },
+        { line: 9, text: 'Write invalid, with its own newline.' },
+        { line: 10, text: 'Close the input file.' },
+        { line: 11, text: 'Close the output file, so everything written is saved.' },
+        { line: 12, text: 'A blank line: the function ends here.' },
+        { line: 13, text: 'Call it with real file names. Inside, in_name is "order.txt" and out_name is "packed.txt".' },
+        { line: 14, text: 'Open the file the function wrote, to look at it.' },
+        { line: 15, text: 'Prints pen x3, invalid, glue x12, invalid, one per line.' },
+        { line: 16, text: 'Close it again.' },
+      ],
+      talkthrough: {
+        id: 'files-ff-talk',
+        subskill: 'file-functions',
+        prompt: 'Write a function lengths(in_name, out_name) in words. Each line of the input file holds one word. For each line, the output file should get the length of that word on its own line. Walk me through it.',
+        starter: '',
+        tests: [],
+        rubric: [
+          'defines the function with two parameters and opens in_name to read and out_name with "w"',
+          'loops over the input lines and strips each one, so the newline is not counted',
+          'writes str(len(word)) + "\\n" for each line, since write() needs a string and adds no newline',
+          'closes both files',
+        ],
+        hints: [
+          'Which mode does each file need? Use the parameters, not quoted names.',
+          'len(line) would count the newline too. What do you do to the line first?',
+        ],
+        reference:
+          'def lengths(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        outf.write(str(len(line.strip())) + "\\n")\n    inf.close()\n    outf.close()',
+        wrong: [],
+      },
+      doit: {
+        id: 'files-ff-do',
+        subskill: 'file-functions',
+        prompt: 'Write a function check_temps(in_name, out_name). Each line of the input file should be a city, a comma, and a temperature made of digits only, like "Newark, 41". Spaces around either piece don\'t matter. For each line, write one line to the output file. If the line has exactly two pieces and the temperature is all digits, write the city, a colon, a space, the temperature, a space, and then cold if it is below 50 or warm if not, like "Newark: 41 cold". Otherwise write invalid. Replace the output file if it exists. The function returns nothing. Only write the function: the tests call it.',
+        starter: 'def check_temps(in_name, out_name):\n',
+        tests: [
+          {
+            name: 'two good lines',
+            files: { 'temps.txt': 'Newark, 41\nTrenton,72\n', 'report.txt': 'old report\n' },
+            check: 'check_temps("temps.txt", "report.txt")',
+            expectFiles: { 'report.txt': 'Newark: 41 cold\nTrenton: 72 warm\n' },
+            why: 'One output line per input line, each ending in "\\n". Open the output with "w" so the old report is replaced, strip the city, and compare the temperature as a number.',
+          },
+          {
+            name: 'bad lines',
+            files: { 'temps.txt': 'Camden, hot\nHoboken\nPaterson, 50, 3\n' },
+            check: 'check_temps("temps.txt", "report.txt")',
+            expectFiles: { 'report.txt': 'invalid\ninvalid\ninvalid\n' },
+            hidden: true,
+            why: 'hot is not digits, Hoboken has no comma (one piece), and Paterson has three pieces. Check len(parts) == 2 before you touch parts[1].',
+          },
+          {
+            name: 'extra spaces',
+            files: { 'temps.txt': '  Edison ,  9 \n' },
+            check: 'check_temps("temps.txt", "report.txt")',
+            expectFiles: { 'report.txt': 'Edison: 9 cold\n' },
+            hidden: true,
+            why: 'Strip each piece. The city should be Edison with no spaces, and the temperature 9.',
+          },
+          {
+            name: 'other file names, and exactly 50',
+            files: { 'week.txt': 'Ewing,50\n' },
+            check: 'check_temps("week.txt", "out.txt")',
+            expectFiles: { 'out.txt': 'Ewing: 50 warm\n' },
+            hidden: true,
+            why: 'Open the names the function was given: open(in_name), not open("temps.txt"). And 50 is not below 50, so it is warm.',
+          },
+          {
+            name: 'closes both files',
+            files: { 'temps.txt': 'Newark, 41\n' },
+            check: FN_CLOSED('check_temps("temps.txt", "report.txt")'),
+            hidden: true,
+            why: 'A file is still open when the function returns. Close the input file and the output file.',
+          },
+        ],
+        rubric: [],
+        hints: [
+          'Open in_name to read and out_name with "w". Loop over the input lines.',
+          'parts = line.split(","). The line is good only if len(parts) == 2 and parts[1].strip().isdigit().',
+          'For a good line, city = parts[0].strip() and temp = int(parts[1]). Write an f-string ending in "\\n". Close both files after the loop.',
+        ],
+        reference:
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()',
+        wrong: [
+          'def check_temps(in_name, out_name):\n    inf = open("temps.txt")\n    outf = open("report.txt", "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()',
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0]\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()',
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()',
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp <= 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()',
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold")\n            else:\n                outf.write(f"{city}: {temp} warm")\n        else:\n            outf.write("invalid")\n    inf.close()\n    outf.close()',
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "a")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()\n    outf.close()',
+          'def check_temps(in_name, out_name):\n    inf = open(in_name)\n    outf = open(out_name, "w")\n    for line in inf:\n        parts = line.split(",")\n        if len(parts) == 2 and parts[1].strip().isdigit():\n            city = parts[0].strip()\n            temp = int(parts[1])\n            if temp < 50:\n                outf.write(f"{city}: {temp} cold\\n")\n            else:\n                outf.write(f"{city}: {temp} warm\\n")\n        else:\n            outf.write("invalid\\n")\n    inf.close()',
         ],
       },
     },

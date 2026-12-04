@@ -3,6 +3,8 @@ import type { Concept } from '../types';
 // Matches zyBooks Module 2 (ch 3): variables and assignment, identifiers, print() with commas, end=" ", "\n" and "\t",
 // input() (always a string), int(input()) and float(input()), SyntaxError/ValueError/NameError/TypeError, floats and
 // f"{x:.2f}" output, + - * / ** with precedence, // and %, compound operators (+= -= *= /= %=), type().
+// From her Module 2 and 3 slides: abs(), min()/max() with several numbers, int() float() str() as constructors (empty
+// call gives 0, 0.0, ''), int(2.9) cuts off the decimals, and bool -> int -> float in mixed math.
 // The book never uses round() or sep= in this module, so lessons don't either. No branching, loops, lists or def yet.
 export const basics: Concept = {
   id: 'basics',
@@ -10,8 +12,9 @@ export const basics: Concept = {
   blurb: 'Store values in variables, do math with them, and talk to the user.',
   allowed: [
     'variables and assignment (=)', 'compound operators += -= *= /= %=', 'print() with commas and end=" "',
-    'escape sequences "\\n" and "\\t"', 'input() (always returns a string)', 'int() float() type()',
-    '+ - * / ** and parentheses', '// (floor division) and % (modulo)', 'f"{x:.2f}" to show a float with 2 decimals',
+    'escape sequences "\\n" and "\\t"', 'input() (always returns a string)', 'int() float() str() type()',
+    'constructors with no argument: int() is 0, float() is 0.0, str() is \'\'', 'abs(), and min() max() with several numbers',
+    '+ - * / ** and parentheses', '// (floor division, also called integer division) and % (modulo)', 'f"{x:.2f}" to show a float with 2 decimals',
     'comments with #',
   ],
   banned: [
@@ -33,6 +36,7 @@ export const basics: Concept = {
         'A label shows one value at a time. When a new score goes up, the old one is gone. laps never holds both.',
         'Python always works out the right side first. So laps = laps + 3 means: read the old score, 4, add 3, then put 7 up next to laps.',
         'laps += 1 is a shortcut for laps = laps + 1. It means: laps goes up by 1. After it, laps is 8.',
+        'Names use letters, digits and _, never spaces. total_laps (snake_case) and totalLaps (camelCase) both work. Pick one style.',
         'Official terms: a variable is a named item used to hold a value. An assignment statement, like laps = 4, assigns a variable with a value.',
       ].join('\n'),
       example: 'laps = 4\nbonus = laps\nlaps = laps + 3\nlaps += 1\nprint(laps)\nprint(bonus)',
@@ -179,15 +183,15 @@ export const basics: Concept = {
         'To a computer, the text 25 and the number 25 are different things. Mix them up and your math comes out wrong, or the program stops.',
         'Think of a friend texting you 25. In Messages it is two characters you cannot add to. Typed into Calculator, the same digits become a number.',
         'Python keeps the same split. "25" in quotes is text, called a string. 25 without quotes is a whole number, called an integer.',
-        'Python calls the kind of a value its type. type(typed) reports str, short for string. type(age) reports int, short for integer.',
-        'input() always hands back a string, even when the user types digits. It is the text message, never the calculator.',
+        'input() always hands back a string, even for digits. Python calls the kind of value its type: type(typed) reports str, short for string.',
         'int() is the move to the calculator. age = int(typed) reads the string "25" and gives age the number 25. Now age + 1 is 26.',
         'float() does the same but makes a number with a decimal point, called a float. float(typed) is 25.0. typed itself is still the string "25".',
-        'The catch: + on two strings glues them together. "12" + "30" makes "1230", not 42. Convert each one with int() first, then add.',
-        'A string plus a number stops the program with a TypeError. int("hi") stops it with a ValueError, because hi is not a whole number.',
-        'Official terms: a type conversion changes a value from one type to another. int() converts to an integer, float() to a floating-point number.',
+        'int() on a float cuts off the decimal part. It never rounds: int(2.9) is 2. Called with nothing inside, int() is 0, float() is 0.0, str() is \'\'.',
+        'Mixed math moves up a type: bool, then int, then float. 2 + 3.0 is 5.0, and True counts as 1, so True + 2 is 3.',
+        'The catch: "12" + "30" glues text into "1230". A string plus a number is a TypeError, and int("hi") is a ValueError.',
+        'Official terms: a type conversion changes a value from one type to another. int(), float() and str() are also called constructors.',
       ].join('\n'),
-      example: 'typed = "25"\nprint(type(typed))\nage = int(typed)\nprint(type(age))\nprint(age + 1)\nprint(float(typed))',
+      example: 'typed = "25"\nprint(type(typed))\nage = int(typed)\nprint(type(age))\nprint(age + 1)\nprint(float(typed))\nprint(int(9.7), int(), float(), 2 + 3.0)',
       walkthrough: [
         { line: 1, text: 'Pretend the user typed 25. input() would hand back exactly this: the string "25", in quotes.', spoken: 'typed gets the string 25' },
         { line: 2, text: 'type() tells you the type. This prints <class \'str\'>, and str means string.', spoken: 'print type of typed' },
@@ -195,6 +199,7 @@ export const basics: Concept = {
         { line: 4, text: 'Prints <class \'int\'>, so age really is a number now.', spoken: 'print type of age' },
         { line: 5, text: 'Math works on the integer, so this prints 26. typed + 1 would crash with a TypeError, because Python won’t add a number to a string.', spoken: 'print age plus 1' },
         { line: 6, text: 'float() converts the same string to a float, so this prints 25.0. int("hi") or int("2.5") would crash with a ValueError: the value is a string, but its content isn’t a whole number.', spoken: 'print float of typed' },
+        { line: 7, text: 'int(9.7) cuts off the decimal part, so it is 9, not 10. int() and float() with nothing inside are constructors that give the empty value, 0 and 0.0. 2 + 3.0 mixes an int and a float, so the answer is the float 5.0. Prints 9 0 0.0 5.0.' },
       ],
       talkthrough: {
         id: 'basics-tc-talk',
@@ -328,12 +333,12 @@ export const basics: Concept = {
         'In Python, + adds, - subtracts, * multiplies, / divides. These symbols are called operators. Math that works out to one value is an expression.',
         'With x = 4, print(3 * x + 2) shows 14. Python multiplies before it adds, the same as the coffee bill with one tip.',
         'Parentheses go first. print(3 * (x + 2)) shows 18, because x + 2 is worked out before the multiplying. When unsure, add parentheses.',
-        '** means to the power of, and it goes before * and /. In 2 ** 3 * 2, Python does 2 ** 3 first, which is 8. Then 8 * 2 is 16.',
-        'When operators tie, like the two minus signs in 10 - 4 - 3, Python goes left to right: 10 - 4 is 6, then 6 - 3 is 3.',
+        '** means to the power of and goes before * and /: 2 ** 3 * 2 is 8 * 2, so 16. Ties go left to right: 10 - 4 - 3 is 6 - 3, so 3.',
+        'Some math comes as functions. abs(-7) is 7, the distance from 0. min(4, -2, 9) is -2 and max(4, -2, 9) is 9: list as many values as you like.',
         'The catch: ** goes before a minus sign in front. -x ** 2 is 4 ** 2 made negative, so -16. Write (-x) ** 2 to get 16.',
         'Official terms: precedence rules set the order an expression is evaluated: parentheses, then **, then negation, then * and /, then + and -.',
       ].join('\n'),
-      example: 'x = 4\nprint(3 * x + 2)\nprint(3 * (x + 2))\nprint(2 ** 3 * 2)\nprint(10 - 4 - 3)\nprint(-x ** 2)',
+      example: 'x = 4\nprint(3 * x + 2)\nprint(3 * (x + 2))\nprint(2 ** 3 * 2)\nprint(10 - 4 - 3)\nprint(-x ** 2)\nprint(abs(-x), min(x, -2, 9), max(x, -2, 9))',
       walkthrough: [
         { line: 1, text: 'x gets 4.', spoken: 'x gets 4' },
         { line: 2, text: 'Multiplying happens before adding, so Python does 3 * 4 first, which is 12, then adds 2 and prints 14.', spoken: 'print 3 times x plus 2' },
@@ -341,6 +346,7 @@ export const basics: Concept = {
         { line: 4, text: '** is the exponent operator and it comes before *. 2 ** 3 is 8, then 8 * 2 prints 16.', spoken: 'print 2 to the power 3, times 2' },
         { line: 5, text: 'Same rank, so left to right: 10 - 4 is 6, then 6 - 3 prints 3. Going right to left would give 9, which is wrong.', spoken: 'print 10 minus 4 minus 3' },
         { line: 6, text: '** even beats the minus sign in front of x. Python does 4 ** 2 first, which is 16, then makes it negative, so this prints -16. Write (-x) ** 2 if you want 16.', spoken: 'print negative x to the power 2' },
+        { line: 7, text: 'abs() gives the value without its minus sign, so abs(-4) is 4. min() and max() take any number of values split by commas and give the smallest and the largest. Prints 4 -2 9.' },
       ],
       talkthrough: {
         id: 'basics-ar-talk',
@@ -394,7 +400,7 @@ export const basics: Concept = {
         'Sometimes a decimal answer is no help. You want to know how many whole groups you can make, and how many are left over.',
         'Think of packing 50 eggs into cartons of 12. You fill 4 cartons, which uses 48 eggs, and 2 eggs are left over.',
         'Regular division, eggs / 12, gives 4.166666666666667. True, but you cannot fill part of a carton. And / always gives a float: 6 / 3 is 2.0.',
-        '// counts the full cartons: eggs // 12 is 4. Python calls this floor division, because it rounds down to a whole number.',
+        '// counts the full cartons: eggs // 12 is 4. Python calls this floor division, or integer division, because it rounds down.',
         '% gives the leftovers: eggs % 12 is 2. Python calls % modulo, and people say mod: eggs mod 12. It has nothing to do with percent.',
         'The two work as a pair: cartons = eggs // 12 and extra = eggs % 12. Check it: 4 cartons of 12 is 48, plus 2 extra, makes 50.',
         'A handy use: % 10 gives the last digit of a positive whole number. 357 % 10 is 7, because 35 tens fit in 357 with 7 left over.',

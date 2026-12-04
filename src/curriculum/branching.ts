@@ -26,14 +26,14 @@ export const branching: Concept = {
       define: [
         'So far your programs run every line, top to bottom, the same way every time. An if lets a program choose what to do.',
         'Think of the height sign at a ride. If you are tall enough, you get on. Otherwise, you wait outside. One or the other, never both.',
-        'The sign asks a question with a yes or no answer. In Python the answer is True or False, and the question is called an expression.',
+        'The sign asks a yes or no question. In Python the answer is True or False, and the question is called the condition, a Boolean expression.',
         'battery < 20 is that kind of question. Read it as: battery is less than 20. With battery at 15, the answer is True.',
-        'if battery < 20: means: only when the answer is True, run the lines pushed in under me. That group of indented lines is called a branch.',
+        'if battery < 20: means: only when it is True, run the lines pushed in under me. That indented code block is called a branch.',
         'else: is the otherwise. Its branch runs only when the answer is False. It has no question of its own.',
         'Indenting is how Python knows which lines belong to a branch. The last print() starts at the left edge, so it runs every time.',
         'Other questions: > is greater than, <= is less than or equal to, >= is greater than or equal to, == is equal to, != is not equal to.',
         'The catch is the edge. At exactly 20, battery < 20 is False, so the else branch runs. To include 20 you would write <= instead.',
-        'Official terms: an if-else statement runs one branch when the expression is True and the other branch, under else, when it is False.',
+        'Official terms: an if-else statement runs one branch when the condition (expression) is True and the other branch, under else, when it is False.',
       ].join('\n'),
       example: 'battery = 15\nif battery < 20:\n    print("Low battery, plug in soon")\nelse:\n    print("Battery is fine")\nprint(f"Battery: {battery}%")',
       walkthrough: [
@@ -363,7 +363,7 @@ export const branching: Concept = {
       define: [
         'Join several checks in one line and Python has to decide which part to work out first. The order can change the answer.',
         'You know this from math class. In 2 + 3 * 4 you multiply first, so the answer is 14, not 20. You do not go left to right.',
-        'Python has the same kind of fixed order for checks. Parentheses come first, then arithmetic, then comparisons like < and ==.',
+        'Python has a fixed order for checks too. Parentheses first, then arithmetic, then comparisons like <, == and in.',
         'After the comparisons come the joining words, always in this order: not, then and, then or last.',
         'So and goes before or, the way times goes before plus. Python reads a or b and c as a or (b and c).',
         'In the example, x + 1 > 3 and y < 5 becomes 5 > 3 and 10 < 5. That is True and False, which is False.',

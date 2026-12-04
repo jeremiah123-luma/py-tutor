@@ -17,7 +17,6 @@ BANNED_NODES = {
     "YieldFrom": "yield from",
     "AsyncFunctionDef": "async def",
     "Await": "await",
-    "Global": "global",
     "Nonlocal": "nonlocal",
 }
 BANNED_IMPORTS = {"dataclasses", "collections", "itertools", "functools", "typing", "json", "csv", "pathlib", "re"}
