@@ -8,11 +8,12 @@ import type { Concept, ConceptId, Progress } from '../types';
 import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
-import { HeroCountdown, HeroHighlight, HeroLive, HeroMap, HeroMargin, HeroNext, HeroTerminal, HeroTerminalLive, heroVariant, previewGeneral, type HeroPlusProps } from '../ui/HeroVariants';
+import { HeroCountdown, HeroHighlight, HeroLive, HeroMap, HeroMargin, HeroMascot, HeroNext, HeroTerminal, HeroTerminalLive, heroVariant, previewGeneral, type HeroPlusProps } from '../ui/HeroVariants';
 import { lessonArt } from '../curriculum/art';
 import { FINAL_DATE } from '../ui/TopBar';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
+import { useTypedQuestions } from '../ui/typedQuestions';
 
 export interface HomeScreenProps {
   /** The signed-in person's name, for the greeting. */
@@ -200,6 +201,8 @@ export function HomeScreen(p: HomeScreenProps) {
   const headline = started ? 'Back at it.' : 'Ace the final.';
   const greeting = useGreeting(p.name ?? '', !!p.returning);
   const variant = heroVariant();
+  // hero previews: the empty Ask box types real questions, so you see what you can ask
+  const typedPlaceholder = useTypedQuestions(!!variant && !ask);
   const nextC = p.concepts.find((c) => c.id === p.next?.concept) ?? p.concepts[0];
   const nextL = nextC.lessons[p.next?.index ?? 0] ?? nextC.lessons[0];
   const plus: HeroPlusProps = {
@@ -318,7 +321,9 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
-      {variant === 'f' ? (
+      {variant === 'j' ? (
+        <HeroMascot {...plus} />
+      ) : variant === 'f' ? (
         <HeroNext {...plus} />
       ) : variant === 'g' ? (
         <HeroLive {...plus} />
@@ -408,7 +413,7 @@ export function HomeScreen(p: HomeScreenProps) {
               id="ask"
               value={ask}
               onChange={(e) => setAsk(e.target.value)}
-              placeholder="Ask the tutor anything…"
+              placeholder={variant ? typedPlaceholder : 'Ask the tutor anything…'}
               autoComplete="off"
               className="h-12 min-w-0 flex-1 bg-transparent text-md placeholder:text-ink-3 focus-visible:outline-none"
             />
@@ -429,7 +434,7 @@ export function HomeScreen(p: HomeScreenProps) {
 
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
           {/* the f-i hero previews hold Continue themselves */}
-          {!(variant && 'fghi'.includes(variant)) && (
+          {!(variant && 'fghij'.includes(variant)) && (
           <motion.li {...rise(0)} className="sm:col-span-2">
             <button
               data-tour="home-continue"

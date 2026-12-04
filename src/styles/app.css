@@ -506,3 +506,7 @@ h1[tabindex="-1"]:focus,
 .font-dots { font-family: 'MatrixType Display', 'Geist Mono Variable', monospace; }
 .caret { animation: caret 1s steps(1) infinite; }
 @font-face { font-family: 'Bristol'; src: url('/fonts/bristol.otf') format('opentype'); font-display: swap; }
+
+/* The >_ mascot's caret while it types its prompt (ui/Mascot). */
+.caret-blink { animation: caret 700ms steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) { .caret-blink { animation: none; } }

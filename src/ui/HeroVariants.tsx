@@ -4,6 +4,7 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Aurora } from './Aurora';
+import { Mascot } from './Mascot';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -188,10 +189,10 @@ export function HeroTerminal(p: HeroProps) {
 }
 
 /** Which variation the URL asks for (?hero=b|c|d|e); none is the current hero. */
-export function heroVariant(): 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | null {
+export function heroVariant(): 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | null {
   if (typeof window === 'undefined') return null;
   const v = new URLSearchParams(window.location.search).get('hero');
-  return v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h' || v === 'i' ? v : null;
+  return v === 'b' || v === 'c' || v === 'd' || v === 'e' || v === 'f' || v === 'g' || v === 'h' || v === 'i' || v === 'j' ? v : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -478,6 +479,49 @@ export function HeroMap(p: HeroPlusProps) {
             {p.next.started ? 'Continue' : 'Start'}: {p.next.title.charAt(0).toLowerCase() + p.next.title.slice(1)} →
           </button>
           {p.course?.source && <span className="font-code text-[0.8125rem] text-[#3a3340]">Built from {p.course.source}</span>}
+        </motion.div>
+      </div>
+    </Aurora>
+  );
+}
+
+/** J: F with a face. The >_ mascot types its prompt, turns ^_^ and says hi; your next lesson is the card; a class
+ * with an exam gets the live countdown. */
+export function HeroMascot(p: HeroPlusProps) {
+  const rise = useRise();
+  const cd = useCountdown(p.course?.examAt);
+  const total = p.lessons.length;
+  const done = p.lessons.filter((l) => l.done).length;
+  return (
+    <Aurora className="px-4 pt-10 pb-32 md:pt-14 md:pb-36">
+      <div className="mx-auto grid max-w-4xl items-center gap-8 md:grid-cols-[1fr_minmax(0,24rem)] md:gap-10 md:px-6">
+        <div>
+          <motion.div {...rise(0)} className="flex items-end gap-3">
+            <Mascot size={64} />
+            <span className="relative mb-2 rounded-2xl rounded-bl-md bg-[#111] px-4 py-2.5 text-[0.9375rem] font-medium text-ink shadow-[0_10px_30px_-12px_rgb(29_21_48/0.6)]">
+              {p.greeting}
+            </span>
+          </motion.div>
+          <motion.h1 {...rise(1, 24)} className="mt-6 font-voice text-[3.5rem] leading-[0.95] font-medium tracking-[-0.055em] md:text-[5.5rem]">
+            {p.headline}
+          </motion.h1>
+          <motion.p {...rise(2)} className="mt-4 max-w-[30ch] text-md text-[#3a3340]">
+            {taglineFor(p.course)}
+          </motion.p>
+          <motion.div {...rise(3)} className="mt-6 space-y-1.5 font-code text-[0.8125rem] text-[#3a3340]">
+            {cd && p.course && (
+              <p>
+                <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-[#F472B6] align-middle" aria-hidden="true" />
+                {p.course.name} final in <span className="tnum font-semibold text-[#111]">{cd.text}</span>
+              </p>
+            )}
+            <p>
+              {done} of {total} lessons done
+            </p>
+          </motion.div>
+        </div>
+        <motion.div {...rise(2, 32)}>
+          <NextCard next={p.next} />
         </motion.div>
       </div>
     </Aurora>
