@@ -406,6 +406,37 @@ def o_logo():
     tube((-0.8, 0.55), (-0.1, 0.0), 0.23); tube((-0.1, 0.0), (-0.8, -0.55), 0.23)
     tube((0.25, -0.55), (0.85, -0.55), 0.23)
 
+# The mascot: the >_ mark as a face. Every face sits in the same frame (two hidden corner points), so swapping one
+# picture for another never jumps. Rendered by scripts/art/render_mascot.mjs into public/art/face-<mood>.webp.
+def frame():
+    for c in ((-1.15, 0.75), (1.15, -0.85)):
+        b = ball(0.01, (c[0], 0, c[1])); b.hide_render = True
+
+R = 0.2
+def mouth():
+    tube((-0.22, -0.62), (0.22, -0.62), R)
+
+def o_face_prompt():
+    frame(); tube((-0.8, 0.5), (-0.15, 0.0), R); tube((-0.15, 0.0), (-0.8, -0.5), R); tube((0.2, -0.55), (0.8, -0.55), R)
+
+def o_face_happy():
+    frame()
+    for sx in (-1, 1):
+        tube((sx * 0.95, -0.02), (sx * 0.62, 0.38), R); tube((sx * 0.62, 0.38), (sx * 0.29, -0.02), R)
+    mouth()
+
+def o_face_oops():
+    frame()
+    for sx in (-1, 1):
+        tube((sx * 0.95, 0.38), (sx * 0.42, 0.06), R); tube((sx * 0.42, 0.06), (sx * 0.95, -0.26), R)
+    mouth()
+
+def o_face_blink():
+    frame()
+    for sx in (-1, 1):
+        tube((sx * 0.92, 0.1), (sx * 0.34, 0.1), R)
+    mouth()
+
 OBJECTS = {k[2:]: v for k, v in list(globals().items()) if k.startswith('o_')}
 
 # ---------- build ----------
@@ -416,7 +447,8 @@ elif PIECE in OBJECTS:
     OBJECTS[PIECE]()
     tilt = (math.radians(rnd.uniform(-24, -10)), math.radians(rnd.uniform(-18, 18)), math.radians(rnd.uniform(-34, 34)))
     FIXED = {'box': (34, 6, 30), 'nest': (-12, 6, -30), 'loop': (-14, 10, -24), 'return': (-16, -8, 18), 'stairs': (-16, 0, -28),
-             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20), 'logo': (-8, 0, -10)}
+             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20), 'logo': (-8, 0, -10),
+             'face_prompt': (-6, 0, -8), 'face_happy': (-6, 0, -8), 'face_oops': (-6, 0, -8), 'face_blink': (-6, 0, -8)}
     if PIECE in FIXED:
         tilt = tuple(math.radians(d) for d in FIXED[PIECE])
 else:

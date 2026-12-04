@@ -1,46 +1,47 @@
-// The >_ mascot: our logo as a face. It types its own prompt (">", then the blinking "_"), then turns into "^_^"
-// and blinks now and then. `mood` lets other screens set its face (">_<" on a miss). Reduced motion: the face, still.
+// The >_ mascot: our chrome logo as a face (renders in public/art/face-*.webp, made by scripts/art/render_mascot.mjs).
+// It shows the >_ prompt, then turns into ^_^ and blinks now and then. `mood` lets other screens set its face (>_< on
+// a miss). Reduced motion: the face, still.
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { whenSplashGone } from './splash';
 
 export type Mood = 'happy' | 'oops' | 'prompt';
+type Face = Mood | 'blink';
 
-const FACE: Record<Mood, string> = { happy: '^_^', oops: '>_<', prompt: '>_' };
+const LABEL: Record<Mood, string> = { happy: '^_^', oops: '>_<', prompt: '>_' };
+const src = (f: Face) => `/art/face-${f}.webp`;
+
+// fetch every face up front so a swap never waits on the network
+if (typeof window !== 'undefined') for (const f of ['prompt', 'happy', 'oops', 'blink'] as Face[]) new Image().src = src(f);
 
 export function Mascot({ mood = 'happy', size = 72, className = '' }: { mood?: Mood; size?: number; className?: string }) {
   const reduce = useReducedMotion();
-  // the boot sequence: '' -> '>' -> '>_' (caret blinks) -> the mood's face
-  const [face, setFace] = useState(reduce ? FACE[mood] : '');
+  const [face, setFace] = useState<Face>(reduce ? mood : 'prompt');
   const [booted, setBooted] = useState(!!reduce);
   const [blink, setBlink] = useState(false);
 
+  // the boot: the >_ prompt sits a beat after the start-up screen leaves, then it smiles
   useEffect(() => {
     if (reduce) return;
-    // wait for the start-up screen to leave, or the typing plays behind it
     let live = true;
-    const t: number[] = [];
+    let t = 0;
     whenSplashGone().then(() => {
       if (!live) return;
-      t.push(
-        window.setTimeout(() => setFace('>'), 250),
-        window.setTimeout(() => setFace('>_'), 500),
-        window.setTimeout(() => {
-          setBooted(true);
-          setFace(FACE[mood]);
-        }, 1900),
-      );
+      t = window.setTimeout(() => {
+        setBooted(true);
+        setFace(mood);
+      }, 1300);
     });
     return () => {
       live = false;
-      t.forEach(window.clearTimeout);
+      window.clearTimeout(t);
     };
     // the boot runs once; later moods swap the face directly (below)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce]);
 
   useEffect(() => {
-    if (booted) setFace(FACE[mood]);
+    if (booted) setFace(mood);
   }, [mood, booted]);
 
   // an idle blink every few seconds, only while happy
@@ -57,36 +58,31 @@ export function Mascot({ mood = 'happy', size = 72, className = '' }: { mood?: M
     };
   }, [reduce, booted, mood]);
 
-  const shown = blink ? '-_-' : face;
-  const typing = !booted;
 
   return (
     <span
       role="img"
-      aria-label={`py-tutor's face: ${FACE[mood]}`}
-      className={`relative grid place-items-center rounded-[28%] bg-[#111] font-code font-semibold text-[#C4B5FD] shadow-[0_14px_34px_-10px_rgb(29_21_48/0.7),inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-ink/10 ${className}`}
-      style={{ width: size, height: size, fontSize: size * 0.3 }}
+      aria-label={`py-tutor's face: ${LABEL[booted ? mood : 'prompt']}`}
+      className={`relative grid place-items-center overflow-hidden rounded-[28%] bg-[#111] shadow-[0_14px_34px_-10px_rgb(29_21_48/0.7),inset_0_1px_0_rgb(255_255_255/0.08)] ring-1 ring-ink/10 ${className}`}
+      style={{ width: size, height: size }}
     >
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.span
-          key={typing ? 'typing' : shown}
+      <AnimatePresence initial={false}>
+        <motion.img
+          key={face}
+          src={src(face)}
+          alt=""
           aria-hidden="true"
-          className="block leading-none tracking-[-0.04em] whitespace-pre"
-          initial={reduce || typing ? false : { opacity: 0, scale: 0.7, y: 4 }}
+          draggable={false}
+          className="absolute w-[82%]"
+          style={{ visibility: blink ? 'hidden' : 'visible' }}
+          initial={reduce ? false : { opacity: 0, scale: 0.7, y: 4 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={reduce ? undefined : { opacity: 0, scale: 0.85 }}
-          transition={{ type: 'spring', duration: 0.35, bounce: 0.35 }}
-        >
-          {typing ? (
-            <>
-              {face.slice(0, 1) || ' '}
-              <span className={face.length > 1 ? 'caret-blink' : 'opacity-0'}>_</span>
-            </>
-          ) : (
-            shown
-          )}
-        </motion.span>
+          exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, scale: 0.85, transition: { duration: 0.18 } }}
+          transition={{ type: 'spring', duration: 0.4, bounce: 0.4 }}
+        />
       </AnimatePresence>
+      {/* the blink is a straight swap, no motion: it lasts 140 ms */}
+      <img src={src('blink')} alt="" aria-hidden="true" draggable={false} className="absolute w-[82%]" style={{ visibility: blink ? 'visible' : 'hidden' }} />
     </span>
   );
 }
