@@ -9,7 +9,6 @@ import { CodeEditor } from './CodeEditor';
 import { FilePreview } from './FilePreview';
 import { Button } from './primitives';
 
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
 export type ShortAnswer = { given: string | number; correct: boolean; skipped?: boolean };
 
@@ -96,7 +95,6 @@ export function QuestionCard({
               <Button variant="primary" onClick={() => onAnswer(text)} disabled={!text.trim()}>
                 Lock in answer
               </Button>
-              <span className="ml-3 text-sm text-ink-3 max-md:hidden">{oneLine ? 'or press Enter' : MAC ? 'or press ⌘ + Enter' : 'or press Ctrl + Enter'}</span>
             </div>
           )}
         </div>

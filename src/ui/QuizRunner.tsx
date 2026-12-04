@@ -338,7 +338,6 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
           <Button ref={nextBtn} variant="primary" onClick={() => next()} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
             {i === queue.length - 1 && (i !== n - 1 || !order.some((x) => !answers[x.id]?.correct && !answers[x.id]?.skipped)) ? 'See your score' : 'Next question'}
           </Button>
-          <span className="mr-2 text-sm text-ink-3 max-md:hidden">or press Enter</span>
           {help && !answered.correct && !(aid && aid.id === q.id && aid.mode === 'explain') && (
             <Button variant="ghost" onClick={() => { void askAid(q, 'explain', answered.given); nextBtn.current?.focus({ preventScroll: true }); /* this button goes away: Enter still means Next */ }} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
               Explain it to me
