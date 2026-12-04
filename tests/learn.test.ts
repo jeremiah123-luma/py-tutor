@@ -40,4 +40,12 @@ describe('code chips on Learn slides', () => {
     expect(chips('scores["Ana"] = total works')[0]).toBe('scores["Ana"] = total');
     expect(chips('counts[w] = 7. Next')[0]).toBe('counts[w] = 7');
   });
+  it('keeps a whole dictionary or list literal in one chip', () => {
+    expect(chips('my_dict starts as {"Ahmad": 1, "Jane": 42}. Then')).toEqual(['{"Ahmad": 1, "Jane": 42}']);
+    expect(chips('prices = {"apples": 1.99, "oranges": 1.49} writes the board.')).toEqual(['prices = {"apples": 1.99, "oranges": 1.49}']);
+    expect(chips('An empty one is {} or dict().')[0]).toBe('{}');
+    expect(chips('nums = [3, 1, 2] is a list')).toEqual(['nums = [3, 1, 2]']);
+    expect(chips('scores["Ana"] = total works')[0]).toBe('scores["Ana"] = total'); // indexing is still its own chip
+    expect(chips('Divide, then print with an f-string: f"Each pays ${share:.2f}". The $')).toEqual(['f"Each pays ${share:.2f}"']);
+  });
 });

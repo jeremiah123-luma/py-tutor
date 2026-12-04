@@ -31,8 +31,10 @@ export function toSlides(text: string): string[] {
   return out.length ? out : [text];
 }
 
-// Code-looking words get set in mono so they stand out: open(), f.read(), __init__, self.name, "w", d[key] = value
-export const CODE = /(`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\((?:[^()]|\([^()]*\)){0,40}\)|\b\w+\[[^\]]{1,20}\](?:\s*=\s*(?:\d+(?:\.\d+)?|"[^"]{0,20}"|'[^']{0,20}'|\w+))?|\b\w+\.\w+\b|\b__\w+__\b|\bself\b|\bdel\b|\bin\b(?= operator)|\bdict\b)/g;
+// Code-looking words get set in mono so they stand out: open(), f.read(), __init__, self.name, "w", d[key] = value.
+// A whole {...} or [...] literal is one chip (with its `name = ` if it has one), so {"Ahmad": 1} isn't cut into
+// pieces around its quoted keys, and an f-string like f"Pay ${cost}" is one chip too.
+export const CODE = /(\bf"[^"\n]{0,40}"|\bf'[^'\n]{0,40}'|(?:\b\w+ = )?\{[^{}\n]{0,60}\}|(?:\b\w+ = )?(?<![\w\]])\[[^[\]\n]{0,60}\]|`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\((?:[^()]|\([^()]*\)){0,40}\)|\b\w+\[[^\]]{1,20}\](?:\s*=\s*(?:\d+(?:\.\d+)?|"[^"]{0,20}"|'[^']{0,20}'|\w+))?|\b\w+\.\w+\b|\b__\w+__\b|\bself\b|\bdel\b|\bin\b(?= operator)|\bdict\b)/g;
 
 function rich(text: string): ReactNode[] {
   const parts = text.split(CODE);
