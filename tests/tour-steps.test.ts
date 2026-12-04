@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TOUR_STEPS } from '../src/tour/steps';
 
-const SOURCES = ['src/screens/HomeScreen.tsx', 'src/ui/Hero.tsx', 'src/screens/LessonScreen.tsx', 'src/ui/LessonStage.tsx', 'src/ui/TopBar.tsx', 'src/ui/Conversation.tsx', 'src/ui/Console.tsx'];
+const SOURCES = ['src/screens/HomeScreen.tsx', 'src/screens/LessonScreen.tsx', 'src/ui/LessonStage.tsx', 'src/ui/TopBar.tsx', 'src/ui/Conversation.tsx', 'src/ui/Console.tsx'];
 const source = SOURCES.map((f) => readFileSync(resolve(__dirname, '..', f), 'utf8')).join('\n');
 
 describe('tour steps', () => {

@@ -1,18 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Repeat, RotateCw, SquareFunction, Timer, Type, Variable, Eye, ScrollText } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
-import { FinalPill, TopBar } from '../ui/TopBar';
+import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
 import { topicArt, uiArt } from '../curriculum/art';
-import { Hero, previewGeneral, type HeroProps } from '../ui/Hero';
+import { Aurora } from '../ui/Aurora';
+import { HeroCountdown, HeroHighlight, HeroLive, HeroMap, HeroMargin, HeroNext, HeroTerminal, HeroTerminalLive, heroVariant, previewGeneral, type HeroPlusProps } from '../ui/HeroVariants';
 import { lessonArt } from '../curriculum/art';
 import { FINAL_DATE } from '../ui/TopBar';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
-import { useTypedQuestions } from '../ui/typedQuestions';
 
 export interface HomeScreenProps {
   /** The signed-in person's name, for the greeting. */
@@ -199,14 +199,13 @@ export function HomeScreen(p: HomeScreenProps) {
   const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   const headline = started ? 'Back at it.' : 'Ace the final.';
   const greeting = useGreeting(p.name ?? '', !!p.returning);
-  // the empty Ask box types real questions, so you see what you can ask
-  const typedPlaceholder = useTypedQuestions(!ask);
+  const variant = heroVariant();
   const nextC = p.concepts.find((c) => c.id === p.next?.concept) ?? p.concepts[0];
   const nextL = nextC.lessons[p.next?.index ?? 0] ?? nextC.lessons[0];
-  const hero: HeroProps = {
+  const plus: HeroPlusProps = {
     greeting,
     headline,
-    course: previewGeneral() ? null : { name: 'CS 100', examAt: FINAL_DATE },
+    course: previewGeneral() ? null : { name: 'CS 100', examAt: FINAL_DATE, source: 'your zyBook' },
     next: {
       topic: short(nextC),
       title: nextL.title,
@@ -219,10 +218,11 @@ export function HomeScreen(p: HomeScreenProps) {
     lessons: p.concepts.flatMap((c) =>
       c.lessons.map((l) => {
         const st = p.progress.concepts[c.id]?.[l.subskill];
-        return { done: !!st?.mastered, next: c.id === nextC.id && l === nextL };
+        return { done: !!st?.mastered, tried: !!st && st.attempts > 0, next: c.id === nextC.id && l === nextL, topic: c.id };
       }),
     ),
   };
+  const heroProps = { greeting, headline, tagline: 'Taught just like your class, just better ;)', days: daysToFinal(), lessons: p.concepts.reduce((n, c) => n + c.lessons.length, 0) };
 
   const rise = (i: number) =>
     reduce
@@ -318,7 +318,78 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
-      <Hero {...hero} />
+      {variant === 'f' ? (
+        <HeroNext {...plus} />
+      ) : variant === 'g' ? (
+        <HeroLive {...plus} />
+      ) : variant === 'h' ? (
+        <HeroTerminalLive {...plus} />
+      ) : variant === 'i' ? (
+        <HeroMap {...plus} />
+      ) : variant === 'b' ? (
+        <HeroMargin {...heroProps} />
+      ) : variant === 'c' ? (
+        <HeroCountdown {...heroProps} />
+      ) : variant === 'd' ? (
+        <HeroHighlight {...heroProps} />
+      ) : variant === 'e' ? (
+        <HeroTerminal {...heroProps} />
+      ) : (
+      <Aurora className="px-5 pt-14 pb-32 text-center md:pt-20 md:pb-36">
+        <ul className="mb-7 flex flex-wrap justify-center gap-2" aria-label="At a glance">
+          {[
+            { icon: CalendarClock, text: daysToFinal() === 0 ? 'Final is today' : `${daysToFinal()} day${daysToFinal() === 1 ? '' : 's'} to the final` },
+            { icon: Layers, text: `${p.concepts.reduce((n, c) => n + c.lessons.length, 0)} lessons` },
+            { icon: Sparkles, text: 'Built from your zyBook' },
+          ].map(({ icon: Icon, text }, i) => (
+            <motion.li
+              key={text}
+              initial={reduce ? false : { opacity: 0, y: 12, scale: 0.94 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.05 + i * 0.08, ease: EASE }}
+            >
+              <span
+                className="glass inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-[#1d1530]"
+              >
+                <Icon className="size-4 opacity-70" strokeWidth={2} aria-hidden="true" />
+                {text}
+              </span>
+            </motion.li>
+          ))}
+        </ul>
+        <motion.p
+          className="mb-2.5 text-[0.9375rem] font-medium text-[#3a3340] md:text-base"
+          initial={reduce ? false : { opacity: 0, y: 8, filter: 'blur(6px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 0.7, delay: 0.02, ease: EASE }}
+        >
+          {greeting}
+        </motion.p>
+        <h1 className="font-voice text-[2.75rem] leading-[1.02] md:text-[4.5rem]" aria-label={headline}>
+          {headline.split(' ').map((w, i) => (
+            <motion.span
+              key={`${w}-${i}`}
+              aria-hidden="true"
+              className="inline-block"
+              initial={reduce ? false : { opacity: 0, y: 28, filter: 'blur(10px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              transition={{ duration: 0.8, delay: 0.08 + i * 0.09, ease: EASE }}
+            >
+              {w}
+              {i < headline.split(' ').length - 1 ? ' ' : ''}
+            </motion.span>
+          ))}
+        </h1>
+        <motion.p
+          className="mx-auto mt-4 max-w-[38ch] text-base text-[#3a3340] md:text-md"
+          initial={reduce ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
+        >
+          Taught just like your class, just better ;)
+        </motion.p>
+      </Aurora>
+      )}
 
       <main className="mx-auto -mt-20 max-w-4xl px-4 pb-24 md:px-6">
         <motion.form
@@ -337,7 +408,7 @@ export function HomeScreen(p: HomeScreenProps) {
               id="ask"
               value={ask}
               onChange={(e) => setAsk(e.target.value)}
-              placeholder={typedPlaceholder}
+              placeholder="Ask the tutor anything…"
               autoComplete="off"
               className="h-12 min-w-0 flex-1 bg-transparent text-md placeholder:text-ink-3 focus-visible:outline-none"
             />
@@ -357,6 +428,26 @@ export function HomeScreen(p: HomeScreenProps) {
         {p.news}
 
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
+          {/* the f-i hero previews hold Continue themselves */}
+          {!(variant && 'fghi'.includes(variant)) && (
+          <motion.li {...rise(0)} className="sm:col-span-2">
+            <button
+              data-tour="home-continue"
+              onClick={p.onContinue}
+              className="lift press ht-host group flex w-full items-center gap-4 rounded-2xl bg-ink p-4 pr-5 text-left text-paper [--ht:rgb(167_139_250/0.55)] hover:shadow-[0_12px_40px_-8px_rgb(167_139_250/0.45)]"
+            >
+              <span className="halftone halftone-corner" aria-hidden="true" />
+              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-paper text-ink" aria-hidden="true">
+                <Play className="size-5 translate-x-px" strokeWidth={2} fill="currentColor" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-paper/60">{started ? 'Continue:' : 'Start:'}</span>
+                <span className="block truncate text-md font-semibold tracking-[-0.02em]">{(p.continueLabel ?? '').replace(/^(Start|Continue): /, '')}</span>
+              </span>
+              <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
+            </button>
+          </motion.li>
+          )}
           {focus.map((c, i) => topicCard(c, i))}
           <motion.li {...rise(p.concepts.length + 1)} data-tour="home-drill">
             <button
