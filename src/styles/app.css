@@ -500,12 +500,9 @@ h1[tabindex="-1"]:focus,
 .topic-art { transition: transform 420ms var(--ease-out); filter: drop-shadow(0 6px 10px rgb(167 139 250 / 0.25)); }
 .group:hover .topic-art { transform: translate3d(0, -2px, 0) rotate(-8deg) scale(1.08); }
 
-/* ---------- Hero variations (src/ui/HeroVariants.tsx): two accent faces from dafont ---------- */
+/* The hero's numbers (src/ui/Hero.tsx): MatrixType Display, a dot-matrix face from dafont (CC0, public/fonts). */
 @font-face { font-family: 'MatrixType Display'; src: url('/fonts/matrixtype-display-bold.ttf') format('truetype'); font-display: swap; }
-.font-hand { font-family: 'Bristol', 'Geist Variable', cursive; letter-spacing: 0.01em; }
 .font-dots { font-family: 'MatrixType Display', 'Geist Mono Variable', monospace; }
-.caret { animation: caret 1s steps(1) infinite; }
-@font-face { font-family: 'Bristol'; src: url('/fonts/bristol.otf') format('opentype'); font-display: swap; }
 
 /* The >_ mascot's caret while it types its prompt (ui/Mascot). */
 .caret-blink { animation: caret 700ms steps(1) infinite; }
