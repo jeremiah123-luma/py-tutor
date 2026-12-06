@@ -140,7 +140,8 @@ test('quick check and feedback', async ({ page }) => {
   const box = page.getByLabel('Exact output, one printed line per line');
   await box.fill('B');
   await box.press('Enter');
-  await page.getByRole('button', { name: 'Explain it to me' }).click();
+  await page.getByRole('button', { name: 'Ask the tutor' }).click();
+  await page.getByRole('button', { name: 'What did I do wrong?' }).click();
   await expect(page.getByText('You read 3 as a position.')).toBeVisible();
   await page.mouse.move(5, 5);
   await snap(page, 'quiz', page.getByText('Question 2 of 5'), { w: 800, x: -400, y: -20 });

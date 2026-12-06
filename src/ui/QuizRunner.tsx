@@ -5,7 +5,7 @@ import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowLeft, ArrowRight, ArrowUp, Check, Eye, Minus, RotateCcw, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, Check, Eye, Minus, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { checkShort } from '../loop/drill';
@@ -13,7 +13,8 @@ import { QuestionCard, type ShortAnswer } from './QuestionCard';
 import { cheerFor, emojiSrc } from './cheer';
 import { motion, useReducedMotion } from 'motion/react';
 import { Button, Spinner } from './primitives';
-import type { QuizHelpMode } from '../loop/quizHelp';
+import type { QuizHelpExtra, QuizHelpMode } from '../loop/quizHelp';
+import { richText } from './Conversation';
 
 export interface QuizRunnerProps {
   questions: DrillQuestion[];
@@ -32,7 +33,7 @@ export interface QuizRunnerProps {
    * The tutor, for the student's own question before answering or an explanation after a miss (uses AI help). Streams the text so far
    * through onText; resolves with a message to show instead if it could not answer.
    */
-  help?: (q: DrillQuestion, mode: QuizHelpMode, given: string | number | undefined, onText: (all: string) => void, signal: AbortSignal) => Promise<string | null>;
+  help?: (q: DrillQuestion, mode: QuizHelpMode, given: string | number | undefined, onText: (all: string) => void, signal: AbortSignal, extra?: QuizHelpExtra) => Promise<string | null>;
 }
 
 interface SavedRun {
@@ -82,28 +83,39 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   const reported = useRef(-1);
   // A second go at only the ones he missed doesn't count as a new score (2 of 2 there is not a perfect Quick check).
   const [retry, setRetry] = useState(false);
-  // The tutor's answer to his question, or its explanation, for the question on screen.
-  // `asking` is the question box he opened with Ask a question (null when it's closed).
-  const [asking, setAsking] = useState<string | null>(null);
-  const [aid, setAid] = useState<{ id: string; mode: QuizHelpMode; text: string; busy: boolean; error?: string } | null>(null);
+  // The tutor chat for the question on screen: opened with the tutor button, it keeps what was asked and answered
+  // about this one question, and closes when he moves on.
+  const [chat, setChat] = useState<{ id: string; turns: { role: 'tutor' | 'learner'; text: string }[]; busy: boolean; error?: string } | null>(null);
+  const [asking, setAsking] = useState('');
   const aidCtrl = useRef<AbortController | null>(null);
+  const askBox = useRef<HTMLInputElement>(null);
   const stopAid = () => {
-    setAsking(null);
+    setAsking('');
     aidCtrl.current?.abort();
     aidCtrl.current = null;
-    setAid(null);
+    setChat(null);
   };
   useEffect(() => () => aidCtrl.current?.abort(), []);
-  const askAid = async (question: DrillQuestion, mode: QuizHelpMode, given?: string | number) => {
+  const openChat = (question: DrillQuestion) => {
+    track('quiz:tutor');
+    setChat((c) => (c && c.id === question.id ? c : { id: question.id, turns: [], busy: false }));
+  };
+  /** `said` is what shows as his line in the chat; `asked` is the question the tutor gets (mode after). */
+  const askAid = async (question: DrillQuestion, mode: QuizHelpMode, said: string, given?: string | number, asked?: string) => {
     if (!help) return;
     track(`quiz:${mode}`);
     aidCtrl.current?.abort();
     const ctrl = new AbortController();
     aidCtrl.current = ctrl;
-    setAid({ id: question.id, mode, text: '', busy: true });
-    const error = await help(question, mode, given, (text) => !ctrl.signal.aborted && setAid({ id: question.id, mode, text, busy: true }), ctrl.signal);
+    const before = chat && chat.id === question.id ? chat.turns : [];
+    const turns = [...before, { role: 'learner' as const, text: said }];
+    setChat({ id: question.id, turns: [...turns, { role: 'tutor', text: '' }], busy: true });
+    const show = (text: string, busy: boolean, error?: string) =>
+      setChat((c) => (c && c.id === question.id ? { ...c, turns: [...turns, { role: 'tutor', text }], busy, error } : c));
+    let last = '';
+    const error = await help(question, mode, given, (text) => { last = text; if (!ctrl.signal.aborted) show(text, true); }, ctrl.signal, { asked, history: before });
     if (ctrl.signal.aborted) return;
-    setAid((a) => (a && a.id === question.id ? { ...a, busy: false, error: error ?? undefined } : a));
+    show(error ?? last, false, error ?? undefined);
   };
 
   const n = order.length;
@@ -151,8 +163,8 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     if (!q) return;
     const a: ShortAnswer = { given: '', correct: false, skipped: true };
     // stay on this question: the card shows the answer and why, and Next moves on when he has read it
-    stopAid();
-    setAsking(null);
+    aidCtrl.current?.abort();
+    setChat((c) => (c ? { ...c, busy: false } : c));
     if (firstPass) setAnswers((x) => ({ ...x, [q.id]: a }));
     else setAgain((x) => ({ ...x, [q.id]: a }));
   };
@@ -288,6 +300,28 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
 
   if (!q) return null;
   const missedCount = queue.length - n;
+  const open = chat && chat.id === q.id ? chat : null;
+  // Ready-made questions, picked for where he is with this one: not answered yet, missed it, or just curious.
+  const LESSON = 'Briefly explain the lesson this is from';
+  const said = new Set(open?.turns.filter((t) => t.role === 'learner').map((t) => t.text));
+  const chips = (
+    !answered
+      ? [
+          { label: 'Give me a hint', go: () => void askAid(q, 'ask', 'Give me a hint', '') },
+          { label: 'Explain what this is asking', go: () => void askAid(q, 'ask', 'Explain what this is asking', 'Explain what this question is asking me to do, in plain words.') },
+          { label: LESSON, go: () => void askAid(q, 'ask', LESSON, 'Briefly explain the idea from the lesson this question comes from, without using this question as the example.') },
+        ]
+      : [
+          ...(!answered.correct && !answered.skipped ? [{ label: 'What did I do wrong?', go: () => void askAid(q, 'explain', 'What did I do wrong?', answered.given) }] : []),
+          { label: 'Explain this to me', go: () => void askAid(q, 'after', 'Explain this to me', answered.given, 'Explain this question and why that is the right answer, one step at a time.') },
+          { label: LESSON, go: () => void askAid(q, 'after', LESSON, answered.given, 'Briefly explain the idea from the lesson this question comes from.') },
+        ]
+  ).filter((c) => !said.has(c.label));
+  const tutorBtn = help && !open && (
+    <Button variant="ghost" size={answered ? undefined : 'sm'} onClick={() => openChat(q)} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
+      Ask the tutor
+    </Button>
+  );
   return (
     <div ref={top} className="flex scroll-mt-4 flex-col gap-6">
       <div>
@@ -320,14 +354,68 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
           }}
         />
       </div>
-      {aid && aid.id === q.id && (
-        <div className="rounded-xl border border-line-strong bg-surface p-4" aria-live="polite">
-          <p className="mb-1.5 flex items-center gap-2 text-sm font-medium text-accent">
-            <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            {aid.mode === 'ask' ? 'The tutor' : 'The tutor explains'}
-            {aid.busy && <Spinner />}
-          </p>
-          <p className="text-[0.9375rem] leading-relaxed">{aid.error ?? aid.text}</p>
+      {open && (
+        <div className="rounded-xl border border-line-strong bg-surface p-4" role="region" aria-label="The tutor">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="flex items-center gap-2 text-sm font-medium text-accent">
+              <img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />
+              The tutor
+              {open.busy && <Spinner />}
+            </p>
+            <button type="button" onClick={stopAid} aria-label="Close the tutor" className="press grid size-8 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink">
+              <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+          {open.turns.length > 0 && (
+            <ol className="mb-3 flex flex-col gap-3" aria-live="polite">
+              {open.turns.map((t, k) =>
+                t.role === 'learner' ? (
+                  <li key={k} className="ml-auto max-w-[85%] rounded-2xl bg-surface-2 px-3.5 py-2 text-[0.9375rem]">{t.text}</li>
+                ) : (
+                  <li key={k} className={`max-w-[60ch] text-[0.9375rem] leading-relaxed ${open.error && k === open.turns.length - 1 ? 'text-ink-2' : ''}`}>{richText(t.text)}</li>
+                ),
+              )}
+            </ol>
+          )}
+          {!open.busy && chips.length > 0 && (
+            <div className="mb-3 flex flex-wrap gap-2">
+              {chips.map((c) => (
+                <button key={c.label} type="button" onClick={() => { c.go(); if (answered) nextBtn.current?.focus({ preventScroll: true }); /* this chip goes away: Enter still means Next */ }} title="Uses your AI help for today" className="press rounded-full border border-line-strong px-3.5 py-2 text-sm text-ink-2 hover:border-accent hover:text-ink">
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          )}
+          <form
+            className="flex w-full items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const text = asking.trim();
+              if (!text || open.busy) return;
+              setAsking('');
+              if (answered) void askAid(q, 'after', text, answered.given, text);
+              else void askAid(q, 'ask', text, text);
+            }}
+          >
+            <input
+              ref={askBox}
+              autoFocus={!answered} /* once it's answered, Enter belongs to Next */
+              value={asking}
+              maxLength={400}
+              onChange={(e) => setAsking(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') stopAid();
+                // an empty box has nothing to send: Enter moves on, as it does everywhere else once it's answered
+                else if (e.key === 'Enter' && !asking.trim() && answered && !e.repeat) { e.preventDefault(); next(); }
+              }}
+              placeholder="Ask anything about this question"
+              aria-label="Your question for the tutor"
+              className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-ink-3 focus-visible:border-accent"
+            />
+            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to the tutor" icon={<ArrowUp className="size-4" strokeWidth={2} />}>
+              Ask
+            </Button>
+          </form>
         </div>
       )}
       {answered ? (
@@ -335,45 +423,11 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
           <Button ref={nextBtn} variant="primary" onClick={() => next()} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
             {i === queue.length - 1 && (i !== n - 1 || !order.some((x) => !answers[x.id]?.correct && !answers[x.id]?.skipped)) ? 'See your score' : 'Next question'}
           </Button>
-          {help && !answered.correct && !(aid && aid.id === q.id && aid.mode === 'explain') && (
-            <Button variant="ghost" onClick={() => { void askAid(q, 'explain', answered.given); nextBtn.current?.focus({ preventScroll: true }); /* this button goes away: Enter still means Next */ }} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
-              Explain it to me
-            </Button>
-          )}
+          {tutorBtn}
         </div>
       ) : (
         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          {help && asking === null && !(aid && aid.id === q.id && aid.busy) && (
-            <Button variant="ghost" size="sm" onClick={() => setAsking('')} icon={<Sparkles className="size-4" strokeWidth={1.75} />} title="Uses your AI help for today">
-              Ask a question
-            </Button>
-          )}
-          {help && asking !== null && (
-            <form
-              className="flex w-full items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const text = asking.trim();
-                if (!text) return;
-                setAsking(null);
-                void askAid(q, 'ask', text);
-              }}
-            >
-              <input
-                autoFocus
-                value={asking}
-                maxLength={400}
-                onChange={(e) => setAsking(e.target.value)}
-                onKeyDown={(e) => e.key === 'Escape' && setAsking(null)}
-                placeholder="What’s confusing you about this one?"
-                aria-label="Your question for the tutor"
-                className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-ink-3 focus-visible:border-accent"
-              />
-              <Button type="submit" variant="primary" size="sm" disabled={!asking.trim()} aria-label="Ask the tutor" icon={<ArrowUp className="size-4" strokeWidth={2} />}>
-                Ask
-              </Button>
-            </form>
-          )}
+          {tutorBtn}
           {/* giving up on a question sits on the far right, away from asking for help */}
           <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {!firstPass && (

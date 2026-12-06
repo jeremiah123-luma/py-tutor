@@ -717,7 +717,7 @@ export default function App() {
           }}
           quizSaveKey={`py-tutor.quiz.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
           quiz={quizFor(session.concept.id, session.lesson.subskill)}
-          quizHelp={(q, mode, given, onText, signal) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal)}
+          quizHelp={(q, mode, given, onText, signal, extra) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal, extra)}
           onQuizScore={(right, of) => setProgress(recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of))}
           quizDoneLabel={session.hasNextLesson ? 'Next skill' : conceptOrder[conceptOrder.indexOf(session.concept.id) + 1] ? 'Next topic' : 'Back to Home'}
           onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: session.lesson.title })}
@@ -728,7 +728,7 @@ export default function App() {
       {screen === 'practice' && practice && conceptMap[practice] && (
         <Reveal key={`practice-${practice}-${visit}`}>
           <PracticeScreen concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={practiceFrom === 'cheat' ? backToCheat : goHome} backLabel={practiceFrom === 'cheat' ? 'Cheat sheet' : 'Home'} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
-            help={(q, mode, given, onText, signal) => quizHelp({ concept: practice, subskill: QUIZ_LESSON[q.id] ?? conceptMap[practice]!.lessons[0].subskill }, q, mode, given, onText, signal)}
+            help={(q, mode, given, onText, signal, extra) => quizHelp({ concept: practice, subskill: QUIZ_LESSON[q.id] ?? conceptMap[practice]!.lessons[0].subskill }, q, mode, given, onText, signal, extra)}
           />
         </Reveal>
       )}
