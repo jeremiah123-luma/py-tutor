@@ -7,6 +7,7 @@ import { FeedbackCard } from './Feedback';
 import type { FeedbackContext } from '../loop/api';
 import { canCaptureScreen, captureScreen, pictureIn, shotFromFile } from './shots';
 import { Spinner } from './primitives';
+import { CodeEditor } from './CodeEditor';
 
 /** What the tutor found, as one card: what was right, then what to fix as a short numbered list (it is a to-do). */
 export function FeedbackBlock({ nailed = [], fix = [] }: { nailed?: string[]; fix?: string[] }) {
@@ -46,6 +47,31 @@ export function FeedbackBlock({ nailed = [], fix = [] }: { nailed?: string[]; fi
         </section>
       )}
     </div>
+  );
+}
+
+/** What the tutor said: sentences, and any example it wrote between lines of three backticks shown as real code
+ *  (the same code view the lessons use). While the answer is still arriving, a block that hasn't closed yet shows too. */
+export function TutorText({ text, className = '' }: { text: string; className?: string }) {
+  const parts = text.split(/```[a-zA-Z]*\n?([\s\S]*?)(?:\n?```|$)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          part.trim() && (
+            <div key={i} className="my-2.5 overflow-hidden rounded-xl border border-line-strong">
+              <CodeEditor value={part.replace(/\s+$/, '')} readOnly label="The tutor’s example" minHeight="0" />
+            </div>
+          )
+        ) : (
+          part.trim() && (
+            <p key={i} className={className}>
+              {richText(part.trim())}
+            </p>
+          )
+        ),
+      )}
+    </>
   );
 }
 
@@ -284,7 +310,7 @@ export function Conversation({ autoFocus, turns, thinking, onSend, placeholder =
         {turns.map((turn, i) =>
           turn.role === 'tutor' ? (
             <li key={i} className="group/turn max-w-[60ch]">
-              <p className="text-[0.9375rem] leading-relaxed text-ink">{richText(turn.text)}</p>
+              <TutorText text={turn.text} className="text-[0.9375rem] leading-relaxed text-ink" />
               {/* a one-line result isn't repeated in a card right under itself */}
               <FeedbackBlock nailed={turn.nailed} fix={turn.fix?.filter((f) => f.trim() !== turn.text.trim())} />
               {turn.feedback && (

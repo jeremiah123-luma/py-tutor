@@ -33,3 +33,30 @@ test('Learn: Ask the tutor opens in the stage in place of the art, and closes ba
   if (laptop) await expect(stage.locator('.lesson-art')).toBeVisible();
   await expect(stage.getByRole('button', { name: 'Ask the tutor' })).toBeVisible();
 });
+
+test('the tutor can show a small example as real code, and Enter in the box starts a new line', async ({ page }, info) => {
+  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
+  const meta = { verdict: 'none', nailed: [], fix: [], highlightLines: [], next: 'stay' };
+  const said = 'Here is the idea on different data:\n```\nages = {"Ana": 19}\nages["Ben"] = 21\nprint(ages["Ben"])\n```\nNow try it with your own dictionary.';
+  await page.route('**/api/tutor', (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: `${said}\n\u241e${JSON.stringify(meta)}` }));
+  await skipTour(page);
+  await signInApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Dictionaries/ }).first().click();
+  const stage = page.getByRole('region', { name: 'Lesson slides' });
+  await stage.getByRole('button', { name: 'Ask the tutor' }).click();
+  const tutor = stage.getByRole('complementary', { name: 'Ask the tutor' });
+  const box = tutor.getByRole('textbox');
+  await box.fill('how do I add a key?');
+  await box.press('Enter');
+  await box.pressSequentially('d["x"] = 1');
+  await expect(box).toHaveValue('how do I add a key?\nd["x"] = 1'); // Enter did not send
+  await box.press('ControlOrMeta+Enter');
+  const code = tutor.getByLabel('The tutor’s example');
+  await expect(code).toBeVisible();
+  await expect(code).toContainText('ages["Ben"] = 21');
+  await expect(tutor.getByText('```')).toHaveCount(0);
+  await expect(tutor.getByText('Now try it with your own dictionary.')).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `test-results/tutor-code-${info.project.name}.png` });
+});

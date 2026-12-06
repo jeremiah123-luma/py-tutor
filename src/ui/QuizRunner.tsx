@@ -14,7 +14,7 @@ import { cheerFor, emojiSrc } from './cheer';
 import { motion, useReducedMotion } from 'motion/react';
 import { Button, Spinner } from './primitives';
 import type { QuizHelpExtra, QuizHelpMode } from '../loop/quizHelp';
-import { richText } from './Conversation';
+import { TutorText } from './Conversation';
 
 export interface QuizRunnerProps {
   questions: DrillQuestion[];
@@ -372,7 +372,9 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
                 t.role === 'learner' ? (
                   <li key={k} className="ml-auto max-w-[85%] rounded-2xl bg-surface-2 px-3.5 py-2 text-[0.9375rem]">{t.text}</li>
                 ) : (
-                  <li key={k} className={`max-w-[60ch] text-[0.9375rem] leading-relaxed ${open.error && k === open.turns.length - 1 ? 'text-ink-2' : ''}`}>{richText(t.text)}</li>
+                  <li key={k} className={`max-w-[60ch] text-[0.9375rem] leading-relaxed ${open.error && k === open.turns.length - 1 ? 'text-ink-2' : ''}`}>
+                    <TutorText text={t.text} />
+                  </li>
                 ),
               )}
             </ol>
