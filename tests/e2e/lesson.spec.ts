@@ -121,10 +121,10 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
 
   const composer = page.locator('#composer');
   await composer.fill('I would use curly braces');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await expect(page.getByText('how would you read the price back out?')).toBeVisible();
   await composer.fill('prices = {"apple": 0.5, "bread": 3} then print prices["bread"]');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await page.getByRole('button', { name: 'Write the code' }).click();
 
   // Wrong first: loops back with nailed/fix feedback.
@@ -174,7 +174,7 @@ test('Run uses program input, and a runaway loop is stopped', async ({ page }) =
   await page.getByRole('button', { name: 'I’ve got it' }).click();
   const composer = page.locator('#composer');
   await composer.fill('bread with square brackets');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await page.getByRole('button', { name: 'Write the code' }).click();
 
   await setCode(page, 'x = input()\nprint("hi", x)');
@@ -271,7 +271,7 @@ test('the tutor chat can be cleared, and Undo brings it back', async ({ page }) 
   await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
   await page.locator('#composer').fill('what is a key?');
-  await page.locator('#composer').press('Enter');
+  await page.locator('#composer').press('ControlOrMeta+Enter');
   await expect(page.getByText('Good question. Keys are labels.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear chat' }).click();
   await expect(page.getByText('Good question. Keys are labels.')).toHaveCount(0);
@@ -296,7 +296,7 @@ test('on a laptop the lesson page never scrolls past the window, however long th
   await expect(page.getByText(/tests pass/).first()).toBeVisible({ timeout: 30_000 });
   for (const m of ['why', 'what is a key?', 'and a value?']) {
     await page.locator('#composer').fill(m);
-    await page.locator('#composer').press('Enter');
+    await page.locator('#composer').press('ControlOrMeta+Enter');
     await expect(page.getByText('Good question. Keys are labels.').last()).toBeVisible();
   }
   await page.mouse.move(200, 800);

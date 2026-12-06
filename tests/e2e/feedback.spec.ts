@@ -60,7 +60,7 @@ test('telling the tutor about a glitch opens a card that sends it, and it stays 
   await tryIt(page);
   const composer = page.locator('#composer');
   await composer.fill('the run button is glitching, it does nothing when I press it');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   const card = page.getByRole('region', { name: 'Send feedback' });
   await expect(card).toBeVisible();
   // what he told the tutor is already written in the card
@@ -87,11 +87,11 @@ test('a reply that fails twice says it is on our side and offers to report it; o
   await tryIt(page);
   const composer = page.locator('#composer');
   await composer.fill('first question');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await expect(page.getByText('Here I am.')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole('region', { name: 'Send feedback' })).toHaveCount(0);
   await composer.fill('second question');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await expect(page.getByText('The tutor hit a problem on our side, not yours. Try again in a moment.')).toBeVisible({ timeout: 15_000 });
   const card = page.getByRole('region', { name: 'Send feedback' });
   await expect(card.getByText('Report this to us')).toBeVisible();

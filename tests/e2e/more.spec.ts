@@ -48,7 +48,7 @@ test.describe('capture', () => {
     await page.getByRole('button', { name: 'Take a screenshot to send' }).click();
     await expect(page.getByAltText('Screenshot to send')).toBeVisible({ timeout: 20_000 });
     await page.screenshot({ path: 'test-results/capture-compose.png' });
-    await page.locator('#composer').press('Enter'); // a picture alone is enough to send
+    await page.locator('#composer').press('ControlOrMeta+Enter'); // a picture alone is enough to send
     await expect(page.getByText('I can see it.')).toBeVisible();
     const req = asks.at(-1);
     expect(req.image.mediaType).toBe('image/jpeg');
@@ -77,7 +77,7 @@ test('a picture dragged into the message box is attached and sent', async ({ pag
   });
   await expect(page.getByAltText('Screenshot to send')).toBeVisible();
   await page.locator('#composer').fill('what is this asking?');
-  await page.locator('#composer').press('Enter');
+  await page.locator('#composer').press('ControlOrMeta+Enter');
   await expect(page.getByText('I can see it.')).toBeVisible();
   const req = asks.at(-1);
   expect(req.learnerText).toContain('what is this asking?');

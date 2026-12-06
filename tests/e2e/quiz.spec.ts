@@ -129,6 +129,7 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
       skipped++;
       // it stays on this question with the answer showing; Next moves on
       await expect(status.filter({ hasText: 'Skipped' })).toBeVisible();
+      await page.screenshot({ path: `test-results/quiz-shown-${info.project.name}.png` });
       await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
       await go();
       continue;

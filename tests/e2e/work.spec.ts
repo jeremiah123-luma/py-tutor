@@ -73,7 +73,7 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
   });
   await expect(page.getByAltText('Screenshot to send')).toBeVisible();
   await page.screenshot({ path: `test-results/new-ask-compose-${info.project.name}.png` });
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await expect(page.getByText('That part looks a key up.')).toBeVisible();
   const req = asks.at(-1);
   expect(req.selection.fromLine).toBe(2);
@@ -133,7 +133,7 @@ test('the Ask tab sits on the line under the pointer, follows it, and asks about
   await tab4.click();
   await expect(page.getByText('Line 4', { exact: true })).toBeVisible();
   await page.locator('#composer').fill('why the square brackets?');
-  await page.locator('#composer').press('Enter');
+  await page.locator('#composer').press('ControlOrMeta+Enter');
   await expect(page.getByText('That part looks a key up.')).toBeVisible();
   expect(asks.at(-1).selection).toMatchObject({ fromLine: 4, toLine: 4, text: 'print(capitals[country])' });
   // leaving the editor hides it
@@ -162,7 +162,7 @@ test('stop an answer, send a message again, edit it, copy it, and paste from any
 
   // Stop: the Send button turns into Stop while the answer is on its way
   await composer.fill('frist question');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await page.getByRole('button', { name: 'Stop the answer' }).click();
   await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
   await expect(talk.getByText('Thinking')).toHaveCount(0);
@@ -173,7 +173,7 @@ test('stop an answer, send a message again, edit it, copy it, and paste from any
   await expect(composer).toHaveValue('frist question');
   await expect(talk.getByText('frist question')).toHaveCount(0);
   await composer.fill('first question');
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await expect(talk.getByText(/Answer 2 to: first question/)).toBeVisible();
   // code in backticks is shown as code, without the backticks
   await expect(talk.locator('code', { hasText: 'capitals["France"]' }).first()).toBeVisible();

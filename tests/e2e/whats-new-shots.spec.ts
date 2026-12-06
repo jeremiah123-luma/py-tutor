@@ -93,7 +93,7 @@ test('ask about a line, send a screenshot, and it is all still there', async ({ 
   });
   await expect(page.getByAltText('Screenshot to send')).toBeVisible();
   await snap(page, 'shots', page.locator('#composer').locator('xpath=ancestor::form'), { w: 640, x: -20, bottom: 20 });
-  await composer.press('Enter');
+  await composer.press('ControlOrMeta+Enter');
   await expect(page.getByText(reply)).toBeVisible();
   await composer.fill('so if I type Canada it');
   await page.reload();

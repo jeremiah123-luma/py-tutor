@@ -61,10 +61,10 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
           {/* everything above the button scrolls together, the heading card too, so the changes get the whole screen */}
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-t-[28px] outline-none" tabIndex={0} aria-label="Changes">
           <header className="news-head relative p-2.5 pb-0">
-            <HaloCard art={uiArt('sparkle')}>
+            <HaloCard art="/whats-new/yay.gif">
               <Dialog.Title className="font-voice text-xl font-medium tracking-[-0.02em] sm:text-2xl md:text-3xl">{NEWS.title}</Dialog.Title>
               <Dialog.Description className="mt-1.5 max-w-[44ch] text-[0.9375rem] text-ink-2">
-                {NEWS.items.length} changes, and how to use each one. You can open this again from your profile menu.
+                PY-TUTORRR GOT UPDATESSSS BABYYYY
               </Dialog.Description>
             </HaloCard>
             <Dialog.Close aria-label="Close" className="press absolute top-6 right-6 grid size-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink">

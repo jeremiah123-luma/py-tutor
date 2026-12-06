@@ -120,7 +120,7 @@ test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, bro
   for (let k = 0; k < 10 && !(await page.getByRole('button', { name: 'Show me an example' }).isVisible()); k++) await next.click();
   await page.getByRole('button', { name: 'Show me an example' }).click();
   await page.locator('#composer').fill('what is a key?');
-  await page.locator('#composer').press('Enter');
+  await page.locator('#composer').press('ControlOrMeta+Enter');
 
   const pop = page.getByRole('dialog');
   await expect(pop.getByText('You hit your cap')).toBeVisible();

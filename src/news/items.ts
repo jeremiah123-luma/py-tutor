@@ -15,7 +15,7 @@ export interface NewsItem {
 }
 
 /** When this round went live. Set at deploy, to a moment that has already passed. */
-const RELEASED = Date.UTC(2026, 11, 3, 18, 24); // 1:24 PM Eastern Dec 3 2026, when this round went live
+const RELEASED = Date.UTC(2026, 11, 6, 22, 25); // 5:25 PM Eastern Dec 6 2026
 
 export const NEWS: {
   id: string;
@@ -30,118 +30,78 @@ export const NEWS: {
   earlier: string;
   items: NewsItem[];
 } = {
-  id: '2026-12-03',
+  id: '2026-12-06',
   // Accounts made after this moment are new users: they get the tutorial instead.
   released: RELEASED, // when this round went live (never a future time)
   title: 'What’s new 🤔',
-  headline: 'A better practice exam, and a cheat sheet',
-  summary: 'The practice exam now ramps from warm-up to exam-hard, covers the whole course, and has coding problems you haven’t seen. Plus a cheat sheet, the Exceptions topic, and we fixed bugs.',
-  fresh: 3,
-  earlier: 'Also new this week',
+  headline: 'The tutor is right where you’re stuck',
+  summary: 'Ask the tutor inside Quick check and right beside the slide. New words get explained on the spot.',
+  fresh: 4,
+  earlier: 'In case you missed it',
   items: [
     {
+      id: 'quiz-tutor',
+      title: 'Ask the tutor inside Quick check',
+      body: 'One button opens a chat about the question you’re on, with ready-made questions.',
+      how: 'Tap Ask the tutor, then Give me a hint or What did I do wrong? You can type your own too.',
+      image: '/whats-new/quiz-tutor.jpg',
+      alt: 'A Quick check question with the tutor chat open under it and three ready-made questions',
+    },
+    {
+      id: 'learn-tutor',
+      title: 'The tutor opens beside the slide',
+      body: 'On Learn, the tutor now shows up inside the lesson instead of covering the page.',
+      how: 'Tap Ask the tutor under a slide. Press Esc or the X to close it.',
+      image: '/whats-new/learn-tutor.jpg',
+      alt: 'A Learn slide with the tutor chat open beside the words',
+    },
+    {
+      id: 'terms',
+      title: 'New words get explained',
+      body: 'When a slide uses a word it hasn’t explained, like view, the meaning shows up right under it.',
+      how: 'Nothing to do. Look under the sentence.',
+      image: '/whats-new/terms.jpg',
+      alt: 'A Learn slide with a small card under it that says what a view is',
+    },
+    {
+      id: 'fixes',
+      title: 'Fixes you asked for',
+      body: 'Show me the answer stays on the question until you press Next. Code in lessons always looks like code. The message box grows as you type.',
+      how: 'Nothing to do.',
+      image: '/whats-new/shown.jpg',
+      alt: 'A Quick check question showing its answer, with Next question under it',
+    },
+    {
       id: 'exam-levels',
-      title: 'The practice exam starts easy and gets harder',
-      body: 'Each question has a level: Warm-up, Core, or Exam-hard. Questions now come from every topic, and the 2 coding problems are new ones that mix topics, like the final’s.',
-      how: 'Open Practice exam on Home. Read the start screen, then press Start the clock. Your results show your score at each level.',
+      title: 'A practice exam like the final',
+      body: '18 questions from every topic, easy to exam-hard, with 2 new coding problems.',
+      how: 'Open Practice exam on Home and press Start the clock.',
       image: '/whats-new/exam-levels.jpg',
       alt: 'The practice exam start screen with three levels: Warm-up, Core and Exam-hard',
     },
     {
       id: 'cheat',
       title: 'A cheat sheet for the night before',
-      body: 'Every rule and trap from the course on one page, topic by topic. Each example was run in real Python, so the output shown is exactly what you’d see.',
-      how: 'Open Cheat sheet on Home. Tap a topic at the top to jump to it.',
+      body: 'Every rule and trap from the course on one page. Every example was run in real Python.',
+      how: 'Open Cheat sheet on Home.',
       image: '/whats-new/cheat.jpg',
       alt: 'The cheat sheet with dictionary examples and what each one prints',
     },
     {
       id: 'exceptions',
       title: 'New topic: Exceptions',
-      body: 'Module 12 is in now: try and except, several excepts, a missing file, raise, and finally. Five lessons, each with a Try it and a Quick check.',
-      how: 'Find Exceptions at the bottom of Home, under The rest of the course.',
+      body: 'Module 12 is in: try, except, raise and finally, in five lessons.',
+      how: 'Find Exceptions on Home, under The rest of the course.',
       image: '/whats-new/exceptions.jpg',
       alt: 'The Exceptions topic card with a chrome padlock',
     },
     {
-      id: 'look',
-      title: 'Every lesson has its own art',
-      body: 'All 63 lessons now have a picture: an object and a piece of code that stand for the idea, like a key and { } for dictionaries. The Learn slides sit on a new dark stage with colour moving round it.',
-      how: 'Open any lesson and tap Learn. On a laptop, move the pointer and the art leans toward it.',
-      image: '/whats-new/look.jpg',
-      alt: 'A Learn slide on a dark stage with a chrome key and curly braces floating beside the words',
-    },
-    {
-      id: 'objects',
-      title: 'Find your topics by their objects',
-      body: 'Each topic on Home has its own object, and so do the practice exam and Visualize. Finish a Quick check or a practice exam and the score card shows one too: a star for a perfect score.',
-      how: 'Nothing to do. Look for the key for dictionaries, the folder for files, and the cubes for classes.',
-      image: '/whats-new/objects.jpg',
-      alt: 'Home with a chrome object on each topic card',
-    },
-    {
-      id: 'run-input',
-      title: 'Run asks for input when your program needs it',
-      body: 'When your program calls input(), the Program input box starts with a sample. If your program needs more, Run asks you for it.',
-      how: 'Press Run. When a line appears under the output, type the value and press Enter. Visualize does the same.',
-      image: '/whats-new/run-input.jpg',
-      alt: 'The output panel with a box under it for typing what the program should read',
-    },
-    {
-      id: 'ask',
-      title: 'Ask about any line of code',
-      body: 'You no longer have to describe which part you mean. Point at it and the tutor sees those exact lines with your question.',
-      how: 'Point at a line and press the Ask tab on the right edge, or select a few lines first. Then type your question and send.',
-      image: '/whats-new/ask.jpg',
-      alt: 'The editor with an Ask tab on the right edge of the line under the pointer',
-    },
-    {
       id: 'shots',
       title: 'Send the tutor a screenshot',
-      body: 'Show the tutor a zyBooks lab, an error, or anything else on your screen. It still coaches and never writes graded work for you.',
-      how: 'In the message box, paste a picture, drag one in, or tap the picture button. On a laptop, the screen button captures a window.',
+      body: 'Show it an error or anything else on your screen. It still coaches and never writes graded work.',
+      how: 'In the message box, paste a picture or tap the picture button.',
       image: '/whats-new/shots.jpg',
       alt: 'The message box with a screenshot attached and the picture buttons next to Send',
-    },
-    {
-      id: 'saved',
-      title: 'Close the page. Your work is still here.',
-      body: 'The conversation, your hints, the input box, and even a half-typed message are saved on this device as you go. Code you finished in Try it stays too, and opening py-tutor puts you back in your lesson.',
-      how: 'Nothing to do. To start somewhere else, tap Home before you leave. To clear a finished answer and write it again, tap Start over.',
-      image: '/whats-new/saved.jpg',
-      alt: 'A lesson reopened with the earlier conversation and a half-typed message still in place',
-    },
-    {
-      id: 'quiz',
-      title: 'Quick check is faster, and the tutor is in it',
-      body: 'Answer from the keyboard, skip any question, and see every answer with its reason on the score screen.',
-      how: 'Press Enter to lock in and move on, or 1 to 4 to pick a choice. Tap Ask the tutor before you answer or after a miss.',
-      image: '/whats-new/quiz.jpg',
-      alt: 'A Quick check question answered wrong, showing exactly where the answer was different',
-    },
-    {
-      id: 'learn',
-      title: 'Every Learn step was rewritten',
-      body: 'Each lesson now starts from zero: why the idea exists, a picture from everyday life, that picture mapped onto the code, the catch, and last the zyBook’s own wording.',
-      how: 'Open any lesson and tap Learn in the step row, even one you already finished.',
-      image: '/whats-new/learn.jpg',
-      alt: 'A Learn slide explaining a dictionary as the price board at a fruit stand',
-    },
-    {
-      id: 'feedback',
-      title: 'Tell us what broke',
-      body: 'There is now a Feedback page. Anything you send goes straight to the people who build py-tutor, and you can see when we have read it. Tell the tutor something is glitching and it opens the same form for you.',
-      how: 'Tap your initial in the top corner, then Send feedback. Add a screenshot if it helps.',
-      image: '/whats-new/feedback.jpg',
-      alt: 'The Feedback page with a form to say what broke',
-    },
-    {
-      id: 'budget',
-      title: 'More AI help every day',
-      body: 'The class’s monthly AI budget went up by a third, so everyone’s daily share is bigger. Check my code, written hints, and Visualize are still free and unlimited.',
-      how: 'Tap your initial in the top corner to see how much AI help you have left today.',
-      image: '/whats-new/budget.jpg',
-      alt: 'The profile menu showing AI help left today',
     },
   ],
 };

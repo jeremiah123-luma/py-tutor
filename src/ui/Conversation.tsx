@@ -394,7 +394,9 @@ export function Conversation({ autoFocus, turns, thinking, onSend, placeholder =
               void attach(f);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              // Enter starts a new line, so code can be typed a line at a time. The arrow button sends, and so does
+              // Cmd+Enter (Ctrl+Enter on Windows).
+              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
                 send();
               }
@@ -429,6 +431,7 @@ export function Conversation({ autoFocus, turns, thinking, onSend, placeholder =
             type="submit"
             disabled={(!draft.trim() && !quote && !shot) || thinking}
             aria-label="Send"
+            title={/Mac|iPhone|iPad/.test(navigator.platform) ? 'Send (⌘ Enter)' : 'Send (Ctrl Enter)'}
             className="press grid size-9 shrink-0 place-items-center rounded-md bg-ink text-paper disabled:bg-surface-2 disabled:text-ink-3"
           >
             <ArrowUp className="size-4.5" strokeWidth={2} />
