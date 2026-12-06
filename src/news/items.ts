@@ -15,7 +15,7 @@ export interface NewsItem {
 }
 
 /** When this round went live. Set at deploy, to a moment that has already passed. */
-const RELEASED = Date.UTC(2026, 11, 6, 22, 25); // 5:25 PM Eastern Dec 6 2026
+const RELEASED = Date.UTC(2026, 11, 6, 22, 48); // 5:48 PM Eastern Dec 6 2026, when this round went live
 
 export const NEWS: {
   id: string;
