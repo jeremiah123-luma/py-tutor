@@ -11,6 +11,8 @@ export interface TutorRequest {
   kind: TutorKind;
   concept: string;
   subskill: string;
+  /** The extra Try it problem they are on (1 = the first); 0 or unset: the lesson's own. */
+  more?: number;
   step: string;
   learnerText?: string; // what they typed
   code?: string; // their current code
@@ -189,6 +191,7 @@ export function cleanTutorRequest(v: unknown): TutorRequest | null {
     kind: o.kind,
     concept: o.concept,
     subskill: o.subskill,
+    more: Math.max(0, Math.min(20, Math.floor(Number(o.more) || 0))),
     step: STEPS.includes(o.step) ? o.step : 'doit',
     learnerText: str(o.learnerText, 2000),
     code: str(o.code, 8000),

@@ -94,7 +94,8 @@ export class Session {
   readonly concept: Concept;
   private deps: EngineDeps;
 
-  constructor(concept: Concept, lessonIndex: number, deps: EngineDeps) {
+  /** more: the extra Try it problem this session is on (the concept passed in already has it as the lesson's Try it). */
+  constructor(concept: Concept, lessonIndex: number, deps: EngineDeps, more = 0) {
     this.concept = concept;
     this.deps = deps;
     this.lesson = concept.lessons[lessonIndex];
@@ -103,6 +104,7 @@ export class Session {
     this.state = {
       concept: concept.id,
       lessonIndex,
+      ...(more ? { more } : {}),
       step: 'define',
       seen: ['define'],
       walkLine: 0,
@@ -392,7 +394,7 @@ export class Session {
     this.set({ turns: [...this.state.turns, mine] });
     try {
       const res = await this.deps.tutor(
-        { ...req, concept: this.concept.id, subskill: this.lesson.subskill, step: this.state.step, history },
+        { ...req, concept: this.concept.id, subskill: this.lesson.subskill, more: this.state.more, step: this.state.step, history },
         (d) => {
           if (ctrl.signal.aborted) return; // stopped: text still in flight is dropped
           live += d;

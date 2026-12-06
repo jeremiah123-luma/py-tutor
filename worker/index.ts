@@ -12,6 +12,7 @@ import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { usernameFromEmail, verifyGoogleToken } from './google';
 import { concepts } from '../src/curriculum';
+import { withMore } from '../src/curriculum/more';
 import { RESTORE_SECONDS, USERNAME_RE, Store, b64u, checkPassword, hashPassword, normUsername, randomId, type User } from './accounts';
 import { claudeCost, nyDate, type ClaudeUsage } from './budget';
 import { Ledger } from './ledger';
@@ -487,8 +488,10 @@ app.post('/api/tutor', async (c) => {
   const req = cleanTutorRequest(await c.req.json());
   if (!req) return c.json({ error: 'bad request' }, 400);
   const concept = Object.hasOwn(concepts, req.concept) ? concepts[req.concept as keyof typeof concepts] : undefined;
-  const lesson = concept?.lessons.find((l) => l.subskill === req.subskill);
-  if (!concept || !lesson) return c.json({ error: 'unknown lesson' }, 400);
+  const own = concept?.lessons.find((l) => l.subskill === req.subskill);
+  if (!concept || !own) return c.json({ error: 'unknown lesson' }, 400);
+  // on a Try more problem the tutor works from that problem, not the lesson's own Try it
+  const lesson = withMore(own, req.more);
   const capped = await capCheck(c);
   if (capped) return capped;
   const user = c.get('user');

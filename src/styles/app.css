@@ -530,7 +530,7 @@ h1[tabindex="-1"]:focus,
 @keyframes term-in { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .term-pill { animation: none; } }
 
-/* the cheering clip in the What's new heading: a photo, so it is cropped to a rounded square, not floated like the objects */
-.news-head .halo-card-art { object-fit: cover; border-radius: 1rem; filter: none; animation: none; box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.08); }
-@media (min-width: 640px) { .news-head .halo-card-art { right: 5.5rem; } }
-@media (max-width: 639px) { .news-head .halo-card-art { right: 4rem; } }
+/* the cheering clip in the What's new heading: a photo, so a rounded square with a thin ring, tilted a touch */
+.news-clip { width: 4.25rem; height: 4.25rem; flex: none; object-fit: cover; border-radius: 1rem; rotate: -3deg; user-select: none;
+  box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1); }
+@media (min-width: 640px) { .news-clip { width: 5.5rem; height: 5.5rem; border-radius: 1.25rem; } }

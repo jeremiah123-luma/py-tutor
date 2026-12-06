@@ -4,7 +4,7 @@ import { ArrowRight, X } from 'lucide-react';
 import { Button } from './primitives';
 import { HaloCard } from './Halo';
 import { uiArt } from '../curriculum/art';
-import { NEWS, type NewsItem } from '../news/items';
+import { NEWS, type NewsGo, type NewsItem } from '../news/items';
 
 /** Three of the lesson objects, floating: the banner's picture. */
 function Objects() {
@@ -40,16 +40,23 @@ export function WhatsNewBanner({ onOpen, onDismiss }: { onOpen: () => void; onDi
   );
 }
 
-function How({ it }: { it: NewsItem }) {
+function How({ it, onGo }: { it: NewsItem; onGo?: (to: NewsGo) => void }) {
   return (
-    <p className="mt-2.5 rounded-lg bg-surface-2 px-3 py-2 text-[0.9375rem]">
-      <span className="font-medium text-accent">How: </span>
-      {it.how}
-    </p>
+    <>
+      <p className="mt-2.5 rounded-lg bg-surface-2 px-3 py-2 text-[0.9375rem]">
+        <span className="font-medium text-accent">How: </span>
+        {it.how}
+      </p>
+      {it.go && onGo && (
+        <Button size="sm" variant="secondary" onClick={() => onGo(it.go!.to)} iconEnd={<ArrowRight className="size-3.5" strokeWidth={2} />} className="mt-2.5">
+          {it.go.label}
+        </Button>
+      )}
+    </>
   );
 }
 
-export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function WhatsNewDialog({ open, onClose, onGo }: { open: boolean; onClose: () => void; /** Open the feature an item is about. */ onGo?: (to: NewsGo) => void }) {
   const fresh = NEWS.items.slice(0, NEWS.fresh);
   const earlier = NEWS.items.slice(NEWS.fresh);
   return (
@@ -61,11 +68,17 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
           {/* everything above the button scrolls together, the heading card too, so the changes get the whole screen */}
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-t-[28px] outline-none" tabIndex={0} aria-label="Changes">
           <header className="news-head relative p-2.5 pb-0">
-            <HaloCard art="/whats-new/yay.gif">
-              <Dialog.Title className="font-voice text-xl font-medium tracking-[-0.02em] sm:text-2xl md:text-3xl">{NEWS.title}</Dialog.Title>
-              <Dialog.Description className="mt-1.5 max-w-[44ch] text-[0.9375rem] text-ink-2">
-                PY-TUTORRR GOT UPDATESSSS BABYYYY
-              </Dialog.Description>
+            {/* the cheering clip leads, then the words beside it; the close button keeps the right edge to itself */}
+            <HaloCard>
+              <div className="flex items-center gap-4 pr-10 sm:gap-5">
+                <img src="/whats-new/yay.gif" alt="" aria-hidden="true" draggable={false} width={224} height={224} className="news-clip" />
+                <div className="min-w-0">
+                  <Dialog.Description className="text-xs font-semibold tracking-[0.08em] text-accent sm:text-[0.8125rem]">
+                    PY-TUTORRR GOT UPDATESSSS BABYYYY
+                  </Dialog.Description>
+                  <Dialog.Title className="mt-1 font-voice text-2xl leading-tight font-medium tracking-[-0.02em] sm:text-3xl">{NEWS.title}</Dialog.Title>
+                </div>
+              </div>
             </HaloCard>
             <Dialog.Close aria-label="Close" className="press absolute top-6 right-6 grid size-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink">
               <X className="size-4.5" strokeWidth={2} />
@@ -81,7 +94,7 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
                     <p className="text-xs font-medium tracking-wide text-accent uppercase">New</p>
                     <h3 className="mt-1 text-md leading-snug font-semibold">{it.title}</h3>
                     <p className="mt-1.5 text-[0.9375rem] text-ink-2">{it.body}</p>
-                    <How it={it} />
+                    <How it={it} onGo={onGo} />
                   </div>
                 </li>
               ))}
@@ -103,7 +116,7 @@ export function WhatsNewDialog({ open, onClose }: { open: boolean; onClose: () =
                       <div className="min-w-0">
                         <h3 className="text-md leading-snug font-semibold">{it.title}</h3>
                         <p className="mt-1.5 text-[0.9375rem] text-ink-2">{it.body}</p>
-                        <How it={it} />
+                        <How it={it} onGo={onGo} />
                       </div>
                     </li>
                   ))}

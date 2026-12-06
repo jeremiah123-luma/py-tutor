@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Lightbulb, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lightbulb, MessageCircle, Dumbbell } from 'lucide-react';
 import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
@@ -19,6 +19,9 @@ export interface LessonStageProps {
   passReason?: 'sameCode' | 'notClean' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
   /** Open this lesson's Quick check (only when it has questions). */
   onQuiz?: () => void;
+  /** Extra Try it problems: which one is on screen (0 = the lesson's own) and how many this lesson has. */
+  more?: { on: number; of: number };
+  onMore?: (n: number) => void;
 }
 
 const PASS_REASON = {
@@ -38,7 +41,7 @@ function Meta({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-ink-2">{children}</p>;
 }
 
-export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz }: LessonStageProps) {
+export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore }: LessonStageProps) {
   const hintList = step === 'talkthrough' ? lesson.talkthrough.hints : lesson.doit.hints;
   const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask the tutor for help';
   const total = lesson.walkthrough.length;
@@ -55,20 +58,43 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     </Button>
   );
 
+  // After a pass: another problem like this one, while the lesson has more of them.
+  const tryMore = onMore && more && more.on < more.of && (
+    <Button variant="secondary" onClick={() => onMore(more.on + 1)} icon={<Dumbbell className="size-4" strokeWidth={1.75} />}>
+      {more.on ? 'Try another' : 'Try more?'}
+    </Button>
+  );
+  // On an extra problem: which one, and the way back to the lesson's own.
+  const extraTag = more && more.on > 0 && (
+    <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
+      <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium tracking-wide text-accent uppercase">
+        Extra practice {more.on} of {more.of}
+      </span>
+      {onMore && (
+        <button type="button" onClick={() => onMore(0)} className="press underline decoration-line-strong underline-offset-4 hover:text-ink">
+          Back to the lesson’s Try it
+        </button>
+      )}
+    </p>
+  );
   // After a pass: the Quick check is next, with a way straight on to the next skill.
   const afterPass = onQuiz ? (
     <>
       <Button data-tour="lesson-quiz" variant="primary" onClick={onQuiz} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
         Quick check
       </Button>
+      {tryMore}
       <Button variant="ghost" size="sm" onClick={() => onStep('next')}>
         Skip to next skill
       </Button>
     </>
   ) : (
-    <Button variant="primary" onClick={() => onStep('next')} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-      Next skill
-    </Button>
+    <>
+      <Button variant="primary" onClick={() => onStep('next')} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+        Next skill
+      </Button>
+      {tryMore}
+    </>
   );
 
   switch (step) {
@@ -168,7 +194,8 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'doit':
       body = (
         <>
-          <Meta>Now write it. Press Check when you think it works.</Meta>
+          {extraTag}
+          <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
           <Voice>{lesson.doit.prompt}</Voice>
           {lesson.doit.prompt.includes('input()') && <Meta>Use input() with no prompt text inside the brackets, just like zyBooks, or the tests won’t match.</Meta>}
         </>

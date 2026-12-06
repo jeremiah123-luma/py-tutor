@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Footprints, Eye, MessageCircleQuestion } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Dumbbell, Footprints, Eye, MessageCircleQuestion } from 'lucide-react';
 import type { FeedbackContext } from '../loop/api';
 import { SlideDeck } from '../ui/SlideDeck';
 import { lessonArt } from '../curriculum/art';
@@ -58,6 +58,10 @@ export interface LessonScreenProps {
   draftKey?: string;
   onStep: (dir: 'next' | 'back') => void;
   onHint?: () => void;
+  /** Extra Try it problems: which one is on screen (0 = the lesson's own) and how many this lesson has. */
+  more?: { on: number; of: number };
+  /** Open extra problem n (0 = back to the lesson's own Try it). */
+  onMore?: (n: number) => void;
   onBack: () => void;
   onJump?: (t: JumpTarget) => void;
   /** Trace the example for the step-through player (null if it can't be played). */
@@ -214,6 +218,8 @@ export function LessonScreen(p: LessonScreenProps) {
             lastClean={session.lastClean}
             passReason={session.passReason}
             onQuiz={p.quiz?.length && p.onJump ? () => p.onJump!('quiz') : undefined}
+            more={p.more}
+            onMore={p.onMore}
           />
         </div>
 
@@ -296,6 +302,11 @@ export function LessonScreen(p: LessonScreenProps) {
                   title="Ask the tutor about this (uses AI help)"
                 >
                   <span className="hidden sm:inline">Ask the tutor about this</span>
+                </Button>
+              )}
+              {p.onMore && p.more && p.more.on < p.more.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
+                <Button size="sm" variant="secondary" onClick={() => p.onMore!(p.more!.on + 1)} icon={<Dumbbell className="size-4" strokeWidth={1.75} />}>
+                  Try more?
                 </Button>
               )}
               {writing && (

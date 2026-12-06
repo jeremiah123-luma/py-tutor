@@ -202,6 +202,8 @@ export interface Progress {
 export interface SessionState {
   concept: ConceptId;
   lessonIndex: number;
+  /** Which extra Try it problem is on screen (1 = the first); unset on the lesson's own Try it. */
+  more?: number;
   step: LoopStep;
   walkLine: number; // current walkthrough line (1-based), 0 if not walking
   turns: TutorTurn[];

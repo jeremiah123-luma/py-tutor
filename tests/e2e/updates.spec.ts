@@ -40,6 +40,8 @@ test('someone who already had an account sees the What’s new banner once, with
   const dialog = page.getByRole('dialog', { name: NEWS.title });
   await expect(dialog).toBeVisible();
   for (const it of NEWS.items) await expect(dialog.getByRole('heading', { name: it.title })).toBeAttached();
+  // every change you can open has a button that opens it
+  for (const it of NEWS.items) if (it.go) await expect(dialog.getByRole('button', { name: it.go.label })).toBeAttached();
   // every picture really loads
   const imgs = dialog.locator('ol img'); // the changes' pictures, not the header's object
   await expect(imgs).toHaveCount(NEWS.items.length);
@@ -96,4 +98,13 @@ test('finished Try it code is still there after a reload, and Start over clears 
   page.on('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Start over with the starter code' }).click();
   await expect(page.locator('.cm-content')).not.toContainText(lastLine);
+});
+
+test('a What’s new button opens the feature it is about', async ({ page }) => {
+  await start(page, { createdAt: NEWS.released - 86_400_000, news: null });
+  await page.getByRole('region', { name: 'What’s new' }).getByRole('button', { name: 'See what’s new' }).click();
+  const dialog = page.getByRole('dialog', { name: NEWS.title });
+  await dialog.getByRole('button', { name: 'Open the cheat sheet' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Cheat sheet' })).toBeVisible();
 });

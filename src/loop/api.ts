@@ -18,6 +18,8 @@ export interface TutorAsk {
   kind: 'ask' | 'assess-talk' | 'explain-grade' | 'hint';
   concept: string;
   subskill: string;
+  /** The extra Try it problem he is on (1 = the first), when it isn't the lesson's own. */
+  more?: number;
   step: string;
   learnerText?: string;
   code?: string;

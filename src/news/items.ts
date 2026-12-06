@@ -12,7 +12,12 @@ export interface NewsItem {
   /** A real screenshot, in public/whats-new (made by tests/e2e/whats-new-shots.spec.ts). */
   image: string;
   alt: string;
+  /** Where the item's button takes you, and what the button says (none: nothing to open). */
+  go?: { to: NewsGo; label: string };
 }
+
+/** The places a What's new button can open. */
+export type NewsGo = 'quiz' | 'learn' | 'terms' | 'exam' | 'cheat' | 'exceptions' | 'tryit';
 
 /** When this round went live. Set at deploy, to a moment that has already passed. */
 const RELEASED = Date.UTC(2026, 11, 6, 22, 48); // 5:48 PM Eastern Dec 6 2026, when this round went live
@@ -46,6 +51,7 @@ export const NEWS: {
       how: 'Tap Ask the tutor, then Give me a hint or What did I do wrong? You can type your own too.',
       image: '/whats-new/quiz-tutor.jpg',
       alt: 'A Quick check question with the tutor chat open under it and three ready-made questions',
+      go: { to: 'quiz', label: 'Open a Quick check' },
     },
     {
       id: 'learn-tutor',
@@ -54,6 +60,7 @@ export const NEWS: {
       how: 'Tap Ask the tutor under a slide. Press Esc or the X to close it.',
       image: '/whats-new/learn-tutor.jpg',
       alt: 'A Learn slide with the tutor chat open beside the words',
+      go: { to: 'learn', label: 'Open a lesson' },
     },
     {
       id: 'terms',
@@ -62,6 +69,7 @@ export const NEWS: {
       how: 'Nothing to do. Look under the sentence.',
       image: '/whats-new/terms.jpg',
       alt: 'A Learn slide with a small card under it that says what a view is',
+      go: { to: 'terms', label: 'See it on a slide' },
     },
     {
       id: 'fixes',
@@ -78,6 +86,7 @@ export const NEWS: {
       how: 'Open Practice exam on Home and press Start the clock.',
       image: '/whats-new/exam-levels.jpg',
       alt: 'The practice exam start screen with three levels: Warm-up, Core and Exam-hard',
+      go: { to: 'exam', label: 'Open the practice exam' },
     },
     {
       id: 'cheat',
@@ -86,6 +95,7 @@ export const NEWS: {
       how: 'Open Cheat sheet on Home.',
       image: '/whats-new/cheat.jpg',
       alt: 'The cheat sheet with dictionary examples and what each one prints',
+      go: { to: 'cheat', label: 'Open the cheat sheet' },
     },
     {
       id: 'exceptions',
@@ -94,6 +104,7 @@ export const NEWS: {
       how: 'Find Exceptions on Home, under The rest of the course.',
       image: '/whats-new/exceptions.jpg',
       alt: 'The Exceptions topic card with a chrome padlock',
+      go: { to: 'exceptions', label: 'Start Exceptions' },
     },
     {
       id: 'shots',
@@ -102,6 +113,7 @@ export const NEWS: {
       how: 'In the message box, paste a picture or tap the picture button.',
       image: '/whats-new/shots.jpg',
       alt: 'The message box with a screenshot attached and the picture buttons next to Send',
+      go: { to: 'tryit', label: 'Open a Try it' },
     },
   ],
 };

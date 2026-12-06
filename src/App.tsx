@@ -4,6 +4,7 @@ import { Toaster, toast } from 'sonner';
 import { AnimatePresence } from 'motion/react';
 import type { Concept, ConceptId, DrillQuestion, Progress } from './types';
 import { concepts as conceptMap, conceptOrder } from './curriculum';
+import { moreFor, withMore } from './curriculum/more';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
@@ -260,9 +261,14 @@ export default function App() {
   );
 
   const startLesson = useCallback(
-    (conceptId: ConceptId, index: number) => {
-      const concept = conceptMap[conceptId]!;
-      const work = workStore<SavedWork>(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? '');
+    // more: an extra Try it problem for this lesson (1 = the first). It opens straight on Try it with that problem in
+    // place of the lesson's own, and keeps its own code, conversation and input.
+    (conceptId: ConceptId, index: number, more = 0) => {
+      const base = conceptMap[conceptId]!;
+      if (!moreFor(base.lessons[index]!)[more - 1]) more = 0;
+      const concept = more ? { ...base, lessons: base.lessons.map((l, i) => (i === index ? withMore(l, more) : l)) } : base;
+      const slot = (concept.lessons[index]?.subskill ?? '') + (more ? `~more${more}` : '');
+      const work = workStore<SavedWork>(account?.id ?? '', conceptId, slot);
       const s = new Session(concept, index, {
         tutor: askTutor,
         run: (code, stdin, files, trace) => runner().run(code, stdin, files, trace),
@@ -270,16 +276,16 @@ export default function App() {
         grade: (code, tests) => runner().grade(code, tests, conceptId === 'exceptions' ? ['try'] : []),
         getProgress: () => progressRef.current,
         setProgress,
-        draft: draftStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? ''),
-        passed: passedStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? ''),
+        draft: draftStore(account?.id ?? '', conceptId, slot),
+        passed: passedStore(account?.id ?? '', conceptId, slot),
         work,
-      });
+      }, more);
       // the conversation so far and this round's hints and checks come back with the lesson
       const before = work.load();
       if (before) s.restore(before);
       setSession(s);
       // the input box comes back as he left it; a lesson he hasn't run yet starts with the sample input
-      const input = inputStore(account?.id ?? '', conceptId, concept.lessons[index]?.subskill ?? '');
+      const input = inputStore(account?.id ?? '', conceptId, slot);
       inputSave.current = input;
       setProgramInputState(input.load()?.text ?? sampleInputFor(concept.lessons[index]!));
       runner(); // warm Python while he reads the definition
@@ -289,7 +295,8 @@ export default function App() {
       const last = progressRef.current.last;
       const spot = spotFor(progressRef.current, conceptId, subskill) ?? (last && last.concept === conceptId && last.subskill === subskill ? { ...last, line: 0 } : undefined);
       s.start();
-      if (spot?.step === 'example') s.goTo('example');
+      if (more) s.goTo('doit');
+      else if (spot?.step === 'example') s.goTo('example');
       else if (spot?.step === 'walkthrough') s.goTo('walkthrough', spot.line);
       else if (spot?.step === 'talkthrough' || spot?.step === 'feedback') s.goTo('talkthrough');
       else if (spot?.step === 'doit' || spot?.step === 'check') s.goTo('doit');
@@ -670,7 +677,7 @@ export default function App() {
       )}
 
       {screen === 'lesson' && session && state && (
-        <Reveal key={`lesson-${session.concept.id}-${session.state.lessonIndex}-${visit}`}>
+        <Reveal key={`lesson-${session.concept.id}-${session.state.lessonIndex}-${session.state.more ?? 0}-${visit}`}>
         <LessonScreen
           startAsk={askFromHome}
           session={state}
@@ -707,6 +714,11 @@ export default function App() {
             else session.next();
           }}
           onHint={() => void session.hint()}
+          more={{ on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
+          onMore={(n) => {
+            if (n) track('more:open', `${session.concept.id}/${session.lesson.subskill}`);
+            startLesson(session.concept.id, state.lessonIndex, n);
+          }}
           onBack={goHome}
           onJump={(t) => session.goTo(t)}
           onTrace={() => session.traceExample()}
@@ -779,7 +791,28 @@ export default function App() {
         </div>
       )}
 
-      <WhatsNewDialog open={newsOpen} onClose={() => setNewsOpen(false)} />
+      <WhatsNewDialog
+        open={newsOpen}
+        onClose={() => setNewsOpen(false)}
+        onGo={(to) => {
+          setNewsOpen(false);
+          setFeedbackOpen(false);
+          track('news:go', to);
+          stopEverything();
+          const lesson = (id: ConceptId, i: number, step: 'define' | 'doit' | 'quiz') => startLesson(id, i).goTo(step);
+          if (to === 'exam') newDrill();
+          else if (to === 'cheat') {
+            setCheatRestore(false);
+            setScreen('cheat');
+          } else if (to === 'exceptions') lesson('exceptions', 0, 'define');
+          else if (to === 'terms') {
+            // the slide that uses "view" (Looping through a dictionary, slide 8)
+            const i = Math.max(0, conceptMap.dictionaries!.lessons.findIndex((l) => l.title === 'Looping through a dictionary'));
+            setProgress(withSlide(progressRef.current, 'dictionaries', conceptMap.dictionaries!.lessons[i]!.subskill, 7));
+            lesson('dictionaries', i, 'define');
+          } else lesson('dictionaries', 0, to === 'quiz' ? 'quiz' : to === 'tryit' ? 'doit' : 'define');
+        }}
+      />
 
       {tourScreen && account && (
         <Tour
