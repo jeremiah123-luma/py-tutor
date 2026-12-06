@@ -7,6 +7,7 @@ import { Button } from './primitives';
 import { LessonArt } from './LessonArt';
 import { Halo } from './Halo';
 import type { LessonArt as Art } from '../curriculum/art';
+import type { Term } from '../curriculum/glossary';
 
 /**
  * A lesson's Learn text as slides. Written as one slide per line, it is used exactly as written (each lesson is a
@@ -59,6 +60,7 @@ export function SlideDeck({
   art,
   tutor,
   onCloseAsk,
+  terms,
 }: {
   eyebrow: string;
   title: string;
@@ -74,6 +76,8 @@ export function SlideDeck({
   /** the tutor chat, when he has opened it: it takes the picture's place inside the stage */
   tutor?: ReactNode;
   onCloseAsk?: () => void;
+  /** for each slide, the words it uses without explaining them: each gets a pill under the slide */
+  terms?: Term[][];
 }) {
   const slides = useMemo(() => toSlides(text), [text]);
   const clampTo = (n: number) => Math.max(0, Math.min(slides.length - 1, Math.floor(n) || 0));
@@ -127,17 +131,23 @@ export function SlideDeck({
 
         <div className="relative mt-8 min-h-[12rem] md:min-h-[14rem]">
           <AnimatePresence mode="wait" custom={dir} initial={false}>
-            <motion.p
+            <motion.div
               key={i}
               custom={dir}
-              className="max-w-[26ch] text-[2rem] leading-[1.18] font-semibold tracking-[-0.03em] text-ink md:text-[2.75rem]"
               initial={reduce ? false : { opacity: 0, x: dir * 40, filter: 'blur(6px)' }}
               animate={{ opacity: 1, x: 0, filter: 'blur(0px)' }}
               exit={reduce ? undefined : { opacity: 0, x: dir * -40, filter: 'blur(6px)' }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             >
-              {rich(slides[i])}
-            </motion.p>
+              <p className="max-w-[26ch] text-[2rem] leading-[1.18] font-semibold tracking-[-0.03em] text-ink md:text-[2.75rem]">{rich(slides[i])}</p>
+              {/* a word this slide uses without saying what it is: its meaning, right under the sentence */}
+              {terms?.[i]?.map((t) => (
+                <p key={t.term} className="term-pill mt-6 max-w-[34rem]">
+                  <span className="term-word">{t.term}</span>
+                  <span>{rich(t.means)}</span>
+                </p>
+              ))}
+            </motion.div>
           </AnimatePresence>
         </div>
 

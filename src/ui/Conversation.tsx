@@ -1,5 +1,5 @@
 import { sfx } from './sfx';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, Check, Copy, CornerDownRight, ImagePlus, MonitorUp, Pencil, RefreshCw, Square, X, Eraser } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CodeQuote, Shot, TutorTurn } from '../types';
@@ -167,6 +167,13 @@ export function Conversation({ autoFocus, turns, thinking, onSend, placeholder =
   const [grabbing, setGrabbing] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  // The message box grows with what he types, up to about seven lines, then scrolls inside itself.
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 176)}px`;
+  }, [draft]);
   useEffect(() => {
     // after the panel has started to appear, and without scrolling the page to it
     if (autoFocus) box.current?.focus({ preventScroll: true });
@@ -393,7 +400,7 @@ export function Conversation({ autoFocus, turns, thinking, onSend, placeholder =
               }
             }}
             placeholder={quote ? 'Ask about the selected code…' : shot ? 'Ask about the screenshot…' : placeholder}
-            className="max-h-32 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[0.9375rem] outline-none placeholder:text-ink-3"
+            className="max-h-44 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[0.9375rem] outline-none placeholder:text-ink-3"
           />
           <input
             ref={picker}

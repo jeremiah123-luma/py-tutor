@@ -515,3 +515,17 @@ h1[tabindex="-1"]:focus,
   backdrop-filter: blur(18px) saturate(1.2);
   -webkit-backdrop-filter: blur(18px) saturate(1.2);
 }
+
+/* A word's meaning under a Learn slide: a quiet pill, the word in the accent colour, the meaning in plain text. */
+.term-pill {
+  display: inline-flex; align-items: baseline; gap: 0.625rem; flex-wrap: wrap;
+  padding: 0.5rem 0.875rem; border-radius: 1rem;
+  font-size: 0.9375rem; line-height: 1.45; color: var(--ink-2);
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 26%, transparent);
+  animation: term-in 320ms var(--ease-out) 260ms both;
+}
+.term-pill .term-word { font-weight: 600; color: var(--accent-hover); letter-spacing: -0.01em; }
+.term-pill code { font-size: 0.875em; }
+@keyframes term-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .term-pill { animation: none; } }

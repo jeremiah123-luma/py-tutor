@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { concepts } from '../src/curriculum';
 import { toSlides } from '../src/ui/SlideDeck';
 import { codeSpans } from '../src/ui/codeSpans';
+import { GLOSSARY, termsBySlide } from '../src/curriculum/glossary';
 
 for (const concept of Object.values(concepts)) {
   if (!concept) continue;
@@ -78,5 +79,32 @@ describe('code in lesson text always looks like code', () => {
     expect(code('An 8 year old is not under 3, so for them under 13 really means 3 to 12.')).toEqual([]);
     expect(code('A return inside a loop ends the loop too. You stop at the first crack you find.')).toEqual([]);
     expect(code('For example, a view-only kind of list is called a tuple.')).toEqual([]);
+  });
+});
+
+// A word a slide uses without explaining gets its meaning in a pill under the slide.
+describe('term pills on Learn slides', () => {
+  const pills = (id: 'dictionaries' | 'basics', n: number) => {
+    const c = concepts[id]!;
+    return termsBySlide(c.id, c.lessons[n].define.split('\n'), c.lessons.slice(0, n).flatMap((l) => l.define.split('\n')));
+  };
+  it('explains view on the slide that first uses it', () => {
+    const n = concepts.dictionaries!.lessons.findIndex((l) => /They give a view/.test(l.define));
+    const at = concepts.dictionaries!.lessons[n].define.split('\n').findIndex((s) => /They give a view/.test(s));
+    expect(pills('dictionaries', n)[at].map((t) => t.term)).toEqual(['view']);
+  });
+  it('stays quiet when the slide already says what the word is', () => {
+    expect(pills('basics', 0).flat()).toEqual([]); // "A variable is that label..."
+    expect(termsBySlide('dictionaries', ['Python calls each pair an entry.']).flat()).toEqual([]);
+  });
+  it('shows a word once, and not words from other topics', () => {
+    expect(termsBySlide('dictionaries', ['They give a view.', 'Loop over the view.']).map((x) => x.length)).toEqual([1, 0]);
+    expect(termsBySlide('files', ['Use the name as the key.']).flat()).toEqual([]);
+  });
+  it('keeps every meaning short and plain', () => {
+    for (const t of GLOSSARY) {
+      expect(t.means.length, t.term).toBeLessThanOrEqual(120);
+      expect(t.means, t.term).not.toMatch(/[`\u2014\u2013;]/);
+    }
   });
 });

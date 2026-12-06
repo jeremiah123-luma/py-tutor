@@ -2,7 +2,9 @@ import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Footprints, Eye
 import type { FeedbackContext } from '../loop/api';
 import { SlideDeck } from '../ui/SlideDeck';
 import { lessonArt } from '../curriculum/art';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { termsBySlide } from '../curriculum/glossary';
+import { toSlides } from '../ui/SlideDeck';
 import { distortionWave, recentTap } from '../ui/wave';
 import { sfx } from '../ui/sfx';
 import type { TraceStep } from '../types';
@@ -85,6 +87,11 @@ export function LessonScreen(p: LessonScreenProps) {
   const [playerLine, setPlayerLine] = useState(0);
   const [tracing, setTracing] = useState(false);
   const canPlay = !showsOwnCode(session.step) && !defining && !!p.onTrace;
+  // Words this lesson's slides use without explaining them (and no earlier lesson of the topic has).
+  const slideTerms = useMemo(
+    () => termsBySlide(concept.id, toSlides(lesson.define), concept.lessons.slice(0, session.lessonIndex).flatMap((l) => toSlides(l.define))),
+    [concept, lesson, session.lessonIndex],
+  );
   // A question asked from Home opens here with the Ask the tutor panel already showing it.
   const [askOpen, setAskOpen] = useState(!!p.startAsk);
   const mounted = useRef(false);
@@ -181,6 +188,7 @@ export function LessonScreen(p: LessonScreenProps) {
             art={lessonArt(concept.id, lesson.subskill)}
             tutor={askOpen ? <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder="Ask anything…" autoFocus /> : null}
             onCloseAsk={() => setAskOpen(false)}
+            terms={slideTerms}
           />
         </>
       ) : (
