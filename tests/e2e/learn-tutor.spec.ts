@@ -37,7 +37,7 @@ test('Learn: Ask the tutor opens in the stage in place of the art, and closes ba
 test('the tutor can show a small example as real code, and Enter in the box starts a new line', async ({ page }, info) => {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   const meta = { verdict: 'none', nailed: [], fix: [], highlightLines: [], next: 'stay' };
-  const said = 'Here is the idea on different data:\n```\nages = {"Ana": 19}\nages["Ben"] = 21\nprint(ages["Ben"])\n```\nNow try it with your own dictionary.';
+  const said = 'Here is the idea on different data:\n```\nages = {"Ana": 19}\nages["Ben"] = 21\nprint(ages["Ben"])\n```\nNow try it with your own dictionary.\n1. Line 2: `prices` is never made.\n2. Line 5: the loop never ends.';
   await page.route('**/api/tutor', (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: `${said}\n\u241e${JSON.stringify(meta)}` }));
   await skipTour(page);
   await signInApi(page);
@@ -57,6 +57,9 @@ test('the tutor can show a small example as real code, and Enter in the box star
   await expect(code).toContainText('ages["Ben"] = 21');
   await expect(tutor.getByText('```')).toHaveCount(0);
   await expect(tutor.getByText('Now try it with your own dictionary.')).toBeVisible();
+  const problems = tutor.locator('ol > li').filter({ hasText: /^\d\.Line \d/ });
+  await expect(problems).toHaveCount(2);
+  await expect(problems.nth(1)).toContainText('Line 5: the loop never ends.');
   await page.waitForTimeout(400);
   await page.screenshot({ path: `test-results/tutor-code-${info.project.name}.png` });
 });

@@ -50,6 +50,24 @@ export function FeedbackBlock({ nailed = [], fix = [] }: { nailed?: string[]; fi
   );
 }
 
+/** Sentences and numbered lists in what the tutor said: lines that start "1. " "2. " become one list, the rest paragraphs. */
+function prose(text: string): { list: boolean; lines: string[] }[] {
+  const out: { list: boolean; lines: string[] }[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.trim();
+    if (!line) {
+      if (out.length && !out[out.length - 1].list) out.push({ list: false, lines: [] });
+      continue;
+    }
+    const item = /^\d+[.)]\s+(.*)$/.exec(line);
+    const last = out[out.length - 1];
+    if (item) last?.list ? last.lines.push(item[1]) : out.push({ list: true, lines: [item[1]] });
+    else if (last && !last.list) last.lines.push(line);
+    else out.push({ list: false, lines: [line] });
+  }
+  return out.filter((b) => b.lines.length);
+}
+
 /** What the tutor said: sentences, and any example it wrote between lines of three backticks shown as real code
  *  (the same code view the lessons use). While the answer is still arriving, a block that hasn't closed yet shows too. */
 export function TutorText({ text, className = '' }: { text: string; className?: string }) {
@@ -64,10 +82,21 @@ export function TutorText({ text, className = '' }: { text: string; className?: 
             </div>
           )
         ) : (
-          part.trim() && (
-            <p key={i} className={className}>
-              {richText(part.trim())}
-            </p>
+          prose(part).map((b, k) =>
+            b.list ? (
+              <ol key={`${i}-${k}`} className={`my-2 flex flex-col gap-1.5 ${className}`}>
+                {b.lines.map((line, n) => (
+                  <li key={n} className="flex gap-2">
+                    <span className="shrink-0 font-code text-[0.8125rem] leading-[1.7] text-accent tabular-nums">{n + 1}.</span>
+                    <span className="min-w-0">{richText(line)}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p key={`${i}-${k}`} className={className}>
+                {richText(b.lines.join(' '))}
+              </p>
+            ),
           )
         ),
       )}
