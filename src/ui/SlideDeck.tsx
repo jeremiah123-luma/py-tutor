@@ -1,5 +1,6 @@
 // The Learn step as slides: just the idea, in big words. No editor, no terminal.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { codeSpans } from './codeSpans';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
 import { Button } from './primitives';
@@ -31,13 +32,11 @@ export function toSlides(text: string): string[] {
   return out.length ? out : [text];
 }
 
-// Code-looking words get set in mono so they stand out: open(), f.read(), __init__, self.name, "w", d[key] = value.
-// A whole {...} or [...] literal is one chip (with its `name = ` if it has one), so {"Ahmad": 1} isn't cut into
-// pieces around its quoted keys, and an f-string like f"Pay ${cost}" is one chip too.
-export const CODE = /(\bf"[^"\n]{0,40}"|\bf'[^'\n]{0,40}'|(?:\b\w+ = )?\{[^{}\n]{0,60}\}|(?:\b\w+ = )?(?<![\w\]])\[[^[\]\n]{0,60}\]|`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\((?:[^()]|\([^()]*\)){0,40}\)|\b\w+\[[^\]]{1,20}\](?:\s*=\s*(?:\d+(?:\.\d+)?|"[^"]{0,20}"|'[^']{0,20}'|\w+))?|\b\w+\.\w+\b|\b__\w+__\b|\bself\b|\bdel\b|\bin\b(?= operator)|\bdict\b)/g;
+// Code inside the sentence is set in mono so it stands out: see codeSpans.ts for how it is found.
+export { CODE } from './codeSpans';
 
 function rich(text: string): ReactNode[] {
-  const parts = text.split(CODE);
+  const parts = codeSpans(text);
   return parts.map((p, i) =>
     i % 2 === 1 ? (
       <code key={i} className="mx-0.5 rounded-md bg-accent/15 px-1.5 py-0.5 font-code text-[0.82em] font-medium text-accent-hover">

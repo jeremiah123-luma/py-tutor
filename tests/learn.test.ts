@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { concepts } from '../src/curriculum';
 import { toSlides } from '../src/ui/SlideDeck';
+import { codeSpans } from '../src/ui/codeSpans';
 
 for (const concept of Object.values(concepts)) {
   if (!concept) continue;
@@ -41,11 +42,41 @@ describe('code chips on Learn slides', () => {
     expect(chips('counts[w] = 7. Next')[0]).toBe('counts[w] = 7');
   });
   it('keeps a whole dictionary or list literal in one chip', () => {
-    expect(chips('my_dict starts as {"Ahmad": 1, "Jane": 42}. Then')).toEqual(['{"Ahmad": 1, "Jane": 42}']);
+    expect(chips('my_dict starts as {"Ahmad": 1, "Jane": 42}. Then')).toEqual(['my_dict', '{"Ahmad": 1, "Jane": 42}']);
     expect(chips('prices = {"apples": 1.99, "oranges": 1.49} writes the board.')).toEqual(['prices = {"apples": 1.99, "oranges": 1.49}']);
     expect(chips('An empty one is {} or dict().')[0]).toBe('{}');
     expect(chips('nums = [3, 1, 2] is a list')).toEqual(['nums = [3, 1, 2]']);
     expect(chips('scores["Ana"] = total works')[0]).toBe('scores["Ana"] = total'); // indexing is still its own chip
     expect(chips('Divide, then print with an f-string: f"Each pays ${share:.2f}". The $')).toEqual(['f"Each pays ${share:.2f}"']);
+  });
+});
+
+// A whole statement is one chip: the name and operator in front of a call, an if with its colon, a lone operator.
+describe('code in lesson text always looks like code', () => {
+  const code = (t: string) => codeSpans(t).filter((_, i) => i % 2 === 1);
+  it('keeps an assignment whole', () => {
+    expect(code('num_calories = dict(Coke=90, Coke_zero=0, Pepsi=94) is another way to make a dictionary.')).toEqual(['num_calories = dict(Coke=90, Coke_zero=0, Pepsi=94)']);
+    expect(code('laps += 1 is a shortcut for laps = laps + 1. It means: laps goes up by 1.')).toEqual(['laps += 1', 'laps = laps + 1']);
+    expect(code('Back at the call: low, high = min_max([7, 2, 9, 4]). low gets 2.')[0]).toBe('low, high = min_max([7, 2, 9, 4])');
+    expect(code('The catch: tally[v] += 1 on a new key fails, so use tally[v] = tally.get(v, 0) + 1.')).toEqual(['tally[v] += 1', 'tally[v] = tally.get(v, 0) + 1']);
+    expect(code('A plus sign glues strings. "Hi, " + city + "!" makes a new string.')).toEqual(['"Hi, " + city + "!"']);
+  });
+  it('keeps the keyword and the colon with their line', () => {
+    expect(code('if battery < 20: means: only when it is True, run the lines under me.')).toEqual(['if battery < 20:']);
+    expect(code('Writing for soda in num_calories: does the same thing.')).toEqual(['for soda in num_calories:']);
+    expect(code('So return False sits after the loop, and return smallest, largest packs a tuple.')).toEqual(['return False', 'return smallest, largest']);
+    expect(code('except ValueError as e: gives the error a name. finally: runs no matter what.')).toEqual(['except ValueError as e:', 'finally:']);
+    expect(code('Put that check in an if: if "Chad" in my_dict: needs no == True.')).toEqual(['if "Chad" in my_dict:', '==']);
+  });
+  it('shows an operator being talked about as code', () => {
+    expect(code('In Python, + adds, - subtracts, * multiplies, / divides.')).toEqual(['+', '-', '*', '/']);
+    expect(code('Read = as gets, not equals.')).toEqual(['=']);
+  });
+  it('leaves plain sentences alone', () => {
+    expect(code('A program has to remember things while it works: a score, a name, a total.')).toEqual([]);
+    expect(code('Python keeps the same split. "25" in quotes is text, called a string.')).toEqual(['"25"']);
+    expect(code('An 8 year old is not under 3, so for them under 13 really means 3 to 12.')).toEqual([]);
+    expect(code('A return inside a loop ends the loop too. You stop at the first crack you find.')).toEqual([]);
+    expect(code('For example, a view-only kind of list is called a tuple.')).toEqual([]);
   });
 });
