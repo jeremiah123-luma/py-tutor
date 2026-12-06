@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Footprints, X, Eye, MessageCircleQuestion } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Footprints, Eye, MessageCircleQuestion } from 'lucide-react';
 import type { FeedbackContext } from '../loop/api';
 import { SlideDeck } from '../ui/SlideDeck';
 import { lessonArt } from '../curriculum/art';
@@ -179,21 +179,9 @@ export function LessonScreen(p: LessonScreenProps) {
             start={p.slideStart}
             onSlide={p.onSlide}
             art={lessonArt(concept.id, lesson.subskill)}
+            tutor={askOpen ? <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder="Ask anything…" autoFocus /> : null}
+            onCloseAsk={() => setAskOpen(false)}
           />
-          {askOpen && (
-            <aside
-              aria-label="Ask the tutor"
-              className="fixed inset-y-0 right-0 z-30 flex w-full max-w-md flex-col border-l border-line bg-paper/95 shadow-[0_0_60px_rgb(0_0_0/0.6)] backdrop-blur-xl animate-[drawer-in_320ms_var(--ease-out)]"
-            >
-              <div className="flex items-center justify-between border-b border-line px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-                <p className="font-medium">Ask the tutor</p>
-                <Button variant="ghost" size="sm" onClick={() => setAskOpen(false)} icon={<X className="size-4" strokeWidth={2} />} aria-label="Close" />
-              </div>
-              <div className="flex min-h-0 flex-1 flex-col">
-                <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
-              </div>
-            </aside>
-          )}
         </>
       ) : (
       <main

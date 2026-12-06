@@ -92,6 +92,8 @@ function CopyAct({ text, what }: { text: string; what: string }) {
 
 export interface ConversationProps {
   turns: TutorTurn[];
+  /** Put the cursor in the message box as soon as it shows (the tutor he just opened). */
+  autoFocus?: boolean;
   thinking?: boolean;
   onSend: (text: string, extra?: { quote?: CodeQuote; shot?: Shot }) => void;
   placeholder?: string;
@@ -151,7 +153,7 @@ function loadDraft(key?: string) {
 const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything…';
 
-export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
+export function Conversation({ autoFocus, turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));
   const setDraft = (t: string) => {
     setDraftState(t);
@@ -165,6 +167,10 @@ export function Conversation({ turns, thinking, onSend, placeholder = DEFAULT_HI
   const [grabbing, setGrabbing] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // after the panel has started to appear, and without scrolling the page to it
+    if (autoFocus) box.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
   const attach = async (file: Blob | null) => {
     if (!file) return;
     try {

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { codeSpans } from './codeSpans';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
 import { Button } from './primitives';
 import { LessonArt } from './LessonArt';
 import { Halo } from './Halo';
@@ -57,6 +57,8 @@ export function SlideDeck({
   start = 0,
   onSlide,
   art,
+  tutor,
+  onCloseAsk,
 }: {
   eyebrow: string;
   title: string;
@@ -69,6 +71,9 @@ export function SlideDeck({
   onSlide?: (i: number) => void;
   /** the lesson's picture: a chrome object and a code glyph */
   art?: Art | null;
+  /** the tutor chat, when he has opened it: it takes the picture's place inside the stage */
+  tutor?: ReactNode;
+  onCloseAsk?: () => void;
 }) {
   const slides = useMemo(() => toSlides(text), [text]);
   const clampTo = (n: number) => Math.max(0, Math.min(slides.length - 1, Math.floor(n) || 0));
@@ -86,6 +91,13 @@ export function SlideDeck({
   const tell = useRef(onSlide);
   tell.current = onSlide;
   useEffect(() => tell.current?.(i), [i]);
+
+  // On a phone the tutor opens under the slide: bring it into view (on a laptop it is already beside the words).
+  const tutorCard = useRef<HTMLElement>(null);
+  const open = !!tutor;
+  useEffect(() => {
+    if (open && window.matchMedia('(max-width: 1023px)').matches) tutorCard.current?.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+  }, [open, reduce]);
 
   const go = (d: number) => {
     if (d > 0 && last) return onDone();
@@ -108,7 +120,7 @@ export function SlideDeck({
       {/* bands of colour flowing round a dark stage with a lit rim */}
       <Halo className="-z-10" />
       {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}
-      <div className="relative mx-auto flex w-full max-w-6xl flex-1 items-center gap-8 px-9 py-12 md:px-16">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 lg:flex-row lg:items-center">
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center">
         <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
         <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art ? 'max-lg:pr-28' : ''}`}>{title}</h2>
@@ -154,11 +166,49 @@ export function SlideDeck({
             {last ? 'Show me an example' : 'Next'}
           </Button>
         </div>
-        <Button variant="ghost" className="mt-5 self-center" onClick={onAsk} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
-          Ask a question
+        {/* the button keeps its place while the tutor is open, so nothing under the slide jumps */}
+        <Button variant="ghost" className={`mt-5 self-center transition-opacity duration-150 ${tutor ? 'pointer-events-none opacity-0 max-lg:hidden' : ''}`} tabIndex={tutor ? -1 : undefined} aria-hidden={tutor ? true : undefined} onClick={onAsk} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
+          Ask the tutor
         </Button>
       </div>
-      {art && <LessonArt art={art} beat={i} />}
+      {/* The picture and the tutor share one spot: opening the tutor swaps the picture for the chat, closing it
+          brings the picture back. The chat rises from where the picture was; leaving is quicker than arriving. */}
+      <AnimatePresence mode="popLayout" initial={false}>
+        {tutor ? (
+          <motion.aside
+            ref={tutorCard}
+            key="tutor"
+            aria-label="Ask the tutor"
+            className="tutor-card relative z-10 flex h-[26rem] w-full flex-none flex-col overflow-hidden rounded-3xl lg:h-[min(34rem,calc(100dvh-16rem))] lg:w-[24rem] xl:w-[26rem]"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, transform: 'translateY(12px) scale(0.97)', filter: 'blur(6px)' }}
+            animate={{ opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, transform: 'translateY(6px) scale(0.98)', filter: 'blur(4px)' }}
+            transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
+              <p className="flex items-center gap-2 text-sm font-medium text-ink">
+                <img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />
+                Ask the tutor
+              </p>
+              <button type="button" onClick={onCloseAsk} aria-label="Close" className="press grid size-8 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink">
+                <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col">{tutor}</div>
+          </motion.aside>
+        ) : art ? (
+          <motion.div
+            key="art"
+            className="max-lg:contents"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.96)' }}
+            animate={{ opacity: 1, transform: 'scale(1)' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.96)', filter: 'blur(6px)' }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
+            <LessonArt art={art} beat={i} />
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
       </div>
     </section>
   );

@@ -506,3 +506,12 @@ h1[tabindex="-1"]:focus,
 .font-dots { font-family: 'MatrixType Display', 'Geist Mono Variable', monospace; }
 .caret { animation: caret 1s steps(1) infinite; }
 @font-face { font-family: 'Bristol'; src: url('/fonts/bristol.otf') format('opentype'); font-display: swap; }
+
+/* The tutor inside the Learn stage: a pane of dark glass with a lit rim, the same family as the stage it sits in. */
+.tutor-card {
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--accent) 28%, var(--line-strong));
+  box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.03) inset, 0 1px 0 rgb(255 255 255 / 0.06) inset;
+  backdrop-filter: blur(18px) saturate(1.2);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
