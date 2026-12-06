@@ -168,7 +168,7 @@ app.post('/api/auth/signup', async (c) => {
   // on one campus Wi-Fi address, low enough that nobody can farm accounts.
   if (c.env.SIGNUP_LIMITER && new URL(c.req.url).hostname !== 'localhost' && !(await c.env.SIGNUP_LIMITER.limit({ key: ip })).success)
     return c.json({ error: 'Too many new accounts from here. Wait a minute and try again.' }, 429);
-  if (await tooManyTries(store, `signup:${ip}`, 40)) return c.json({ error: 'Too many new accounts from here. Wait 15 minutes and try again.' }, 429);
+  if (await tooManyTries(store, `signup:${ip}`, 300)) return c.json({ error: 'Too many new accounts from here. Wait 15 minutes and try again.' }, 429);
   const admin = !!c.env.ADMIN_CODE && code === c.env.ADMIN_CODE; // admin accounts are made through the API only
   if (!name) return c.json({ error: 'Enter your name.', field: 'name' }, 400);
   if (!USERNAME_RE.test(username))
@@ -298,7 +298,7 @@ app.post('/api/auth/google', async (c) => {
   if (!user) {
     if (c.env.SIGNUP_LIMITER && new URL(c.req.url).hostname !== 'localhost' && !(await c.env.SIGNUP_LIMITER.limit({ key: ip })).success)
       return c.json({ error: 'Too many new accounts from here. Wait a minute and try again.' }, 429);
-    if (await tooManyTries(store, `signup:${ip}`, 40)) return c.json({ error: 'Too many new accounts from here. Wait 15 minutes and try again.' }, 429);
+    if (await tooManyTries(store, `signup:${ip}`, 300)) return c.json({ error: 'Too many new accounts from here. Wait 15 minutes and try again.' }, 429);
     const e = usernameFromEmail(g.email);
     const base = e.startsWith('e2e-') ? `u-${e}`.slice(0, 20) : e;
     const fresh: User = {

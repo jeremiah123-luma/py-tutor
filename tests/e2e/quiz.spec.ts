@@ -123,6 +123,10 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
       expect(asks.at(-1).learnerText).not.toContain('The right answer');
       await page.getByRole('button', { name: 'Show me the answer' }).click();
       skipped++;
+      // it stays on this question with the answer showing; Next moves on
+      await expect(status.filter({ hasText: 'Skipped' })).toBeVisible();
+      await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
+      await go();
       continue;
     }
     if (q.kind === 'predict') {

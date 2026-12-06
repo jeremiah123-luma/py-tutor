@@ -12,7 +12,7 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
   "ratelimits": [
     { "name": "LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-    { "name": "SIGNUP_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
+    { "name": "SIGNUP_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
   ],
   "vars": {
     "MONTHLY_BUDGET_USD": "40",

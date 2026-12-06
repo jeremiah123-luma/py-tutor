@@ -146,18 +146,15 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     setI(i - 1);
     scrollUp();
   };
-  /** Skip this question: it counts as not right, shows its answer on the score screen, and doesn't come back. */
+  /** Show me the answer: it counts as not right, shows the answer right here (and on the score screen), and doesn't come back. */
   const skip = () => {
     if (!q) return;
     const a: ShortAnswer = { given: '', correct: false, skipped: true };
-    if (firstPass) {
-      const latest = { ...answers, [q.id]: a };
-      setAnswers(latest);
-      next(latest);
-    } else {
-      setAgain((x) => ({ ...x, [q.id]: a }));
-      next();
-    }
+    // stay on this question: the card shows the answer and why, and Next moves on when he has read it
+    stopAid();
+    setAsking(null);
+    if (firstPass) setAnswers((x) => ({ ...x, [q.id]: a }));
+    else setAgain((x) => ({ ...x, [q.id]: a }));
   };
   const restart = (only?: DrillQuestion[]) => {
     stopAid();
