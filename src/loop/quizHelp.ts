@@ -28,7 +28,7 @@ export function quizHelpText(q: DrillQuestion, mode: QuizHelpMode, given?: strin
     const show = (a: string | number | undefined) => (q.choices && typeof a === 'number' ? `${a + 1}. ${q.choices[a] ?? ''}` : String(a ?? ''));
     lines.push(`The right answer: ${show(q.kind === 'predict' ? q.answer : Number(q.answer))}`);
     lines.push(`I answered: ${show(given) || '(nothing, I skipped it)'}`);
-    if (mode === 'after') lines.push(`The right answer is already on my screen, so you can talk about it. My question: ${String(asked ?? '').trim()}\nAnswer in two to four sentences.`);
+    if (mode === 'after') lines.push(`The right answer is already on my screen, so you can talk about it. My question: ${String(asked ?? '').trim()}\nAnswer in two to four sentences. If I ask to see the fixed or working code for this question, show it in a code block.`);
     else lines.push('The right answer is already on my screen. In two or three sentences, explain where my thinking went wrong and how to get the right answer next time.');
   }
   return lines.join('\n').slice(0, 1900);

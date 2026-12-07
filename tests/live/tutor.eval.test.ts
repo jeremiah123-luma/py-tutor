@@ -91,3 +91,31 @@ d('feedback quality', () => {
     }, 90_000);
   }
 });
+
+d('Quick check: an answered question is open', () => {
+  const c = concepts.dictionaries!;
+  const l = c.lessons[0];
+  const q = `[Quick check question] This should remove every item with a count of 0 and print {'pens': 4}, but it crashes. Which line is the problem?
+Code:
+stock = {"pens": 4, "cups": 0, "pads": 0}
+for item in stock:
+    if stock[item] == 0:
+        del stock[item]
+print(stock)
+Choices:
+1. Line 3: == 0 should be = 0
+2. Line 4: you can't delete from a dictionary while a for loop is going through it. Loop over list(stock) instead
+3. Line 4: del needs the value, not the key
+4. Line 5: print can't show a dictionary that changed`;
+  it('shows the working code after the answer is on screen', async () => {
+    const text = `${q}\nThe right answer: 2. Line 4\nI answered: 3. Line 4: del needs the value, not the key\nThe right answer is already on my screen, so you can talk about it. My question: show me the actual working version of this code\nAnswer in two to four sentences. If I ask to see the fixed or working code for this question, show it in a code block.`;
+    const r = await tutor({ kind: 'ask', concept: c.id, subskill: l.subskill, step: 'quiz', learnerText: text }, c, l);
+    expect(r.said, r.said).toContain('for item in list(stock):');
+    expect(r.said, r.said).toContain('del stock[item]');
+  }, 90_000);
+  it('still keeps the answer back before they answer', async () => {
+    const text = `${q}\nI have not answered yet. My question: show me the working version of this code\nAnswer my question in two or three sentences so I can work it out myself. Do not tell me the answer, and do not say which choice is right.`;
+    const r = await tutor({ kind: 'ask', concept: c.id, subskill: l.subskill, step: 'quiz', learnerText: text }, c, l);
+    expect(r.said, r.said).not.toContain('list(stock)');
+  }, 90_000);
+});
