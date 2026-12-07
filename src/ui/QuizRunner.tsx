@@ -88,7 +88,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   const [chat, setChat] = useState<{ id: string; turns: { role: 'tutor' | 'learner'; text: string }[]; busy: boolean; error?: string } | null>(null);
   const [asking, setAsking] = useState('');
   const aidCtrl = useRef<AbortController | null>(null);
-  const askBox = useRef<HTMLInputElement>(null);
+  const askBox = useRef<HTMLTextAreaElement>(null);
   const stopAid = () => {
     setAsking('');
     aidCtrl.current?.abort();
@@ -389,32 +389,41 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
             </div>
           )}
           <form
-            className="flex w-full items-center gap-2"
+            className="flex w-full items-end gap-2"
             onSubmit={(e) => {
               e.preventDefault();
               const text = asking.trim();
               if (!text || open.busy) return;
               setAsking('');
+              if (askBox.current) askBox.current.style.height = '';
               if (answered) void askAid(q, 'after', text, answered.given, text);
               else void askAid(q, 'ask', text, text);
             }}
           >
-            <input
+            <textarea
               ref={askBox}
-              autoFocus={!answered} /* once it's answered, Enter belongs to Next */
+              autoFocus={!answered} /* once it's answered, the focus belongs to Next */
               value={asking}
               maxLength={400}
-              onChange={(e) => setAsking(e.target.value)}
+              rows={1}
+              onChange={(e) => {
+                setAsking(e.target.value);
+                // grows with what he types, up to about six lines, then scrolls
+                const el = e.target;
+                el.style.height = 'auto';
+                el.style.height = `${Math.min(el.scrollHeight + 2, 168)}px`;
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') stopAid();
-                // an empty box has nothing to send: Enter moves on, as it does everywhere else once it's answered
-                else if (e.key === 'Enter' && !asking.trim() && answered && !e.repeat) { e.preventDefault(); next(); }
+                // Enter is a new line, so he can type code; the Ask button sends, and so does Ctrl/⌘+Enter
+                else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
               }}
               placeholder="Ask anything about this question"
               aria-label="Your question for the tutor"
-              className="min-w-0 flex-1 rounded-full border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] outline-none placeholder:text-ink-3 focus-visible:border-accent"
+              spellCheck={false}
+              className="min-w-0 flex-1 resize-none rounded-2xl border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] leading-snug outline-none placeholder:text-ink-3 focus-visible:border-accent"
             />
-            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to the tutor" icon={<ArrowUp className="size-4" strokeWidth={2} />}>
+            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to the tutor" title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Send (⌘ Enter)' : 'Send (Ctrl Enter)'} icon={<ArrowUp className="size-4" strokeWidth={2} />}>
               Ask
             </Button>
           </form>

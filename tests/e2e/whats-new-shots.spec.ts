@@ -139,7 +139,7 @@ test('quick check and feedback', async ({ page }) => {
   await page.getByRole('button', { name: 'Show me the answer' }).click();
   const box = page.getByLabel('Exact output, one printed line per line');
   await box.fill('B');
-  await box.press('Enter');
+  await box.press('ControlOrMeta+Enter');
   await page.getByRole('button', { name: 'Ask the tutor' }).click();
   await page.getByRole('button', { name: 'What did I do wrong?' }).click();
   await expect(page.getByText('You read 3 as a position.')).toBeVisible();

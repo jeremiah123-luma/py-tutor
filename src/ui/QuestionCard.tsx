@@ -28,7 +28,7 @@ export function QuestionCard({
   const fun = cheer !== undefined;
   const [text, setText] = useState('');
   const locked = !!answered;
-  // One printed line is expected: Enter locks it in (Shift+Enter still makes a new line). More lines: Ctrl/⌘+Enter.
+  // Enter always makes a new line, so he can type freely. The button locks the answer in, and so does Ctrl/⌘+Enter.
   const oneLine = q.kind === 'predict' && !String(q.answer).includes('\n');
   // Number keys pick a choice, so a question can be answered without reaching for the mouse.
   useEffect(() => {
@@ -76,7 +76,7 @@ export function QuestionCard({
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !text.trim()) return;
-              if (oneLine ? !e.shiftKey : e.metaKey || e.ctrlKey) {
+              if (e.metaKey || e.ctrlKey) {
                 e.preventDefault();
                 onAnswer(text);
               }
@@ -92,7 +92,7 @@ export function QuestionCard({
           />
           {!locked && (
             <div>
-              <Button variant="primary" onClick={() => onAnswer(text)} disabled={!text.trim()}>
+              <Button variant="primary" onClick={() => onAnswer(text)} disabled={!text.trim()} title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Lock in (⌘ Enter)' : 'Lock in (Ctrl Enter)'}>
                 Lock in answer
               </Button>
             </div>

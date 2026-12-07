@@ -119,8 +119,14 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
       await page.screenshot({ path: `test-results/quiz-tutor-open-${info.project.name}.png` });
       const ask = page.getByLabel('Your question for the tutor');
       await expect(ask).toBeFocused();
-      await ask.fill('what does n + 1 do here?');
+      // Enter is a new line in this box (he may be typing code); Ctrl/Cmd+Enter or Ask sends
+      await ask.fill('what does n + 1');
       await ask.press('Enter');
+      await ask.pressSequentially('do here?');
+      await expect(ask).toHaveValue('what does n + 1\ndo here?');
+      expect(asks.length).toBe(0);
+      await ask.fill('what does n + 1 do here?');
+      await ask.press('ControlOrMeta+Enter');
       await expect(page.getByText('Start with what n + 1 works out to.')).toBeVisible();
       expect(asks.at(-1).learnerText).toContain('My question: what does n + 1 do here?');
       expect(asks.at(-1).learnerText).toContain('Do not tell me the answer');
@@ -139,13 +145,18 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
       if (laptop) await expect(box).toBeFocused(); // straight to typing
       if (k === 1) {
         // right except for the capitals: counts, with a note
-        await box.fill(String(q.answer).toLowerCase());
+        // Enter is a new line while typing an answer: it must not lock it in
+        await box.fill('x');
         await box.press('Enter');
+        await expect(box).toHaveValue('x\n');
+        await expect(page.getByRole('button', { name: 'Lock in answer' })).toBeVisible();
+        await box.fill(String(q.answer).toLowerCase());
+        await box.press('ControlOrMeta+Enter');
         await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
         if (String(q.answer).toLowerCase() !== String(q.answer)) await expect(page.getByText('Watch the capital letters, though.')).toBeVisible();
       } else if (k === 2) {
         await box.fill('nope');
-        await box.press('Enter');
+        await page.getByRole('button', { name: 'Lock in answer' }).click();
         await expect(status.filter({ hasText: 'Not quite' })).toBeVisible();
         missed++;
         await page.getByRole('button', { name: 'Ask the tutor' }).click();
@@ -155,7 +166,7 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
         await page.screenshot({ path: `test-results/quiz-explain-${info.project.name}.png` });
       } else {
         await box.fill(String(q.answer));
-        await box.press('Enter');
+        await box.press('ControlOrMeta+Enter');
         await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
       }
     } else if (laptop) {
