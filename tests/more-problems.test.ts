@@ -25,9 +25,8 @@ describe('try more: the set', () => {
     const taken = new Set([...doits, ...lessons.map(({ l }) => l.talkthrough.id), ...examProblems.map((p) => p.id)]);
     for (const id of ids) expect(taken.has(id), id).toBe(false);
   });
-  // A lesson with no extras yet simply has no Try more button; a lesson that has them has at least 2.
-  it('a lesson with extra problems has at least 2', () => {
-    for (const { c, l } of lessons) if (moreFor(l).length) expect(moreFor(l).length, `${c.id}/${l.subskill}`).toBeGreaterThanOrEqual(2);
+  it('every lesson has at least 2 extra problems', () => {
+    for (const { c, l } of lessons) expect(moreFor(l).length, `${c.id}/${l.subskill}`).toBeGreaterThanOrEqual(2);
   });
   it('withMore swaps only the Try it', () => {
     const { l } = lessons.find(({ l }) => moreFor(l).length)!;

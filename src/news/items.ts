@@ -39,11 +39,20 @@ export const NEWS: {
   // Accounts made after this moment are new users: they get the tutorial instead.
   released: RELEASED, // when this round went live (never a future time)
   title: 'What’s new 🤔',
-  headline: 'The tutor is right where you’re stuck',
-  summary: 'Ask the tutor inside Quick check and right beside the slide. New words get explained on the spot.',
+  headline: 'More coding practice, and the tutor right where you’re stuck',
+  summary: 'Try more? gives every lesson 2 extra coding problems. Ask the tutor inside Quick check and right beside the slide.',
   fresh: 4,
   earlier: 'In case you missed it',
   items: [
+    {
+      id: 'try-more',
+      title: 'Try more? Extra coding problems',
+      body: 'Every lesson now has 2 more Try it problems on the same idea, 148 in all. Nothing in them goes past what the lesson taught.',
+      how: 'Pass a Try it, then tap Try more? next to Check my code.',
+      image: '/whats-new/try-more.jpg',
+      alt: 'A Try it showing Extra practice 1 of 2 with a new problem',
+      go: { to: 'tryit', label: 'Open a Try it' },
+    },
     {
       id: 'quiz-tutor',
       title: 'Ask the tutor inside Quick check',
@@ -113,7 +122,7 @@ export const NEWS: {
       how: 'In the message box, paste a picture or tap the picture button.',
       image: '/whats-new/shots.jpg',
       alt: 'The message box with a screenshot attached and the picture buttons next to Send',
-      go: { to: 'tryit', label: 'Open a Try it' },
+      go: { to: 'tryit', label: 'Try it in a lesson' },
     },
   ],
 };
