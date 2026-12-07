@@ -63,6 +63,8 @@ export interface LessonScreenProps {
   /** Open extra problem n (0 = back to the lesson's own Try it). */
   onMore?: (n: number) => void;
   onBack: () => void;
+  /** Open any lesson in this topic (a finished one to review, or one further on). done: which lessons are mastered. */
+  lessons?: { done: boolean[]; onOpen: (index: number) => void };
   onJump?: (t: JumpTarget) => void;
   /** Trace the example for the step-through player (null if it can't be played). */
   onTrace?: () => Promise<TraceStep[] | null>;
@@ -161,9 +163,25 @@ export function LessonScreen(p: LessonScreenProps) {
           crumbs={[concept.title.replace(' and objects', ''), lesson.title]}
           onHome={p.onBack}
           right={
-            <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
-              <span className="hidden sm:inline">Home</span>
-            </Button>
+            <>
+              {p.lessons && concept.lessons.length > 1 && (
+                <select
+                  aria-label="Go to a lesson in this topic"
+                  value={session.lessonIndex}
+                  onChange={(e) => p.lessons!.onOpen(Number(e.target.value))}
+                  className="h-9 max-w-[9.5rem] cursor-pointer truncate rounded-lg border border-line bg-surface px-2 text-sm text-ink hover:bg-surface-2 sm:max-w-[16rem]"
+                >
+                  {concept.lessons.map((l, i) => (
+                    <option key={l.subskill} value={i}>
+                      {i + 1}. {l.title}{p.lessons!.done[i] ? ' ✓' : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
+                <span className="hidden sm:inline">Home</span>
+              </Button>
+            </>
           }
         />
         <div data-tour="lesson-steps" className="border-b border-line px-2 md:px-3">

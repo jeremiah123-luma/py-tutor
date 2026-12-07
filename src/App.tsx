@@ -720,6 +720,14 @@ export default function App() {
             startLesson(session.concept.id, state.lessonIndex, n);
           }}
           onBack={goHome}
+          lessons={{
+            done: conceptMap[session.concept.id]!.lessons.map((l) => sub(progress, session.concept.id, l.subskill).mastered),
+            onOpen: (i) => {
+              if (i === state.lessonIndex && !state.more) return;
+              track('lesson:pick', `${session.concept.id}/${conceptMap[session.concept.id]!.lessons[i]!.subskill}`);
+              startLesson(session.concept.id, i);
+            },
+          }}
           onJump={(t) => session.goTo(t)}
           onTrace={() => session.traceExample()}
           slideStart={spotFor(progress, session.concept.id, session.lesson.subskill)?.slide ?? 0}
