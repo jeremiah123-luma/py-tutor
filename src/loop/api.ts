@@ -30,6 +30,8 @@ export interface TutorAsk {
   selection?: { text: string; fromLine: number; toLine: number };
   /** A screenshot he attached (base64). */
   image?: { mediaType: string; data: string };
+  /** Final practice: the problem or question he is on (not the lesson's own). */
+  practice?: string;
 }
 
 export interface Account {

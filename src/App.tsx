@@ -796,13 +796,17 @@ export default function App() {
         if (!set) return null;
         const store = finalStore(set.id);
         const resume = store.load();
-        const ok = resume?.drill?.short && Array.isArray(resume.codes) && resume.codes.length === set.coding.length && resume.drill.short.length === set.short.length;
+        // the questions always come from the set as it is now (a fixed answer reaches a set already in progress); a
+        // saved run is picked up only if it is for exactly these questions
+        const fresh = { short: set.short, coding: set.coding.map((p) => ({ concept: p.concept, problem: p })), minutes: 0 };
+        const ids = (d: { short: { id: string }[]; coding: { problem: { id: string } }[] }) => [...d.short.map((q) => q.id), '|', ...d.coding.map((c) => c.problem.id)].join(',');
+        const ok = !!resume?.drill?.short && Array.isArray(resume.drill.coding) && Array.isArray(resume.codes) && ids(resume.drill) === ids(fresh);
         return (
           <Reveal key={`final-${set.id}-${finalRun}-${visit}`}>
             <DrillScreen
-              drill={ok ? resume!.drill : { short: set.short, coding: set.coding.map((p) => ({ concept: p.concept, problem: p })), minutes: 0 }}
+              drill={fresh}
               practice={{ title: set.title }}
-              resume={ok ? resume : null}
+              resume={ok ? { ...resume!, drill: fresh } : null}
               store={store}
               grade={(code, problem) => runner().grade(code, problem.tests, [])}
               onExit={() => openFinal(null)}
@@ -813,6 +817,7 @@ export default function App() {
                 if (!was || right >= was.right) finalBestStore.save({ ...all, [set.id]: { right, total } });
               }}
               conceptTitle={(id) => conceptMap[id]?.title ?? id}
+              tutorWhere={(concept) => ({ concept, subskill: conceptMap[concept]?.lessons[0]?.subskill ?? '' })}
             />
           </Reveal>
         );

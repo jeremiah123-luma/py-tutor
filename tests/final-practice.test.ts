@@ -71,3 +71,29 @@ describe('final practice sets', () => {
     });
   }
 });
+
+describe('the tutor can answer about every Final practice question', () => {
+  it('each question and problem belongs to a topic with a lesson (the tutor needs one)', async () => {
+    const { concepts: conceptMap } = await import('../src/curriculum');
+    for (const set of finalSets) {
+      for (const q of set.short) expect(conceptMap[q.concept]?.lessons[0]?.subskill, q.id).toBeTruthy();
+      for (const p of set.coding) expect(conceptMap[p.concept]?.lessons[0]?.subskill, p.id).toBeTruthy();
+    }
+  });
+});
+
+describe('capitals count where they are the point', () => {
+  it('a wrong-case answer is wrong on a caseMatters question, and still forgiven elsewhere', async () => {
+    const { checkShort, capsOff } = await import('../src/loop/drill');
+    const marked = finalSets.flatMap((s) => s.short).filter((q) => q.caseMatters);
+    expect(marked.map((q) => q.id).sort()).toEqual(['fp-ex-upper-thrown-away', 'fp-hl-capitals-first', 'fp-hl-chars']);
+    for (const q of marked) {
+      expect(checkShort(q, String(q.answer)), q.id).toBe(true);
+      const flipped = String(q.answer).toUpperCase() === String(q.answer) ? String(q.answer).toLowerCase() : String(q.answer).toUpperCase();
+      expect(checkShort(q, flipped), q.id).toBe(false);
+      expect(capsOff(q, flipped)).toBe(false);
+    }
+    const other = finalSets.flatMap((s) => s.short).find((q) => !q.caseMatters && /[a-z]/.test(String(q.answer)))!;
+    expect(checkShort(other, String(other.answer).toUpperCase())).toBe(true);
+  });
+});

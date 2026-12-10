@@ -17,6 +17,8 @@ import { FilePreview, sampleFiles } from '../ui/FilePreview';
 import { TopBar } from '../ui/TopBar';
 import { distortionWave } from '../ui/wave';
 import { rich } from '../ui/SlideDeck';
+import { SideTutor } from '../ui/SideTutor';
+import { finalHelp, type FinalAsk, type Turn } from '../loop/finalHelp';
 
 export interface DrillScreenProps {
   drill: Drill;
@@ -35,6 +37,8 @@ export interface DrillScreenProps {
   practice?: { title: string };
   /** Called once, when it is scored. */
   onScore?: (right: number, total: number) => void;
+  /** Final practice: the tutor, as a chat on the side. Says which topic and lesson a question belongs to. */
+  tutorWhere?: (concept: ConceptId) => { concept: ConceptId; subskill: string };
 }
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -47,6 +51,14 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
   const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: 0.1 + i * 0.07, ease: EASE } });
   const count = (n: number) => drill.short.filter((q) => levelOf(q) === n).length;
   const total = drill.short.length + drill.coding.length;
+  // the browser's back button (or a swipe back) leaves the start screen too
+  const exitRef = useRef(onExit);
+  exitRef.current = onExit;
+  useEffect(() => {
+    const onBack = () => exitRef.current();
+    window.addEventListener('py-tutor:back', onBack);
+    return () => window.removeEventListener('py-tutor:back', onBack);
+  }, []);
   return (
     <Shell clock={null} label={null} onExit={onExit} title={practice?.title}>
       <motion.div {...rise(0)}>
@@ -154,7 +166,7 @@ function useClock(minutes: number, running: boolean, endAt?: number) {
   return { left, end: end.current, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
 }
 
-function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, practice, onScore }: DrillScreenProps) {
+function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, practice, onScore, tutorWhere }: DrillScreenProps) {
   const onExit = () => {
     store?.clear(); // left or finished: nothing to come back to
     exit();
@@ -174,6 +186,33 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const { left, end, text: clock } = useClock(drill.minutes, !done && !practice, resume?.end);
   // which hints are open on each coding problem (practice only)
   const [hintsOpen, setHintsOpen] = useState<number[]>(() => drill.coding.map(() => 0));
+  // The tutor on the side (practice only): one chat per question, kept while he moves around the set.
+  const [tutorOpen, setTutorOpen] = useState(false);
+  const [chats, setChats] = useState<Record<string, { turns: Turn[]; busy: boolean; error?: string }>>({});
+  const tutorCtrl = useRef<AbortController | null>(null);
+  useEffect(() => () => tutorCtrl.current?.abort(), []);
+  const askTutorAbout = async (id: string, concept: ConceptId, said: string, ask: FinalAsk) => {
+    if (!tutorWhere) return;
+    track('final:tutor', id);
+    tutorCtrl.current?.abort();
+    const ctrl = new AbortController();
+    tutorCtrl.current = ctrl;
+    const before = chats[id]?.turns ?? [];
+    const turns: Turn[] = [...before, { role: 'learner', text: said }];
+    const show = (text: string, busy: boolean, error?: string) => setChats((c) => ({ ...c, [id]: { turns: [...turns, { role: 'tutor', text }], busy, error } }));
+    show('', true);
+    let last = '';
+    const error = await finalHelp(tutorWhere(concept), ask, before, (t) => {
+      last = t;
+      if (!ctrl.signal.aborted) show(t, true);
+    }, ctrl.signal);
+    if (ctrl.signal.aborted) {
+      // stopped part-way (he asked something else, or left): keep what arrived, without the spinner
+      setChats((c) => (c[id]?.busy ? { ...c, [id]: { ...c[id]!, busy: false } } : c));
+      return;
+    }
+    show(error ?? last, false, error ?? undefined);
+  };
   // Everything answered so far is saved as it changes; once it is scored there is nothing left to resume.
   useEffect(() => {
     if (done) store?.clear();
@@ -200,7 +239,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
       setTimeUp(true);
       void finishRef.current();
     }
-  }, [left, done, finishing]);
+  }, [left, done, finishing, practice]);
 
   // Leaving mid-exam throws the attempt away, so ask once anything is answered.
   const started = Object.keys(answers).length > 0 || codes.some((c, k) => c !== drill.coding[k].problem.starter);
@@ -214,7 +253,9 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const leave = () => {
     if (!done && started && !practice && !window.confirm('Leave the practice exam? Your answers will be lost.')) return;
     if (practice && !done) {
-      exit(); // practice keeps its answers, so it picks up where it stopped next time
+      // practice keeps its answers, so it picks up where it stopped next time; with nothing done yet there is nothing to keep
+      if (!started) store?.clear();
+      exit();
       return;
     }
     onExit();
@@ -352,8 +393,74 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     );
   }
 
+  // the tutor panel, for whatever is on screen
+  function tutorPanel() {
+    if (q) {
+      const a = answers[q.id];
+      const chat = chats[q.id];
+      const said = new Set(chat?.turns.filter((t) => t.role === 'learner').map((t) => t.text));
+      const ask = (label: string, x: Omit<Extract<FinalAsk, { kind: 'short' }>, 'kind' | 'q'>) => () => void askTutorAbout(q.id, q.concept, label, { kind: 'short', q, ...x });
+      const chips = (
+        !a
+          ? [
+              { label: 'Give me a hint', go: ask('Give me a hint', { mode: 'ask', given: '' }) },
+              { label: 'Explain what this is asking', go: ask('Explain what this is asking', { mode: 'ask', given: 'Explain what this question is asking me to do, in plain words.' }) },
+            ]
+          : [
+              ...(!a.correct ? [{ label: 'What did I do wrong?', go: ask('What did I do wrong?', { mode: 'explain', given: a.given }) }] : []),
+              { label: 'Walk me through it', go: ask('Walk me through it', { mode: 'after', given: a.given, asked: 'Walk me through this code one line at a time, and show how it gets its output.' }) },
+            ]
+      ).filter((c) => !said.has(c.label));
+      return (
+        <SideTutor
+          key={q.id}
+          about={`Question ${i + 1}`}
+          turns={chat?.turns ?? []}
+          busy={!!chat?.busy}
+          error={chat?.error}
+          chips={chips}
+          onClose={() => setTutorOpen(false)}
+          onSend={(text) => void askTutorAbout(q.id, q.concept, text, a ? { kind: 'short', q, mode: 'after', given: a.given, asked: text } : { kind: 'short', q, mode: 'ask', given: text })}
+        />
+      );
+    }
+    const c = drill.coding[ci];
+    const id = c.problem.id;
+    const chat = chats[id];
+    const said = new Set(chat?.turns.filter((t) => t.role === 'learner').map((t) => t.text));
+    const g = grades[ci];
+    const ask = (label: string, asked: string, explainTests = false) => () =>
+      void askTutorAbout(id, c.concept, label, { kind: 'code', problem: c.problem, code: codes[ci], grade: gradedFor.current[ci] === codes[ci] ? g : null, asked, explainTests });
+    const chips = [
+      { label: 'Where do I start?', go: ask('Where do I start?', 'Where do I start? Give me the first step only, not the code.') },
+      ...(g && !g.passed && gradedFor.current[ci] === codes[ci] ? [{ label: 'Why are my tests failing?', go: ask('Why are my tests failing?', 'Why are my tests failing?', true) }] : []),
+      ...(codes[ci].trim() !== c.problem.starter.trim() ? [{ label: 'Look at my code', go: ask('Look at my code', 'Look at my code so far. What is right, and what is the next thing to fix? Do not write the solution.') }] : []),
+      { label: 'Explain what this is asking', go: ask('Explain what this is asking', 'Explain what this problem is asking me to do, in plain words, with the example.') },
+    ].filter((x) => !said.has(x.label));
+    return (
+      <SideTutor
+        key={id}
+        about={`Write it ${ci + 1}`}
+        turns={chat?.turns ?? []}
+        busy={!!chat?.busy}
+        error={chat?.error}
+        chips={chips}
+        onClose={() => setTutorOpen(false)}
+        onSend={(text) => void askTutorAbout(id, c.concept, text, { kind: 'code', problem: c.problem, code: codes[ci], grade: gradedFor.current[ci] === codes[ci] ? g : null, asked: text })}
+      />
+    );
+  }
+
   return (
-    <Shell clock={practice ? null : clock} live label={`${i + 1} of ${total}`} onExit={leave} title={practice?.title}>
+    <Shell
+      clock={practice ? null : clock}
+      live
+      label={`${i + 1} of ${total}`}
+      onExit={leave}
+      title={practice?.title}
+      tutorButton={tutorWhere && !tutorOpen ? <TutorButton onClick={() => setTutorOpen(true)} /> : null}
+      side={tutorWhere && tutorOpen ? tutorPanel() : null}
+    >
       {q ? (
         <div key={q.id} className="animate-[stage-in_180ms_var(--ease-out)]">
           <ShortQuestion
@@ -458,7 +565,15 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   );
 }
 
-function Shell({ clock, label, onExit, children, title, live }: { clock: string | null; label: string | null; onExit: () => void; children: React.ReactNode; title?: string; live?: boolean }) {
+function TutorButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" onClick={onClick} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
+      <span className="max-sm:sr-only">Ask the tutor</span>
+    </Button>
+  );
+}
+
+function Shell({ clock, label, onExit, children, title, live, tutorButton, side }: { clock: string | null; label: string | null; onExit: () => void; children: React.ReactNode; title?: string; live?: boolean; tutorButton?: React.ReactNode; side?: React.ReactNode }) {
   const name = title ?? 'Practice exam';
   return (
     <div className="min-h-dvh">
@@ -468,6 +583,7 @@ function Shell({ clock, label, onExit, children, title, live }: { clock: string 
           onHome={onExit}
           right={
             <>
+              {tutorButton}
               {clock && (
                 <span className="tnum inline-flex h-9 min-w-[4.5rem] items-center justify-center rounded-md border border-line-strong bg-surface px-3 text-sm font-medium" aria-label="time left">
                   {clock}
@@ -486,7 +602,11 @@ function Shell({ clock, label, onExit, children, title, live }: { clock: string 
           }
         />
       </header>
-      <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">{children}</main>
+      {/* with the tutor docked on the right (laptop), the page moves over to make room; on a phone it is a sheet over the bottom */}
+      <div className={side ? 'max-lg:pb-[58dvh] lg:pr-[25rem]' : ''}>
+        <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">{children}</main>
+      </div>
+      {side}
     </div>
   );
 }
@@ -545,7 +665,7 @@ function ProblemText({ text, richText }: { text: string; richText?: boolean }) {
   for (const line of rest) {
     const last = parts[parts.length - 1];
     // a line ending in ":" or a numbered step ("1. ...") is reading text; anything else is code or output
-    if (/:\s*$/.test(line) || /^\d+\. \S/.test(line)) parts.push({ prose: line });
+    if (/:\s*$/.test(line) || (richText && /^\d+\. \S/.test(line))) parts.push({ prose: line });
     else if (last.code) last.code.push(line);
     else parts.push({ code: [line] });
   }

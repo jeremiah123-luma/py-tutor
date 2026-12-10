@@ -31,6 +31,7 @@ const hl: DrillQuestion[] = [
   },
   {
     id: 'fp-hl-capitals-first',
+    caseMatters: true,
     concept: 'strings-lists',
     level: 1,
     kind: 'predict',
@@ -91,6 +92,7 @@ const hl: DrillQuestion[] = [
   },
   {
     id: 'fp-hl-chars',
+    caseMatters: true,
     concept: 'strings-lists',
     level: 2,
     kind: 'predict',
@@ -323,7 +325,7 @@ const sw: DrillQuestion[] = [
     prompt: PRINTS,
     code: 'def swap(a, b):\n    a, b = b, a\n    print(a, b)\n\nx = 1\ny = 2.0\nswap(x, y)\nprint(x, y)',
     answer: '2.0 1\n1 2.0',
-    explain: 'a and b are the function\'s own names. Swapping them changes nothing outside. To get the swap out, return it: x, y = y, x.',
+    explain: 'a and b are the function\'s own names. Swapping them changes nothing outside. To get the swap out, the function has to return b, a, and the caller writes x, y = swap(x, y).',
   },
   {
     id: 'fp-sw-function-list',
@@ -496,6 +498,7 @@ const ex: DrillQuestion[] = [
   },
   {
     id: 'fp-ex-upper-thrown-away',
+    caseMatters: true,
     concept: 'str-methods',
     level: 2,
     kind: 'predict',

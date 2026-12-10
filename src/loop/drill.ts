@@ -97,6 +97,8 @@ export function checkShort(q: DrillQuestion, answer: string | number): boolean {
     // and ' vs " (Python prints dicts with ', people often type ").
     // A slip of the Shift key (c for C) is not a misunderstanding of the code, so it counts, and the card points
     // out the capitals (capsOff below).
+    // ...unless the capitals are what the question is about.
+    if (q.caseMatters) return normPredict(String(answer)) === normPredict(String(q.answer));
     return normPredict(String(answer)).toLowerCase() === normPredict(String(q.answer)).toLowerCase();
   }
   return Number(answer) === Number(q.answer);
@@ -108,7 +110,7 @@ function normPredict(s: string) {
 
 /** A "what does this print" answer that is right except for capital letters. */
 export function capsOff(q: DrillQuestion, answer: string | number): boolean {
-  if (q.kind !== 'predict') return false;
+  if (q.kind !== 'predict' || q.caseMatters) return false;
   const a = normPredict(String(answer)), b = normPredict(String(q.answer));
   return a !== b && a.toLowerCase() === b.toLowerCase();
 }
