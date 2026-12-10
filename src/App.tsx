@@ -31,6 +31,8 @@ import { releaseMediaAudioSession } from './intro/sound';
 import { HomeScreen } from './screens/HomeScreen';
 import { LessonScreen } from './screens/LessonScreen';
 import { DrillScreen } from './screens/DrillScreen';
+import { FinalPracticeScreen, type FinalBest } from './screens/FinalPracticeScreen';
+import { finalSets } from './curriculum/final-practice';
 import { AuthScreen } from './screens/AuthScreen';
 import { AdminScreen } from './screens/AdminScreen';
 import { CapDialog } from './ui/CapDialog';
@@ -66,7 +68,7 @@ const tourOff = () => {
 import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
 import { track, trackingOn } from './loop/track';
 
-type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat';
+type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
 /** Quick check questions from the earlier topics: the practice exam mixes in a few, since the final is cumulative. */
@@ -351,6 +353,18 @@ export default function App() {
     setDrillRun((n) => n + 1);
     setScreen('drill');
   };
+  // Final practice: the list of sets, or one set running on the practice exam screen (no clock).
+  const [finalSet, setFinalSet] = useState<string | null>(null);
+  const [finalRun, setFinalRun] = useState(0);
+  const finalStore = (id: string) => saved<SavedDrill>(`py-tutor.final.${account?.id ?? ''}.${id}`);
+  const finalBestStore = saved<FinalBest>(`py-tutor.final-best.${account?.id ?? ''}`);
+  const openFinal = (id: string | null) => {
+    if (id) runner();
+    setFinalSet(id);
+    setFinalRun((n) => n + 1);
+    setScreen('final');
+    window.scrollTo(0, 0);
+  };
   // Practice opened from the cheat sheet goes back to the cheat sheet; from anywhere else, back to Home.
   const [practiceFrom, setPracticeFrom] = useState<'home' | 'cheat'>('home');
   const [cheatRestore, setCheatRestore] = useState(false);
@@ -419,6 +433,11 @@ export default function App() {
         inner.current = true;
       } else inner.current = false;
       setFeedbackOpen(false);
+    } else if (screen === 'final' && finalSet) {
+      // a running set goes back to the list of sets
+      window.history.pushState({ pyInner: true }, '');
+      inner.current = true;
+      window.dispatchEvent(new Event('py-tutor:back'));
     } else if (screen === 'drill') {
       // the exam decides (it asks first if there are answers); keep the entry until it actually leaves
       window.history.pushState({ pyInner: true }, '');
@@ -662,6 +681,10 @@ export default function App() {
             track('drill:start');
             newDrill();
           }}
+          onFinal={() => {
+            track('final:open');
+            openFinal(null);
+          }}
           onCheatSheet={() => {
             track('cheat:open');
             setCheatRestore(false);
@@ -752,6 +775,48 @@ export default function App() {
           />
         </Reveal>
       )}
+
+      {screen === 'final' && !finalSet && (
+        <Reveal key={`final-list-${finalRun}-${visit}`}>
+          <FinalPracticeScreen
+            sets={finalSets}
+            best={finalBestStore.load() ?? {}}
+            inProgress={(id) => !!finalStore(id).load()}
+            onOpen={(id) => {
+              track('final:set', id);
+              openFinal(id);
+            }}
+            onExit={goHome}
+          />
+        </Reveal>
+      )}
+
+      {screen === 'final' && finalSet && (() => {
+        const set = finalSets.find((x) => x.id === finalSet);
+        if (!set) return null;
+        const store = finalStore(set.id);
+        const resume = store.load();
+        const ok = resume?.drill?.short && Array.isArray(resume.codes) && resume.codes.length === set.coding.length && resume.drill.short.length === set.short.length;
+        return (
+          <Reveal key={`final-${set.id}-${finalRun}-${visit}`}>
+            <DrillScreen
+              drill={ok ? resume!.drill : { short: set.short, coding: set.coding.map((p) => ({ concept: p.concept, problem: p })), minutes: 0 }}
+              practice={{ title: set.title }}
+              resume={ok ? resume : null}
+              store={store}
+              grade={(code, problem) => runner().grade(code, problem.tests, [])}
+              onExit={() => openFinal(null)}
+              onAgain={() => openFinal(set.id)}
+              onScore={(right, total) => {
+                const all = finalBestStore.load() ?? {};
+                const was = all[set.id];
+                if (!was || right >= was.right) finalBestStore.save({ ...all, [set.id]: { right, total } });
+              }}
+              conceptTitle={(id) => conceptMap[id]?.title ?? id}
+            />
+          </Reveal>
+        );
+      })()}
 
       {screen === 'drill' && drill && (
         <Reveal key={`drill-${drillRun}-${visit}`}>

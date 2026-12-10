@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
@@ -26,6 +26,8 @@ export interface HomeScreenProps {
   onContinue: () => void;
   onStart: (id: ConceptId) => void;
   onDrill?: () => void;
+  /** Final practice: open-ended sets built from her practice final and practice exams. */
+  onFinal?: () => void;
   /** Every Quick check question in one topic, shuffled. */
   onPractice?: (id: ConceptId) => void;
   /** Open the visualizer (step through any program, frames and objects drawn). */
@@ -309,6 +311,9 @@ export function HomeScreen(p: HomeScreenProps) {
           <button onClick={p.onDrill} disabled={!p.onDrill} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
             <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Practice exam
           </button>
+          <button onClick={p.onFinal} disabled={!p.onFinal} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
+            <Target className="size-4" strokeWidth={1.75} aria-hidden="true" /> Final practice
+          </button>
           <button onClick={p.onCheatSheet} disabled={!p.onCheatSheet} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
             <ScrollText className="size-4" strokeWidth={1.75} aria-hidden="true" /> Cheat sheet
           </button>
@@ -467,7 +472,25 @@ export function HomeScreen(p: HomeScreenProps) {
               </span>
             </button>
           </motion.li>
-          <motion.li {...rise(p.concepts.length + 2)}>
+          <motion.li {...rise(p.concepts.length + 2)} className="sm:col-span-2" data-tour="home-final">
+            <button
+              onClick={p.onFinal}
+              disabled={!p.onFinal}
+              className="lift press ht-host group flex h-full w-full flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong"
+            >
+              <span className="halftone halftone-corner" aria-hidden="true" />
+              <span className="flex w-full items-center gap-3">
+                <img src={uiArt('target')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
+                <span className="text-md font-semibold tracking-[-0.02em]">Final practice</span>
+              </span>
+              <span className="text-[0.9375rem] text-ink-2">Open-ended sets from her practice final and practice exams: highest and lowest, averages, swapping, loops, and her exam shapes.</span>
+              <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
+                Open it
+                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
+              </span>
+            </button>
+          </motion.li>
+          <motion.li {...rise(p.concepts.length + 3)}>
             <button
               data-tour="home-visualize"
               onClick={p.onVisualize}
@@ -486,7 +509,7 @@ export function HomeScreen(p: HomeScreenProps) {
               </span>
             </button>
           </motion.li>
-          <motion.li {...rise(p.concepts.length + 3)}>
+          <motion.li {...rise(p.concepts.length + 4)}>
             <button
               data-tour="home-cheat"
               onClick={p.onCheatSheet}
@@ -514,7 +537,7 @@ export function HomeScreen(p: HomeScreenProps) {
               The final covers the whole course. These come up less than the three above, but they’re all fair game.
             </p>
             <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="The rest of the course">
-              {earlier.map((c, i) => topicCard(c, focus.length + 4 + i, true))}
+              {earlier.map((c, i) => topicCard(c, focus.length + 5 + i, true))}
             </ul>
           </section>
         )}

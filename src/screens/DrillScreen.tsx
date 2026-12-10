@@ -3,7 +3,7 @@ import { HaloCard } from '../ui/Halo';
 import { CountUp } from '../ui/CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowLeft, ArrowRight, Check, Home, ListChecks, Play, RotateCw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Home, Lightbulb, ListChecks, Play, RotateCw, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ConceptId, GradeResult, Problem } from '../types';
@@ -16,6 +16,7 @@ import { Button } from '../ui/primitives';
 import { FilePreview, sampleFiles } from '../ui/FilePreview';
 import { TopBar } from '../ui/TopBar';
 import { distortionWave } from '../ui/wave';
+import { rich } from '../ui/SlideDeck';
 
 export interface DrillScreenProps {
   drill: Drill;
@@ -30,6 +31,10 @@ export interface DrillScreenProps {
   onPractice?: (id: ConceptId) => void;
   /** From the results: a fresh exam (back to the start screen). */
   onAgain?: () => void;
+  /** Final practice: no clock, hints on the coding problems, and the set's name in the top bar. */
+  practice?: { title: string };
+  /** Called once, when it is scored. */
+  onScore?: (right: number, total: number) => void;
 }
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -37,20 +42,22 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 /**
  * Before the clock starts: what's on it, how it ramps up, the rules, and one button. A resumed exam skips this.
  */
-function DrillIntro({ drill, onStart, onExit }: { drill: Drill; onStart: () => void; onExit: () => void }) {
+function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStart: () => void; onExit: () => void; practice?: { title: string } }) {
   const reduce = useReducedMotion();
   const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: 0.1 + i * 0.07, ease: EASE } });
   const count = (n: number) => drill.short.filter((q) => levelOf(q) === n).length;
   const total = drill.short.length + drill.coding.length;
   return (
-    <Shell clock={null} label={null} onExit={onExit}>
+    <Shell clock={null} label={null} onExit={onExit} title={practice?.title}>
       <motion.div {...rise(0)}>
         <HaloCard art={uiArt('stairs')}>
           <h1 className="font-voice text-2xl font-medium md:text-3xl">
-            {total} questions. {drill.minutes} minutes.
+            {practice ? `${practice.title}. ${total} questions.` : `${total} questions. ${drill.minutes} minutes.`}
           </h1>
           <p className="mt-3 text-md text-ink-2">
-            Like the final: {drill.short.length} short questions, then {drill.coding.length} coding problems.
+            {practice
+              ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself. No clock.`
+              : `Like the final: ${drill.short.length} short questions, then ${drill.coding.length} coding problems.`}
           </p>
         </HaloCard>
       </motion.div>
@@ -70,18 +77,29 @@ function DrillIntro({ drill, onStart, onExit }: { drill: Drill; onStart: () => v
             <ListChecks className="size-3.5" strokeWidth={2} aria-hidden="true" /> Coding
           </span>
           <span className="tnum text-sm text-ink-3">{drill.coding.length} problems</span>
-          <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">Write a whole program. It mixes topics.</span>
+          <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">{practice ? 'Write it the way her final asks. Tests check it.' : 'Write a whole program. It mixes topics.'}</span>
         </motion.li>
       </ol>
       <motion.ul {...rise(6)} className="mt-7 flex flex-col gap-2 text-[0.9375rem] text-ink-2">
-        <li>No tutor and no hints, like the real thing.</li>
-        <li>You see each answer after you lock it in.</li>
-        <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
-        <li>The real final is a Canvas quiz in LockDown Browser with no notes, just one blank sheet of scrap paper. The number of questions here is our estimate, not hers.</li>
+        {practice ? (
+          <>
+            <li>Every answer is typed, never picked. On the final, the choices only help if you could have typed the answer yourself.</li>
+            <li>You see each answer and why after you lock it in.</li>
+            <li>Stuck on a coding problem? Hints open one at a time.</li>
+            <li>Close the page and it picks up where you stopped.</li>
+          </>
+        ) : (
+          <>
+            <li>No tutor and no hints, like the real thing.</li>
+            <li>You see each answer after you lock it in.</li>
+            <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
+            <li>The real final is a Canvas quiz in LockDown Browser with no notes, just one blank sheet of scrap paper. It has 18 questions, 2 of them coding.</li>
+          </>
+        )}
       </motion.ul>
       <motion.div {...rise(7)} className="mt-9">
         <Button variant="primary" size="lg" onClick={onStart} icon={<Play className="size-4" strokeWidth={2} fill="currentColor" />}>
-          Start the clock
+          {practice ? 'Start' : 'Start the clock'}
         </Button>
       </motion.div>
     </Shell>
@@ -94,9 +112,10 @@ export function DrillScreen(props: DrillScreenProps) {
     return (
       <DrillIntro
         drill={props.drill}
+        practice={props.practice}
         onExit={props.onExit}
         onStart={() => {
-          track('drill:clock');
+          track(props.practice ? 'final:begin' : 'drill:clock');
           setStarted(true);
           window.scrollTo(0, 0);
         }}
@@ -135,7 +154,7 @@ function useClock(minutes: number, running: boolean, endAt?: number) {
   return { left, end: end.current, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
 }
 
-function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain }: DrillScreenProps) {
+function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, practice, onScore }: DrillScreenProps) {
   const onExit = () => {
     store?.clear(); // left or finished: nothing to come back to
     exit();
@@ -152,7 +171,9 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const [done, setDone] = useState(false);
   const [timeUp, setTimeUp] = useState(false);
   const [finishing, setFinishing] = useState(false);
-  const { left, end, text: clock } = useClock(drill.minutes, !done, resume?.end);
+  const { left, end, text: clock } = useClock(drill.minutes, !done && !practice, resume?.end);
+  // which hints are open on each coding problem (practice only)
+  const [hintsOpen, setHintsOpen] = useState<number[]>(() => drill.coding.map(() => 0));
   // Everything answered so far is saved as it changes; once it is scored there is nothing left to resume.
   useEffect(() => {
     if (done) store?.clear();
@@ -162,11 +183,12 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
 
   // Score it: any coding problem he didn't check (or changed since checking) is graded now, as it stands.
   const finish = async () => {
-    track('drill:finish');
+    track(practice ? 'final:finish' : 'drill:finish', practice?.title);
     setFinishing(true);
     // a grade only counts for the exact code it graded; anything unchecked or edited since is graded now
     const final = await Promise.all(drill.coding.map((c, k) => (grades[k] && gradedFor.current[k] === codes[k] ? grades[k]! : grade(codes[k], c.problem))));
     setGrades(final);
+    onScore?.(drill.short.filter((x) => answers[x.id]?.correct).length + final.filter((g) => g?.passed).length, total);
     setFinishing(false);
     setDone(true);
     window.scrollTo(0, 0);
@@ -174,7 +196,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const finishRef = useRef(finish);
   finishRef.current = finish;
   useEffect(() => {
-    if (left === 0 && !done && !finishing) {
+    if (left === 0 && !done && !finishing && !practice) {
       setTimeUp(true);
       void finishRef.current();
     }
@@ -190,7 +212,11 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     return () => window.removeEventListener('beforeunload', warn);
   }, [done, started, store]);
   const leave = () => {
-    if (!done && started && !window.confirm('Leave the practice exam? Your answers will be lost.')) return;
+    if (!done && started && !practice && !window.confirm('Leave the practice exam? Your answers will be lost.')) return;
+    if (practice && !done) {
+      exit(); // practice keeps its answers, so it picks up where it stopped next time
+      return;
+    }
     onExit();
   };
   // The browser's back button (or an iPhone swipe back) asks the same way.
@@ -221,7 +247,11 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     // what to do next sits under the score and again under the answers, so no one scrolls back up for it
     const nextSteps = (
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        {weakest && onPractice ? (
+        {practice && onAgain ? (
+          <Button variant="primary" size="lg" icon={<RotateCw className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onAgain(); }}>
+            Do this set again
+          </Button>
+        ) : weakest && onPractice ? (
           <Button variant="primary" size="lg" iconEnd={<ArrowRight className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onPractice(weakest); }}>
             Practice {conceptTitle(weakest).toLowerCase()}
           </Button>
@@ -232,13 +262,13 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
             </Button>
           )
         )}
-        <Button variant="ghost" size="lg" icon={<Home className="size-4" strokeWidth={1.75} />} onClick={onExit}>
-          Home
+        <Button variant="ghost" size="lg" icon={practice ? <ArrowLeft className="size-4" strokeWidth={1.75} /> : <Home className="size-4" strokeWidth={1.75} />} onClick={onExit}>
+          {practice ? 'All sets' : 'Home'}
         </Button>
       </div>
     );
     return (
-      <Shell clock={null} label="Results" onExit={onExit}>
+      <Shell clock={null} label="Results" onExit={onExit} title={practice?.title}>
         {timeUp && <p className="mb-3 text-sm font-medium text-fix">Time’s up. Here’s how you did.</p>}
         <HaloCard pulse art={uiArt(shortRight + codingRight === total ? 'trophy' : 'stopwatch')}>
           <h1 className="font-voice text-2xl font-medium md:text-3xl">
@@ -246,7 +276,13 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
           </h1>
           <p className="reveal-late mt-3 text-md text-ink-2">
             {shortRight} of {drill.short.length} short questions, {codingRight} of {drill.coding.length} coding problems.
-            {weakest ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.` : ' Clean sweep. That is exam-ready.'}
+            {practice
+              ? shortRight + codingRight === total
+                ? ' Clean sweep. Try another set.'
+                : ' Go through the ones you missed below: each shows the real answer and why.'
+              : weakest
+                ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.`
+                : ' Clean sweep. That is exam-ready.'}
           </p>
         </HaloCard>
         <LevelBars drill={drill} answers={answers} />
@@ -317,7 +353,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   }
 
   return (
-    <Shell clock={clock} label={`${i + 1} of ${total}`} onExit={leave}>
+    <Shell clock={practice ? null : clock} live label={`${i + 1} of ${total}`} onExit={leave} title={practice?.title}>
       {q ? (
         <div key={q.id} className="animate-[stage-in_180ms_var(--ease-out)]">
           <ShortQuestion
@@ -329,9 +365,9 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
       ) : (
         <div key={`code-${ci}`} className="flex animate-[stage-in_180ms_var(--ease-out)] flex-col gap-4">
           <p className="text-sm text-ink-3">
-            Coding problem {ci + 1} of {drill.coding.length} · {conceptTitle(drill.coding[ci].concept)}
+            {practice ? 'Write it' : 'Coding problem'} {ci + 1} of {drill.coding.length} · {conceptTitle(drill.coding[ci].concept)}
           </p>
-          <ProblemText text={drill.coding[ci].problem.prompt} />
+          <ProblemText text={drill.coding[ci].problem.prompt} richText={!!practice} />
           {drill.coding[ci].problem.prompt.includes('input()') && !/input\(\) with no prompt/.test(drill.coding[ci].problem.prompt) && <p className="text-sm text-ink-2">Use input() with no prompt text inside the brackets.</p>}
           <FilePreview files={sampleFiles(drill.coding[ci].problem.tests)} caption="Sample file (the tests use other files like it):" />
           <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
@@ -345,7 +381,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
               minHeight="16rem"
             />
           </div>
-          <div>
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="primary"
               loading={checking}
@@ -365,7 +401,29 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
             >
               Check my code
             </Button>
+            {practice && hintsOpen[ci] < drill.coding[ci].problem.hints.length && (
+              <Button
+                variant="ghost"
+                icon={<Lightbulb className="size-4" strokeWidth={1.75} />}
+                onClick={() => {
+                  track('final:hint', drill.coding[ci].problem.id);
+                  setHintsOpen((h) => h.map((n, k) => (k === ci ? n + 1 : n)));
+                }}
+              >
+                {hintsOpen[ci] === 0 ? 'Show a hint' : 'Next hint'}
+              </Button>
+            )}
           </div>
+          {practice && hintsOpen[ci] > 0 && (
+            <ol className="flex flex-col gap-2 rounded-xl border border-line bg-surface px-4 py-3 text-[0.9375rem] text-ink-2" aria-label="Hints">
+              {drill.coding[ci].problem.hints.slice(0, hintsOpen[ci]).map((h, k) => (
+                <li key={k} className="flex gap-2">
+                  <span className="tnum text-ink-3">{k + 1}.</span>
+                  <span>{rich(h)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
           {grades[ci] && <TestResults grade={grades[ci]!} />}
         </div>
       )}
@@ -400,12 +458,13 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   );
 }
 
-function Shell({ clock, label, onExit, children }: { clock: string | null; label: string | null; onExit: () => void; children: React.ReactNode }) {
+function Shell({ clock, label, onExit, children, title, live }: { clock: string | null; label: string | null; onExit: () => void; children: React.ReactNode; title?: string; live?: boolean }) {
+  const name = title ?? 'Practice exam';
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 bg-paper [transform:translateZ(0)] md:bg-paper/90 md:backdrop-blur-md">
         <TopBar
-          crumbs={label ? ['Practice exam', label] : ['Practice exam']}
+          crumbs={title ? (label ? ['Final practice', title, label] : ['Final practice', title]) : label ? [name, label] : [name]}
           onHome={onExit}
           right={
             <>
@@ -414,13 +473,13 @@ function Shell({ clock, label, onExit, children }: { clock: string | null; label
                   {clock}
                 </span>
               )}
-              {clock ? (
-                <Button variant="ghost" size="sm" onClick={onExit} icon={<X className="size-4" strokeWidth={2} />} aria-label="Leave the practice exam">
+              {clock || live ? (
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<X className="size-4" strokeWidth={2} />} aria-label={`Leave ${title ?? 'the practice exam'}`}>
                   Leave
                 </Button>
               ) : (
-                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Home">
-                  <span className="hidden sm:inline">Home</span>
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={title ? 'All sets' : 'Home'}>
+                  <span className="hidden sm:inline">{title ? 'All sets' : 'Home'}</span>
                 </Button>
               )}
             </>
@@ -469,12 +528,24 @@ function LevelBars({ drill, answers }: { drill: Drill; answers: Record<string, S
  * A coding problem's words: the description as reading text, and the example output (the lines after "the output is:")
  * as code, so its line breaks show exactly as the tests expect them.
  */
-function ProblemText({ text }: { text: string }) {
+/** "print(f(x)) shows:" keeps the whole call as one piece of code; any other line gets the usual code finder. */
+function proseLine(line: string) {
+  const m = /^(\S.*\)) shows:$/.exec(line);
+  if (!m) return rich(line);
+  return (
+    <>
+      <code className="mr-1 rounded-md bg-accent/15 px-1.5 py-0.5 font-code text-[0.82em] font-medium text-accent-hover">{m[1]}</code> shows:
+    </>
+  );
+}
+
+function ProblemText({ text, richText }: { text: string; richText?: boolean }) {
   const [first, ...rest] = text.split('\n');
   const parts: { prose?: string; code?: string[] }[] = [{ prose: first }];
   for (const line of rest) {
     const last = parts[parts.length - 1];
-    if (/:\s*$/.test(line)) parts.push({ prose: line });
+    // a line ending in ":" or a numbered step ("1. ...") is reading text; anything else is code or output
+    if (/:\s*$/.test(line) || /^\d+\. \S/.test(line)) parts.push({ prose: line });
     else if (last.code) last.code.push(line);
     else parts.push({ code: [line] });
   }
@@ -483,7 +554,7 @@ function ProblemText({ text }: { text: string }) {
       {parts.map((p, k) =>
         p.prose ? (
           <p key={k} className={k === 0 ? 'text-md leading-relaxed text-ink' : 'text-[0.9375rem] text-ink-2'}>
-            {p.prose}
+            {richText ? proseLine(p.prose) : p.prose}
           </p>
         ) : (
           <pre key={k} className="overflow-x-auto rounded-lg bg-code-bg px-3 py-2 font-code text-[13px] leading-relaxed" translate="no">

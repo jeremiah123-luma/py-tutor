@@ -36,7 +36,7 @@ export function toSlides(text: string): string[] {
 // Code inside the sentence is set in mono so it stands out: see codeSpans.ts for how it is found.
 export { CODE } from './codeSpans';
 
-function rich(text: string): ReactNode[] {
+export function rich(text: string): ReactNode[] {
   const parts = codeSpans(text);
   return parts.map((p, i) =>
     i % 2 === 1 ? (
