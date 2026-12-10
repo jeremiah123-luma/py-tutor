@@ -22,5 +22,9 @@ export function FilePreview({ files, caption }: { files?: Record<string, string>
 
 /** Files from the first visible test that has any (falls back to any test). */
 export function sampleFiles(tests: { files?: Record<string, string>; hidden?: boolean }[]) {
-  return (tests.find((t) => t.files && !t.hidden) ?? tests.find((t) => t.files))?.files;
+  const files = (tests.find((t) => t.files && !t.hidden) ?? tests.find((t) => t.files))?.files;
+  if (!files) return files;
+  // a .py file is code the problem imports (often the answer to an earlier part), not data to look at
+  const shown = Object.fromEntries(Object.entries(files).filter(([name]) => !name.endsWith('.py')));
+  return Object.keys(shown).length ? shown : undefined;
 }
