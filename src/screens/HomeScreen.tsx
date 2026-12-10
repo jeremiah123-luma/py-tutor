@@ -224,7 +224,7 @@ export function HomeScreen(p: HomeScreenProps) {
       }),
     ),
   };
-  const heroProps = { greeting, headline, tagline: 'Taught just like your class, just better ;)', days: daysToFinal(), lessons: p.concepts.reduce((n, c) => n + c.lessons.length, 0) };
+  const heroProps = { greeting, headline, tagline: 'Taught just like zyBooks, just better ;)', days: daysToFinal(), lessons: p.concepts.reduce((n, c) => n + c.lessons.length, 0) };
 
   const rise = (i: number) =>
     reduce
@@ -391,7 +391,7 @@ export function HomeScreen(p: HomeScreenProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
         >
-          Taught just like your class, just better ;)
+          Taught just like zyBooks, just better ;)
         </motion.p>
       </Aurora>
       )}

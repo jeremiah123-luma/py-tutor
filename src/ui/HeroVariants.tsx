@@ -228,7 +228,7 @@ export interface HeroPlusProps {
 }
 
 /** The tagline follows the learner: a class gets "your class", anyone else gets the student-to-student line. */
-const taglineFor = (c: CourseContext | null) => (c ? 'Taught just like your class, just better ;)' : 'Python, taught by a student who just learned it ;)');
+const taglineFor = (c: CourseContext | null) => (c ? 'Taught just like zyBooks, just better ;)' : 'Python, taught by a student who just learned it ;)');
 
 /** A countdown that ticks every second, to a real moment. */
 function useCountdown(at?: Date) {
