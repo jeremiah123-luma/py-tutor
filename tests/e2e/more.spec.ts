@@ -104,8 +104,10 @@ test('a practice exam comes back where it was left, with its answers, code and c
   } else {
     await page.locator('ul[role="list"] button').first().click();
   }
-  await expect(page.getByRole('status')).toBeVisible();
-  const verdict = (await page.getByRole('status').textContent())!;
+  // the answer's verdict (not the start-up splash, which can still be fading out)
+  const status = page.locator('[role="status"][data-correct]');
+  await expect(status).toBeVisible();
+  const verdict = (await status.textContent())!;
   // on to the first coding problem
   for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   await expect(page.getByText('17 of 18')).toBeVisible();
@@ -130,7 +132,7 @@ test('a practice exam comes back where it was left, with its answers, code and c
   await page.screenshot({ path: `test-results/exam-resumed-${info.project.name}.png` });
   for (let i = 0; i < 16; i++) await page.getByRole('button', { name: /Back|Previous/ }).click();
   await expect(page.getByText('1 of 18')).toBeVisible();
-  await expect(page.getByRole('status')).toHaveText(verdict); // question 1 is still answered
+  await expect(page.locator('[role="status"][data-correct]')).toHaveText(verdict); // question 1 is still answered
 
   // finishing clears it: the site opens on Home next time
   for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();

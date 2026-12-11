@@ -81,7 +81,7 @@ test('finished Try it code is still there after a reload, and Start over clears 
   await page.route('**/api/tutor', (r) => r.fulfill({ status: 200, contentType: 'text/plain', body: 'ok\n␞{"verdict":"none","next":"stay"}' }));
   await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
-  await page.locator('.cm-content').click();
+  await page.getByRole('textbox', { name: 'Your code' }).click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.press('Delete');
   await page.keyboard.insertText(lesson.doit.reference);
@@ -89,15 +89,15 @@ test('finished Try it code is still there after a reload, and Start over clears 
   await expect(page.getByText(/all tests pass/i).first()).toBeVisible({ timeout: 40_000 });
   const lastLine = lesson.doit.reference.trim().split('\n').at(-1)!.trim();
   await page.reload();
-  await expect(page.locator('.cm-content')).toContainText(lastLine, { timeout: 30_000 }); // not wiped
+  await expect(page.getByRole('textbox', { name: 'Your code' })).toContainText(lastLine, { timeout: 30_000 }); // not wiped
   // go Home and come back in: still there
   await page.getByRole('button', { name: 'Home' }).first().click();
   await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
-  await expect(page.locator('.cm-content')).toContainText(lastLine);
+  await expect(page.getByRole('textbox', { name: 'Your code' })).toContainText(lastLine);
   page.on('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Start over with the starter code' }).click();
-  await expect(page.locator('.cm-content')).not.toContainText(lastLine);
+  await expect(page.getByRole('textbox', { name: 'Your code' })).not.toContainText(lastLine);
 });
 
 test('a What’s new button opens the feature it is about', async ({ page }) => {
