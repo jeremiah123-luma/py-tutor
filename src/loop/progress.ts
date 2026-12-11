@@ -143,3 +143,23 @@ export function reviewQueue(p: Progress): { concept: ConceptId; subskill: string
   }
   return out;
 }
+
+/** The key a starred Try it problem is kept under: the lesson, and which extra problem (0 = the lesson's own). */
+export const starKey = (concept: ConceptId, subskill: string, more = 0) => `${concept}/${subskill}/${more}`;
+
+/** Star a Try it problem to redo from scratch later, or take the star off. */
+export function withStar(p: Progress, key: string, on: boolean): Progress {
+  const at = Date.now();
+  return { ...p, stars: { ...p.stars, [key]: { on, at } }, updatedAt: at };
+}
+
+/** The starred problems, newest star first. */
+export function starredKeys(p: Progress): { concept: ConceptId; subskill: string; more: number; key: string }[] {
+  return Object.entries(p.stars ?? {})
+    .filter(([, s]) => s.on)
+    .sort((x, y) => y[1].at - x[1].at)
+    .map(([key]) => {
+      const [concept, subskill, more] = key.split('/');
+      return { concept: concept as ConceptId, subskill: subskill!, more: Number(more) || 0, key };
+    });
+}

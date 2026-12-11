@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
@@ -41,6 +41,10 @@ export interface HomeScreenProps {
   next?: { concept: ConceptId; index: number };
   /** The "What's new" banner, when this person hasn't been shown the latest changes. */
   news?: ReactNode;
+  /** Try it problems starred to redo from scratch, newest first. */
+  starred?: { key: string; title: string; topic: string; extra: number; mastered: boolean }[];
+  onRedo?: (key: string) => void;
+  onUnstar?: (key: string) => void;
 }
 
 const ICONS: Record<string, typeof BookOpen> = {
@@ -529,6 +533,50 @@ export function HomeScreen(p: HomeScreenProps) {
             </button>
           </motion.li>
         </ul>
+
+        {!!p.starred?.length && (
+          <section id="redo-later" aria-labelledby="redo-heading" className="mt-14 scroll-mt-28">
+            <h2 id="redo-heading" className="flex items-center gap-2 text-lg font-semibold tracking-[-0.02em]">
+              <Star className="size-5 text-[#facc15]" strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+              Redo later
+            </h2>
+            <p className="mt-1 max-w-[52ch] text-[0.9375rem] text-ink-2">Try it problems you starred. Redo opens it with the starter code, so you write it again from scratch.</p>
+            <ul className="mt-5 flex flex-col divide-y divide-line rounded-2xl border border-line bg-surface" aria-label="Starred to redo">
+              {p.starred.map((s) => (
+                <li key={s.key} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-medium">{s.title}</span>
+                    <span className="block truncate text-sm text-ink-3">
+                      {s.topic}
+                      {s.extra ? ` · Extra practice ${s.extra}` : ''}
+                      {s.mastered ? ' · mastered' : ''}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => p.onRedo?.(s.key)}
+                    className="press flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-ink px-3 text-sm font-medium text-paper"
+                  >
+                    <RotateCcw className="size-4" strokeWidth={2} aria-hidden="true" />
+                    <span>
+                      Redo<span className="max-sm:sr-only"> from scratch</span>
+                      <span className="sr-only">: {s.title}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => p.onUnstar?.(s.key)}
+                    aria-label={`Take the star off ${s.title}`}
+                    title="Take the star off"
+                    className="press grid size-9 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink"
+                  >
+                    <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {earlier.length > 0 && (
           <section id="earlier-topics" aria-labelledby="earlier-heading" className="mt-14 scroll-mt-28">

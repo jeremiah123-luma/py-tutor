@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Lightbulb, MessageCircle, Dumbbell } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lightbulb, MessageCircle, Dumbbell, Star } from 'lucide-react';
 import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
@@ -22,6 +22,9 @@ export interface LessonStageProps {
   /** Extra Try it problems: which one is on screen (0 = the lesson's own) and how many this lesson has. */
   more?: { on: number; of: number };
   onMore?: (n: number) => void;
+  /** This Try it problem is starred to redo from scratch later; onStar flips it. */
+  starred?: boolean;
+  onStar?: () => void;
 }
 
 const PASS_REASON = {
@@ -41,7 +44,7 @@ function Meta({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-ink-2">{children}</p>;
 }
 
-export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore }: LessonStageProps) {
+export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore, starred, onStar }: LessonStageProps) {
   const hintList = step === 'talkthrough' ? lesson.talkthrough.hints : lesson.doit.hints;
   const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask the tutor for help';
   const total = lesson.walkthrough.length;
@@ -76,6 +79,19 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         </button>
       )}
     </p>
+  );
+  // Star this problem to come back and write it again from scratch (the list is on Home).
+  const starBtn = onStar && (
+    <button
+      type="button"
+      onClick={onStar}
+      aria-pressed={!!starred}
+      title={starred ? 'Starred: it’s on Home under Redo later. Tap to take the star off.' : 'Star it to redo from scratch later (it goes on Home)'}
+      className={`press inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-sm ${starred ? 'border-[#facc15]/50 text-[#facc15]' : 'border-line-strong text-ink-2 hover:border-[#facc15]/60 hover:text-ink'}`}
+    >
+      <Star className="size-4" strokeWidth={1.75} fill={starred ? 'currentColor' : 'none'} aria-hidden="true" />
+      {starred ? 'Starred to redo' : 'Star to redo later'}
+    </button>
   );
   // After a pass: the Quick check is next, with a way straight on to the next skill.
   const afterPass = onQuiz ? (
@@ -187,6 +203,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         <>
           <Meta>All tests pass.</Meta>
           <Voice>{PASS_REASON[passReason ?? (lastClean ? 'notTalked' : 'notClean')]}</Voice>
+          {starBtn}
         </>
       );
       actions = afterPass;
@@ -198,6 +215,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
           <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
           <Voice>{lesson.doit.prompt}</Voice>
           {lesson.doit.prompt.includes('input()') && <Meta>Use input() with no prompt text inside the brackets, just like zyBooks, or the tests won’t match.</Meta>}
+          {starBtn}
         </>
       );
       actions = onHint ? (
@@ -211,6 +229,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         <>
           <Voice>You’ve got this one. That’s two clean passes in a row.</Voice>
           <Meta>It’s in your mastered list. The practice exam will keep checking it.</Meta>
+          {starBtn}
         </>
       );
       actions = afterPass;

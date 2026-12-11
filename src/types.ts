@@ -195,6 +195,9 @@ export interface Progress {
   /** Best Quick check per lesson. A perfect score is kept even if a later try does worse. */
   quiz?: Partial<Record<ConceptId, Record<string, QuizScore>>>;
   last?: { concept: ConceptId; subskill: string; step: LoopStep };
+  /** Try it problems starred to redo later, keyed "concept/subskill/more" (more 0 = the lesson's own). An unstar is
+   *  kept as on: false with its time, so another device's older star can't bring it back. */
+  stars?: Record<string, { on: boolean; at: number }>;
   updatedAt: number;
 }
 

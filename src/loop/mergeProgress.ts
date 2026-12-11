@@ -48,6 +48,15 @@ export function cleanProgress(v: unknown): Progress {
     const n = (x: unknown, max: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(max, Math.floor(x))) : 0);
     (out.spots ??= {})[c] = { subskill: s.subskill, step: s.step as LoopStep, slide: n(s.slide, 200), line: n(s.line, 500), at: n(s.at, Date.now() + 60_000) } satisfies Spot;
   }
+  if (o.stars && typeof o.stars === 'object') {
+    for (const [k, sv] of Object.entries(o.stars).slice(0, 300)) {
+      const st = sv as Record<string, unknown> | null;
+      const m = /^([\w-]{1,30})\/([\w-]{1,40})\/(\d{1,2})$/.exec(k);
+      const at = Number(st?.at);
+      if (!m || !(CONCEPTS as readonly string[]).includes(m[1]) || k in Object.prototype || typeof st?.on !== 'boolean' || !Number.isFinite(at)) continue;
+      (out.stars ??= {})[k] = { on: st.on, at: Math.max(0, Math.min(at, Date.now() + 60_000)) };
+    }
+  }
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -89,8 +98,14 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   }
   const last = (b.updatedAt >= a.updatedAt ? b.last : a.last) ?? a.last ?? b.last;
   if (last) out.last = last;
+  // stars: the newest star or unstar of each problem wins
+  for (const k of new Set([...Object.keys(a.stars ?? {}), ...Object.keys(b.stars ?? {})])) {
+    const sa = own(a.stars, k), sb = own(b.stars, k);
+    const s = sa && sb ? (sb.at >= sa.at ? sb : sa) : (sa ?? sb);
+    if (s) (out.stars ??= {})[k] = s;
+  }
   return out;
 }
 
 export const sameProgress = (a: Progress, b: Progress) =>
-  JSON.stringify(a.concepts) === JSON.stringify(b.concepts) && JSON.stringify(a.quiz ?? {}) === JSON.stringify(b.quiz ?? {});
+  JSON.stringify(a.concepts) === JSON.stringify(b.concepts) && JSON.stringify(a.quiz ?? {}) === JSON.stringify(b.quiz ?? {}) && JSON.stringify(a.stars ?? {}) === JSON.stringify(b.stars ?? {});

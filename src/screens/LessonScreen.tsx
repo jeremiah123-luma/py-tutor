@@ -62,6 +62,9 @@ export interface LessonScreenProps {
   more?: { on: number; of: number };
   /** Open extra problem n (0 = back to the lesson's own Try it). */
   onMore?: (n: number) => void;
+  /** This Try it problem is starred to redo later; onStar flips it. */
+  starred?: boolean;
+  onStar?: () => void;
   onBack: () => void;
   /** Open any lesson in this topic (a finished one to review, or one further on). done: which lessons are mastered. */
   lessons?: { done: boolean[]; onOpen: (index: number) => void };
@@ -238,6 +241,8 @@ export function LessonScreen(p: LessonScreenProps) {
             onQuiz={p.quiz?.length && p.onJump ? () => p.onJump!('quiz') : undefined}
             more={p.more}
             onMore={p.onMore}
+            starred={p.starred}
+            onStar={p.onStar}
           />
         </div>
 

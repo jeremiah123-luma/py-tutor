@@ -19,7 +19,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, saveProgress, setProgressUser, spotFor, sub, withSlide } from './loop/progress';
+import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, saveProgress, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -685,6 +685,27 @@ export default function App() {
             track('final:open');
             openFinal(null);
           }}
+          starred={starredKeys(progress).flatMap((s) => {
+            const c = conceptMap[s.concept];
+            const index = c ? c.lessons.findIndex((l) => l.subskill === s.subskill) : -1;
+            if (!c || index < 0 || (s.more && !moreFor(c.lessons[index]!)[s.more - 1])) return []; // a problem that no longer exists
+            return [{ key: s.key, title: c.lessons[index]!.title, topic: c.title, extra: s.more, mastered: sub(progress, s.concept, s.subskill).mastered }];
+          })}
+          onRedo={(key) => {
+            const s = starredKeys(progressRef.current).find((x) => x.key === key);
+            const c = s && conceptMap[s.concept];
+            const index = c ? c.lessons.findIndex((l) => l.subskill === s!.subskill) : -1;
+            if (!s || !c || index < 0) return;
+            track('star:redo', key);
+            // straight to Try it with the starter code: written again from scratch
+            const session = startLesson(s.concept, index, s.more);
+            session.goTo('doit');
+            session.startOver();
+          }}
+          onUnstar={(key) => {
+            track('star:off', key);
+            setProgress(withStar(progressRef.current, key, false));
+          }}
           onCheatSheet={() => {
             track('cheat:open');
             setCheatRestore(false);
@@ -738,6 +759,14 @@ export default function App() {
           }}
           onHint={() => void session.hint()}
           more={{ on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
+          starred={!!progress.stars?.[starKey(session.concept.id, session.lesson.subskill, state.more ?? 0)]?.on}
+          onStar={() => {
+            const key = starKey(session.concept.id, session.lesson.subskill, state.more ?? 0);
+            const on = !progressRef.current.stars?.[key]?.on;
+            track(on ? 'star:on' : 'star:off', key);
+            setProgress(withStar(progressRef.current, key, on));
+            toast(on ? 'Starred. It’s on Home under Redo later.' : 'Star taken off.', { duration: 3000 });
+          }}
           onMore={(n) => {
             if (n) track('more:open', `${session.concept.id}/${session.lesson.subskill}`);
             startLesson(session.concept.id, state.lessonIndex, n);
