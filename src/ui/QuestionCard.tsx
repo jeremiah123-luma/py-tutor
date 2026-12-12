@@ -7,6 +7,7 @@ import { emojiSrc, KIND_EMOJI, type Cheer } from './cheer';
 import type { DrillQuestion } from '../types';
 import { CodeEditor } from './CodeEditor';
 import { FilePreview } from './FilePreview';
+import { SourceTag } from './SourceTag';
 import { Button } from './primitives';
 
 
@@ -58,6 +59,7 @@ export function QuestionCard({
           {fun && <span className="ml-1.5" aria-hidden="true">{KIND_EMOJI[q.kind]}</span>}
         </span>
       </p>
+      <SourceTag id={q.id} />
       {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug xl:text-xl">{q.prompt}</p>}
       <FilePreview files={q.files} caption="The file it reads:" />
       {q.code && (

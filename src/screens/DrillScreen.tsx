@@ -10,6 +10,7 @@ import type { ConceptId, GradeResult, Problem } from '../types';
 import type { Drill } from '../loop/drill';
 import { checkShort, LEVELS, levelOf } from '../loop/drill';
 import { LevelChip, QuestionCard as ShortQuestion, type ShortAnswer } from '../ui/QuestionCard';
+import { SourceTag } from '../ui/SourceTag';
 import { CodeEditor } from '../ui/CodeEditor';
 import { TestResults } from '../ui/Console';
 import { Button } from '../ui/primitives';
@@ -474,6 +475,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
           <p className="text-sm text-ink-3">
             {practice ? 'Write it' : 'Coding problem'} {ci + 1} of {drill.coding.length} · {conceptTitle(drill.coding[ci].concept)}
           </p>
+          <SourceTag id={drill.coding[ci].problem.id} />
           <ProblemText text={drill.coding[ci].problem.prompt} richText={!!practice} />
           {drill.coding[ci].problem.prompt.includes('input()') && !/input\(\) with no prompt/.test(drill.coding[ci].problem.prompt) && <p className="text-sm text-ink-2">Use input() with no prompt text inside the brackets.</p>}
           <FilePreview files={sampleFiles(drill.coding[ci].problem.tests)} caption="Sample file (the tests use other files like it):" />

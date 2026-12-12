@@ -3,6 +3,7 @@ import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
+import { SourceTag } from './SourceTag';
 
 export interface LessonStageProps {
   lesson: Lesson;
@@ -179,6 +180,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         <>
           <Meta>Your turn to explain. No code needed yet.</Meta>
           <Voice>{lesson.talkthrough.prompt}</Voice>
+          <SourceTag id={lesson.talkthrough.id} />
         </>
       );
       actions = (
@@ -216,6 +218,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
           <Voice>{lesson.doit.prompt}</Voice>
           {lesson.doit.prompt.includes('input()') && <Meta>Use input() with no prompt text inside the brackets, just like zyBooks, or the tests won’t match.</Meta>}
           {starBtn}
+          <SourceTag id={lesson.doit.id} />
         </>
       );
       actions = onHint ? (
