@@ -212,7 +212,7 @@ export function cleanTutorRequest(v: unknown): TutorRequest | null {
   };
 }
 
-export const DEFAULT_MODEL = 'claude-opus-5-5';
+export const DEFAULT_MODEL = 'claude-sonnet-5-5';
 
 /** The exact request the Worker streams. Shared with the live eval suite. */
 export function tutorParams(req: TutorRequest, concept: Concept, lesson: Lesson, model = DEFAULT_MODEL) {
