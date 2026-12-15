@@ -12,6 +12,7 @@ test('saved panel sizes are held to the window', async ({ page }, info) => {
   await signInApi(page);
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.getByRole('button', { name: /Line by line/ }).first().click(); // a step that shows the code pane
   await page.locator('[data-tour="lesson-editor"]').waitFor();
   await page.waitForTimeout(800);
   const m = await page.evaluate(() => {
