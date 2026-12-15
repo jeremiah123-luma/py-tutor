@@ -232,7 +232,13 @@ export function LessonScreen(p: LessonScreenProps) {
       <main
         ref={mainRef}
         // On a laptop the three panels are resizable (drag the dividers) and the code can sit on either side.
-        style={{ ['--lw' as string]: layout.lw ? `${layout.lw}px` : undefined, ['--sh' as string]: layout.sh ? `${layout.sh}px` : undefined, ['--ch' as string]: layout.ch ? `${layout.ch}px` : undefined }}
+        // A size dragged on a bigger window is held to this window (the page can't scroll on a laptop, so a panel taller
+        // than the window would push the code and the chat off the bottom with no way to reach them).
+        style={{
+          ['--lw' as string]: layout.lw ? `max(16rem, min(${layout.lw}px, 100vw - 22rem))` : undefined,
+          ['--sh' as string]: layout.sh ? `max(110px, min(${layout.sh}px, 100dvh - 19rem))` : undefined,
+          ['--ch' as string]: layout.ch ? `max(90px, min(${layout.ch}px, 100dvh - 21rem))` : undefined,
+        }}
         className={`grid flex-1 grid-cols-[minmax(0,1fr)] md:min-h-0 md:grid-rows-[var(--sh,auto)_minmax(0,1fr)] [grid-template-areas:'stage'_'code'_'convo'] ${
           layout.swap
             ? "md:grid-cols-[minmax(0,1fr)_var(--lw,minmax(22rem,28rem))] md:[grid-template-areas:'code_stage'_'code_convo']"
