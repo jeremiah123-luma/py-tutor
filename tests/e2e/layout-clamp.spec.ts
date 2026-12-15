@@ -28,3 +28,24 @@ test('saved panel sizes are held to the window', async ({ page }, info) => {
   expect(m.right - m.left).toBeGreaterThan(200);
   expect(m.bottom - m.top).toBeGreaterThan(100);
 });
+
+// With no saved sizes, a long problem on a short laptop window must still leave the tutor chat on screen (Dec 15:
+// the problem panel took the whole height and the chat got 0px).
+test('a long problem leaves the tutor chat on screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop', 'the panels are only resizable on a laptop');
+  await page.setViewportSize({ width: 1418, height: 560 });
+  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
+  await skipTour(page);
+  await signInApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await page.getByRole('button', { name: /Try it/ }).first().click();
+  await page.locator('[data-tour="lesson-editor"]').waitFor();
+  await page.waitForTimeout(800);
+  const m = await page.evaluate(() => {
+    const chat = document.querySelector('[data-tour="lesson-convo"] textarea')!.getBoundingClientRect();
+    return { top: chat.top, bottom: chat.bottom, h: innerHeight };
+  });
+  expect(m.top).toBeGreaterThanOrEqual(0);
+  expect(m.bottom).toBeLessThanOrEqual(m.h);
+});

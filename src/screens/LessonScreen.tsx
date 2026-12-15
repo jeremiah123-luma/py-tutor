@@ -236,7 +236,9 @@ export function LessonScreen(p: LessonScreenProps) {
         // than the window would push the code and the chat off the bottom with no way to reach them).
         style={{
           ['--lw' as string]: layout.lw ? `max(16rem, min(${layout.lw}px, 100vw - 22rem))` : undefined,
-          ['--sh' as string]: layout.sh ? `max(110px, min(${layout.sh}px, 100dvh - 19rem))` : undefined,
+          // With no saved size the lesson panel takes its natural height, but never so much that a long problem pushes the
+          // chat off the bottom (it scrolls inside instead).
+          ['--sh' as string]: layout.sh ? `max(110px, min(${layout.sh}px, 100dvh - 19rem))` : 'fit-content(calc(100dvh - 19rem))',
           ['--ch' as string]: layout.ch ? `max(90px, min(${layout.ch}px, 100dvh - 21rem))` : undefined,
         }}
         className={`grid flex-1 grid-cols-[minmax(0,1fr)] md:min-h-0 md:grid-rows-[var(--sh,auto)_minmax(0,1fr)] [grid-template-areas:'stage'_'code'_'convo'] ${
