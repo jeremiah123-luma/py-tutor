@@ -73,3 +73,17 @@ export const isFinalMore = (more: number | undefined) => !!more && more >= FINAL
 
 /** A set's write-it problems, in order. */
 export const finalTryItsOf = (setId: string) => finalTryIts.filter((t) => t.set.id === setId);
+
+/** Questions in two parts whose ids don't end in "a" and "b". */
+const PAIRS: [string, string][] = [['fp-ex-bookshelf-class', 'fp-ex-bookshelf-use']];
+
+/** For a problem that is Part A or Part B of a question: both parts, so each can open the other. */
+export function finalParts(t: FinalTryIt): { label: string; on: number }[] | undefined {
+  const inSet = finalTryItsOf(t.set.id);
+  const id = t.problem.id;
+  const m = /^(.*\d)[ab]$/.exec(id);
+  const pair = m ? [`${m[1]}a`, `${m[1]}b`] : PAIRS.find((p) => p.includes(id));
+  if (!pair) return undefined;
+  const [a, b] = pair.map((pid) => inSet.find((x) => x.problem.id === pid));
+  return a && b ? [{ label: 'Part A', on: a.on }, { label: 'Part B', on: b.on }] : undefined;
+}

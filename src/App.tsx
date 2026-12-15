@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import type { Concept, ConceptId, DrillQuestion, Progress } from './types';
 import { concepts as conceptMap, conceptOrder } from './curriculum';
 import { hasMore, moreFor, withMore } from './curriculum/more';
-import { finalTryIt, finalTryItsOf, isFinalMore } from './curriculum/final-tryit';
+import { finalParts, finalTryIt, finalTryItsOf, isFinalMore } from './curriculum/final-tryit';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
@@ -814,6 +814,7 @@ export default function App() {
                 if (next) openFinalProblem(next.more);
               },
               onSet: () => openFinal(finalNow.set.id),
+              parts: finalParts(finalNow),
             }
           }
           starred={!!progress.stars?.[starKey(session.concept.id, session.lesson.subskill, state.more ?? 0)]?.on}

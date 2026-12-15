@@ -151,3 +151,16 @@ describe('write-it problems as Try it problems', () => {
     expect(hasMore(host, 5000)).toBe(false);
   });
 });
+
+describe('Part A and Part B open each other', () => {
+  it('every two-part question lists both parts, and nothing else does', async () => {
+    const { finalParts, finalTryIts } = await import('../src/curriculum/final-tryit');
+    const two = finalTryIts.filter((t) => finalParts(t));
+    expect(two.map((t) => t.problem.id).sort()).toEqual(['fp-ex-bookshelf-class', 'fp-ex-bookshelf-use', 'op-37a', 'op-37b', 'op-41a', 'op-41b']);
+    for (const t of two) {
+      const parts = finalParts(t)!;
+      expect(parts.map((p) => p.label)).toEqual(['Part A', 'Part B']);
+      expect(parts.some((p) => p.on === t.on)).toBe(true);
+    }
+  });
+});

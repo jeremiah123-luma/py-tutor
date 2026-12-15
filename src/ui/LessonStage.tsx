@@ -46,6 +46,8 @@ export interface FinalOnStage {
   /** Open problem n of the set (1 = the first). */
   onGo: (n: number) => void;
   onSet: () => void;
+  /** A question in two parts: both parts, so either one can open the other. on: its place in the set. */
+  parts?: { label: string; on: number }[];
 }
 
 const PASS_REASON = {
@@ -124,6 +126,22 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
         Back to {final.set}
       </button>
+      {final.parts && (
+        <span role="group" aria-label="Parts of this question" className="inline-flex rounded-full border border-line-strong p-0.5 text-xs font-medium">
+          {final.parts.map((pt) => (
+            <button
+              key={pt.on}
+              type="button"
+              aria-current={pt.on === final.on ? 'page' : undefined}
+              disabled={pt.on === final.on}
+              onClick={() => final.onGo(pt.on)}
+              className={`press rounded-full px-2.5 py-0.5 ${pt.on === final.on ? 'bg-accent text-[#111]' : 'text-ink-2 hover:text-ink'}`}
+            >
+              {pt.label}
+            </button>
+          ))}
+        </span>
+      )}
     </p>
   );
   const finalAfterPass = final && (
