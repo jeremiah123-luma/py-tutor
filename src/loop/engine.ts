@@ -6,6 +6,7 @@ import { gradeFeedback } from './feedback';
 import type { CodeQuote, Concept, GradeResult, Lesson, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
 import { ServerError, noteError, type TutorAsk, type TutorMeta } from './api';
 import { record, sub, withLast } from './progress';
+import { isFinalMore } from '../curriculum/final-tryit';
 
 /** True on the steps where the editor holds his own code (everything else shows the lesson example). */
 export function isWriting(step: SessionState['step']) {
@@ -159,7 +160,12 @@ export class Session {
   private scripted(text: string, highlightLines?: number[]) {
     this.push({ role: 'tutor', text, highlightLines, scripted: true });
   }
+  /** A Final practice problem borrows a lesson's screen: it must not touch that lesson's progress or mastery. */
+  private get borrowed() {
+    return isFinalMore(this.state.more);
+  }
   private saveLast() {
+    if (this.borrowed) return;
     this.deps.setProgress(withLast(this.deps.getProgress(), this.concept.id, this.lesson.subskill, this.state.step, this.state.walkLine));
   }
 
@@ -595,8 +601,8 @@ export class Session {
     const again = passed && !!this.deps.passed?.load();
     const clean = passed && this.checks === 1 && this.doHints === 0 && !again;
     if (passed) this.deps.passed?.save(this.state.code);
-    const p = record(this.deps.getProgress(), this.concept.id, this.lesson.subskill, { passed, clean, typed: true });
-    this.deps.setProgress(p);
+    const p = this.borrowed ? this.deps.getProgress() : record(this.deps.getProgress(), this.concept.id, this.lesson.subskill, { passed, clean, typed: true });
+    if (!this.borrowed) this.deps.setProgress(p);
     if (!move) {
       if (passed) this.roundDone = true;
       return;
@@ -614,7 +620,7 @@ export class Session {
     }
     this.roundDone = true;
     // The passing code stays saved, so finished work is still there after a reload.
-    const mastered = sub(p, this.concept.id, this.lesson.subskill).mastered;
+    const mastered = !this.borrowed && sub(p, this.concept.id, this.lesson.subskill).mastered;
     if (mastered) this.wasMastered = true;
     // why it isn't mastered yet, in plain words (shown on the pass screen)
     const passReason: SessionState['passReason'] = again

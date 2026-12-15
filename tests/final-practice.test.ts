@@ -17,8 +17,9 @@ afterAll(() => py.dispose());
 const trim = (s: string) => s.replace(/\n+$/, '');
 
 describe('final practice sets', () => {
-  it('has five sets with unique ids that clash with nothing else', () => {
-    expect(finalSets.length).toBe(5);
+  it('has her official set and five written sets, with unique ids that clash with nothing else', () => {
+    expect(finalSets.length).toBe(6);
+    expect(finalSets.filter((s) => s.official).map((s) => s.id)).toEqual(['official']);
     const ids = finalSets.flatMap((s) => [...s.short.map((q) => q.id), ...s.coding.map((p) => p.id)]);
     expect(new Set(ids).size).toBe(ids.length);
     const other = new Set([...drill.map((q) => q.id), ...examProblems.map((p) => p.id)]);
@@ -26,7 +27,7 @@ describe('final practice sets', () => {
   });
 
   it('every set has at least 10 open-ended questions and 3 coding problems, all three levels', () => {
-    for (const s of finalSets) {
+    for (const s of finalSets.filter((x) => !x.official)) {
       expect(s.short.length, s.id).toBeGreaterThanOrEqual(10);
       expect(s.coding.length, s.id).toBeGreaterThanOrEqual(3);
       for (const q of s.short) expect(q.kind, q.id).toBe('predict');
@@ -95,5 +96,58 @@ describe('capitals count where they are the point', () => {
     }
     const other = finalSets.flatMap((s) => s.short).find((q) => !q.caseMatters && /[a-z]/.test(String(q.answer)))!;
     expect(checkShort(other, String(other.answer).toUpperCase())).toBe(true);
+  });
+});
+
+describe('her official practice exam questions', () => {
+  it('is questions 37 to 41, with 37 and 41 split into parts, and has no trace questions', () => {
+    const set = finalSets.find((s) => s.official)!;
+    expect(set.short).toEqual([]);
+    expect(set.coding.map((p) => p.id)).toEqual(['op-37a', 'op-37b', 'op-38', 'op-39', 'op-40', 'op-41a', 'op-41b']);
+    for (const p of set.coding) {
+      expect(p.layout, p.id).toBe('indent');
+      expect(p.note, p.id).toBeTruthy();
+    }
+  });
+
+  it('keeps her wording (a spot check of each question)', () => {
+    const text = Object.fromEntries(finalSets.find((s) => s.official)!.coding.map((p) => [p.id, p.prompt]));
+    expect(text['op-37a']).toContain('A college directory consists of the names and email addresses of all students (one email address per student).');
+    expect(text['op-37b']).toContain('print out the email list for Hawthorne College');
+    expect(text['op-38']).toContain('where the key represents the length a word in text and the value associated with that key is the list of all distinct words in that length.');
+    expect(text['op-39']).toContain('If more than one such word exists, write the last one.');
+    expect(text['op-40']).toContain('If no valid integers are entered, the function returns 0.');
+    expect(text['op-41a']).toContain('aggregates word counts into a dictionary');
+    expect(text['op-41b']).toContain('the list of distinct words with a total word count no more than target');
+  });
+});
+
+describe('write-it problems as Try it problems', () => {
+  it('every one has a number, a title and a lesson to sit on, and the numbers never move', async () => {
+    const { finalTryIts, finalTryIt, FINAL_BASE, isFinalMore } = await import('../src/curriculum/final-tryit');
+    const { concepts: conceptMap } = await import('../src/curriculum');
+    const { withMore, hasMore, moreProblems } = await import('../src/curriculum/more');
+    expect(finalTryIts.length).toBe(finalSets.reduce((n, s) => n + s.coding.length, 0));
+    finalTryIts.forEach((t, i) => {
+      expect(t.more).toBe(FINAL_BASE + i);
+      expect(finalTryIt(t.more)).toBe(t);
+      expect(t.title, t.problem.id).not.toMatch(/^Write it \d/);
+      const host = conceptMap[t.problem.concept]!.lessons[0]!;
+      expect(hasMore(host, t.more)).toBe(true);
+      expect(withMore(host, t.more).doit.id).toBe(t.problem.id);
+    });
+    // saved code and stars are kept under these numbers: the first written-set problem is 100, her first is 123
+    expect(finalTryIt(100)?.problem.id).toBe('fp-hl-find-max-min');
+    expect(finalTryIt(123)?.problem.id).toBe('op-37a');
+    expect(finalTryIt(129)?.problem.id).toBe('op-41b');
+    // no lesson has anywhere near FINAL_BASE extra problems, so the two number ranges can't meet
+    for (const list of Object.values(moreProblems)) expect(list.length).toBeLessThan(FINAL_BASE / 2);
+    for (const n of [undefined, 0, 1, 99, 130, 5000]) expect(finalTryIt(n), String(n)).toBeUndefined();
+    expect(isFinalMore(99)).toBe(false);
+    expect(isFinalMore(100)).toBe(true);
+    // a number past the end falls back to the lesson's own Try it
+    const host = conceptMap.files!.lessons[0]!;
+    expect(withMore(host, 5000).doit.id).toBe(host.doit.id);
+    expect(hasMore(host, 5000)).toBe(false);
   });
 });

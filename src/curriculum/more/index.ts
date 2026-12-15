@@ -14,6 +14,7 @@ import { filesMore } from './files';
 import { dictionariesMore } from './dictionaries';
 import { classesMore } from './classes';
 import { exceptionsMore } from './exceptions';
+import { finalTryIt } from '../final-tryit';
 
 export const moreProblems: Record<string, Problem[]> = {
   ...basicsMore,
@@ -32,8 +33,12 @@ export const moreProblems: Record<string, Problem[]> = {
 /** The extra problems for a lesson (none: no Try more button). */
 export const moreFor = (lesson: Pick<Lesson, 'doit'>): Problem[] => moreProblems[lesson.doit.id] ?? [];
 
-/** The lesson with extra problem n (1 = the first) in place of its Try it. Unknown n: the lesson as it is. */
+/** The lesson with extra problem n (1 = the first) in place of its Try it. Unknown n: the lesson as it is.
+ * A number from FINAL_BASE up is a Final practice problem, which can sit on any lesson of its topic. */
 export function withMore(lesson: Lesson, n: number | undefined): Lesson {
-  const extra = n ? moreFor(lesson)[n - 1] : undefined;
+  const extra = n ? (finalTryIt(n)?.problem ?? moreFor(lesson)[n - 1]) : undefined;
   return extra ? { ...lesson, doit: extra } : lesson;
 }
+
+/** Whether `n` names a problem this lesson can show: one of its own extras, or a Final practice problem. */
+export const hasMore = (lesson: Pick<Lesson, 'doit'>, n: number) => !!(finalTryIt(n) ?? moreFor(lesson)[n - 1]);

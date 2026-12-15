@@ -4,7 +4,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Check, Copy, FileCode2, MapPin } from 'lucide-react';
 import { ProfileContext } from './Profile';
 
-type OriginKind = 'twin' | 'skill' | 'idea' | 'slides' | 'module' | 'written';
+type OriginKind = 'exact' | 'twin' | 'skill' | 'idea' | 'slides' | 'module' | 'written';
 interface QuestionSource {
   id: string;
   type: string;
@@ -15,6 +15,7 @@ interface QuestionSource {
 }
 
 const LABEL: Record<OriginKind, string> = {
+  exact: 'Her question, word for word',
   twin: 'Twin of her question',
   skill: 'Same skill as',
   idea: 'Trap idea from',
@@ -23,6 +24,7 @@ const LABEL: Record<OriginKind, string> = {
   written: 'Written for py-tutor',
 };
 const TONE: Record<OriginKind, string> = {
+  exact: 'bg-accent/15 text-accent',
   twin: 'bg-accent/15 text-accent',
   skill: 'bg-surface-2 text-ink',
   idea: 'bg-surface-2 text-ink-2',

@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowRight, Lightbulb, MessageCircle, Dumbbell, Star } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Lightbulb, MessageCircle, Dumbbell, Star } from 'lucide-react';
 import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
 import { SourceTag } from './SourceTag';
+import { FinalPrompt } from './FinalPrompt';
 
 export interface LessonStageProps {
   lesson: Lesson;
@@ -26,6 +27,25 @@ export interface LessonStageProps {
   /** This Try it problem is starred to redo from scratch later; onStar flips it. */
   starred?: boolean;
   onStar?: () => void;
+  /** A Final practice problem on this screen, in place of the lesson's Try it: its set, its place in the set, and
+   * the ways to the next problem and back to the set. */
+  final?: FinalOnStage;
+}
+
+export interface FinalOnStage {
+  set: string;
+  title: string;
+  on: number;
+  of: number;
+  /** What the button to the next problem says when that problem is the second part of this question: "On to Part B". */
+  nextLabel?: string;
+  /** Her own question, word for word. */
+  official?: boolean;
+  layout?: 'indent';
+  note?: string;
+  /** Open problem n of the set (1 = the first). */
+  onGo: (n: number) => void;
+  onSet: () => void;
 }
 
 const PASS_REASON = {
@@ -45,7 +65,7 @@ function Meta({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-ink-2">{children}</p>;
 }
 
-export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore, starred, onStar }: LessonStageProps) {
+export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore, starred, onStar, final }: LessonStageProps) {
   const hintList = step === 'talkthrough' ? lesson.talkthrough.hints : lesson.doit.hints;
   const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask the tutor for help';
   const total = lesson.walkthrough.length;
@@ -94,8 +114,38 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       {starred ? 'Starred to redo' : 'Star to redo later'}
     </button>
   );
+  // On a Final practice problem: which set and which problem, and the way back to the set.
+  const finalTag = final && (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-ink-2">
+      <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium tracking-wide text-accent uppercase">
+        {final.official ? 'Official practice exam' : 'Final practice'} · {final.on} of {final.of}
+      </span>
+      <button type="button" onClick={final.onSet} className="press inline-flex items-center gap-1 underline decoration-line-strong underline-offset-4 hover:text-ink">
+        <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
+        Back to {final.set}
+      </button>
+    </p>
+  );
+  const finalAfterPass = final && (
+    <>
+      {final.on < final.of ? (
+        <Button variant="primary" onClick={() => final.onGo(final.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+          {final.nextLabel ?? 'Next problem'}
+        </Button>
+      ) : (
+        <Button variant="primary" onClick={final.onSet} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+          Back to the set
+        </Button>
+      )}
+      {final.on < final.of && (
+        <Button variant="ghost" size="sm" onClick={final.onSet}>
+          Back to the set
+        </Button>
+      )}
+    </>
+  );
   // After a pass: the Quick check is next, with a way straight on to the next skill.
-  const afterPass = onQuiz ? (
+  const afterPass = final ? finalAfterPass : onQuiz ? (
     <>
       <Button data-tour="lesson-quiz" variant="primary" onClick={onQuiz} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
         Quick check
@@ -203,8 +253,22 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'check':
       body = (
         <>
-          <Meta>All tests pass.</Meta>
-          <Voice>{PASS_REASON[passReason ?? (lastClean ? 'notTalked' : 'notClean')]}</Voice>
+          {finalTag}
+          <Meta>
+            <span className="inline-flex items-center gap-1.5 text-ok">
+              {final && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
+              All tests pass.
+            </span>
+          </Meta>
+          <Voice>
+            {final
+              ? passReason === 'sameCode'
+                ? 'Still passing. To really test yourself, tap Start over and write it again from a blank editor.'
+                : lastClean
+                  ? `Clean pass, first check and no hints. ${final.title} is ticked on the set’s list.${final.nextLabel ? ' Part B uses what you just wrote.' : ''}`
+                  : `That works, and ${final.title} is ticked on the set’s list. On the final there are no hints and one try, so star it and write it again from scratch later.`
+              : PASS_REASON[passReason ?? (lastClean ? 'notTalked' : 'notClean')]}
+          </Voice>
           {starBtn}
         </>
       );
@@ -213,10 +277,20 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'doit':
       body = (
         <>
-          {extraTag}
-          <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
-          <Voice>{lesson.doit.prompt}</Voice>
-          {lesson.doit.prompt.includes('input()') && <Meta>Use input() with no prompt text inside the brackets, just like zyBooks, or the tests won’t match.</Meta>}
+          {final ? finalTag : extraTag}
+          {final ? (
+            <>
+              <Meta>{final.official ? 'Her question, word for word. Press Check when you think it works.' : 'Written like her final asks. Press Check when you think it works.'}</Meta>
+              <FinalPrompt text={lesson.doit.prompt} layout={final.layout} />
+              {final.note && <Meta>{final.note}</Meta>}
+            </>
+          ) : (
+            <>
+              <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
+              <Voice>{lesson.doit.prompt}</Voice>
+            </>
+          )}
+          {!final?.note && lesson.doit.prompt.includes('input()') && !/input\(\) with no prompt/.test(lesson.doit.prompt) && <Meta>Use input() with no prompt text inside the brackets, just like zyBooks, or the tests won’t match.</Meta>}
           {starBtn}
           <SourceTag id={lesson.doit.id} />
         </>

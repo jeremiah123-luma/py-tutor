@@ -4,7 +4,8 @@ import { Toaster, toast } from 'sonner';
 import { AnimatePresence } from 'motion/react';
 import type { Concept, ConceptId, DrillQuestion, Progress } from './types';
 import { concepts as conceptMap, conceptOrder } from './curriculum';
-import { moreFor, withMore } from './curriculum/more';
+import { hasMore, moreFor, withMore } from './curriculum/more';
+import { finalTryIt, finalTryItsOf, isFinalMore } from './curriculum/final-tryit';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
@@ -32,6 +33,7 @@ import { HomeScreen } from './screens/HomeScreen';
 import { LessonScreen } from './screens/LessonScreen';
 import { DrillScreen } from './screens/DrillScreen';
 import { FinalPracticeScreen, type FinalBest } from './screens/FinalPracticeScreen';
+import { FinalSetScreen } from './screens/FinalSetScreen';
 import { finalSets } from './curriculum/final-practice';
 import { AuthScreen } from './screens/AuthScreen';
 import { AdminScreen } from './screens/AdminScreen';
@@ -187,6 +189,8 @@ export default function App() {
     setScreen('viz');
   };
   const state = useSession(session);
+  // a Final practice problem on the lesson screen, in place of the lesson's own Try it
+  const finalNow = finalTryIt(state?.more);
   usePointerParallax();
 
   const setProgress = useCallback((p: Progress) => {
@@ -267,7 +271,7 @@ export default function App() {
     // place of the lesson's own, and keeps its own code, conversation and input.
     (conceptId: ConceptId, index: number, more = 0) => {
       const base = conceptMap[conceptId]!;
-      if (!moreFor(base.lessons[index]!)[more - 1]) more = 0;
+      if (!hasMore(base.lessons[index]!, more)) more = 0;
       const concept = more ? { ...base, lessons: base.lessons.map((l, i) => (i === index ? withMore(l, more) : l)) } : base;
       const slot = (concept.lessons[index]?.subskill ?? '') + (more ? `~more${more}` : '');
       const work = workStore<SavedWork>(account?.id ?? '', conceptId, slot);
@@ -357,13 +361,32 @@ export default function App() {
   const [finalSet, setFinalSet] = useState<string | null>(null);
   const [finalRun, setFinalRun] = useState(0);
   const finalStore = (id: string) => saved<SavedDrill>(`py-tutor.final.${account?.id ?? ''}.${id}`);
-  const finalBestStore = saved<FinalBest>(`py-tutor.final-best.${account?.id ?? ''}`);
-  const openFinal = (id: string | null) => {
+  const finalBestStore = saved<FinalBest>(`py-tutor.final-best2.${account?.id ?? ''}`);
+  // inside a set: its page (the trace questions and the write-it problems), or the trace questions running
+  const [finalTrace, setFinalTrace] = useState(false);
+  const openFinal = (id: string | null, trace = false) => {
     if (id) runner();
+    stopEverything();
     setFinalSet(id);
+    setFinalTrace(!!id && trace);
     setFinalRun((n) => n + 1);
     setScreen('final');
     window.scrollTo(0, 0);
+  };
+  /** A set's write-it problem, on the Try it screen (it sits on the first lesson of its topic). */
+  const openFinalProblem = (more: number) => {
+    const t = finalTryIt(more);
+    if (!t || !conceptMap[t.problem.concept]?.lessons[0]) return;
+    track('final:write', t.problem.id);
+    setFinalSet(t.set.id);
+    setFinalTrace(false);
+    startLesson(t.problem.concept, 0, more);
+  };
+  /** Which of a set's write-it problems have passed their tests (the passing code is kept on this device). */
+  const finalPassed = (more: number) => {
+    const t = finalTryIt(more);
+    const sub0 = t && conceptMap[t.problem.concept]?.lessons[0]?.subskill;
+    return !!t && sub0 !== undefined && !!passedStore(account?.id ?? '', t.problem.concept, `${sub0}~more${more}`).load();
   };
   // Practice opened from the cheat sheet goes back to the cheat sheet; from anywhere else, back to Home.
   const [practiceFrom, setPracticeFrom] = useState<'home' | 'cheat'>('home');
@@ -402,8 +425,9 @@ export default function App() {
   useEffect(() => {
     if (!unlocked || !account || reopened.current !== account.id) return;
     const store = openStore(account.id);
-    if (screen === 'lesson' && session) store.save({ concept: session.concept.id, index: session.state.lessonIndex });
-    else if (screen === 'home') store.clear();
+    // a Final practice problem only borrows a lesson's screen: a reload must not reopen that lesson
+    if (screen === 'lesson' && session && !isFinalMore(session.state.more)) store.save({ concept: session.concept.id, index: session.state.lessonIndex });
+    else if (screen === 'home' || screen === 'lesson') store.clear();
   }, [screen, session, unlocked, account]);
 
   const nextSkill = () => {
@@ -434,16 +458,23 @@ export default function App() {
       } else inner.current = false;
       setFeedbackOpen(false);
     } else if (screen === 'final' && finalSet) {
-      // a running set goes back to the list of sets
+      // the trace questions go back to the set's page (the drill decides); the set's page goes back to the list
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
-      window.dispatchEvent(new Event('py-tutor:back'));
+      if (finalTrace) window.dispatchEvent(new Event('py-tutor:back'));
+      else openFinal(null);
     } else if (screen === 'drill') {
       // the exam decides (it asks first if there are answers); keep the entry until it actually leaves
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
       window.dispatchEvent(new Event('py-tutor:back'));
     } else if (screen === 'viz') setScreen(viz?.from === 'lesson' && session ? 'lesson' : 'home');
+    else if (screen === 'lesson' && session && isFinalMore(session.state.more)) {
+      // a Final practice problem goes back to its set, not Home
+      window.history.pushState({ pyInner: true }, '');
+      inner.current = true;
+      openFinal(finalTryIt(session.state.more)?.set.id ?? null);
+    }
     else if (screen === 'practice' && practiceFrom === 'cheat') {
       window.history.pushState({ pyInner: true }, ''); // still on an inner screen: keep its entry
       inner.current = true;
@@ -688,7 +719,9 @@ export default function App() {
           starred={starredKeys(progress).flatMap((s) => {
             const c = conceptMap[s.concept];
             const index = c ? c.lessons.findIndex((l) => l.subskill === s.subskill) : -1;
-            if (!c || index < 0 || (s.more && !moreFor(c.lessons[index]!)[s.more - 1])) return []; // a problem that no longer exists
+            if (!c || index < 0 || (s.more && !hasMore(c.lessons[index]!, s.more))) return []; // a problem that no longer exists
+            const fin = finalTryIt(s.more);
+            if (fin) return [{ key: s.key, title: fin.title, topic: fin.set.title, extra: 0, mastered: false }];
             return [{ key: s.key, title: c.lessons[index]!.title, topic: c.title, extra: s.more, mastered: sub(progress, s.concept, s.subskill).mastered }];
           })}
           onRedo={(key) => {
@@ -698,6 +731,7 @@ export default function App() {
             if (!s || !c || index < 0) return;
             track('star:redo', key);
             // straight to Try it with the starter code: written again from scratch
+            if (isFinalMore(s.more)) setFinalSet(finalTryIt(s.more)?.set.id ?? null);
             const session = startLesson(s.concept, index, s.more);
             session.goTo('doit');
             session.startOver();
@@ -754,11 +788,34 @@ export default function App() {
           draftKey={`py-tutor.msg.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
           onStep={(dir) => {
             if (dir === 'back') session.back();
+            else if (finalNow) openFinal(finalNow.set.id);
             else if (state.step === 'check' || state.step === 'mastered' || state.step === 'quiz') nextSkill();
             else session.next();
           }}
           onHint={() => void session.hint()}
-          more={{ on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
+          more={finalNow ? undefined : { on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
+          final={
+            finalNow && {
+              set: finalNow.set.title,
+              title: finalNow.title,
+              on: finalNow.on,
+              of: finalNow.of,
+              official: finalNow.set.official,
+              // "op-37a" then "op-37b": the next problem is Part B of this question
+              nextLabel: (() => {
+                const next = finalTryItsOf(finalNow.set.id)[finalNow.on]?.problem.id;
+                const here = /^(.*\d)a$/.exec(finalNow.problem.id);
+                return here && next === `${here[1]}b` ? 'On to Part B' : undefined;
+              })(),
+              layout: finalNow.problem.layout,
+              note: finalNow.problem.note,
+              onGo: (n) => {
+                const next = finalTryItsOf(finalNow.set.id)[n - 1];
+                if (next) openFinalProblem(next.more);
+              },
+              onSet: () => openFinal(finalNow.set.id),
+            }
+          }
           starred={!!progress.stars?.[starKey(session.concept.id, session.lesson.subskill, state.more ?? 0)]?.on}
           onStar={() => {
             const key = starKey(session.concept.id, session.lesson.subskill, state.more ?? 0);
@@ -767,12 +824,12 @@ export default function App() {
             setProgress(withStar(progressRef.current, key, on));
             toast(on ? 'Starred. It’s on Home under Redo later.' : 'Star taken off.', { duration: 3000 });
           }}
-          onMore={(n) => {
+          onMore={finalNow ? undefined : (n) => {
             if (n) track('more:open', `${session.concept.id}/${session.lesson.subskill}`);
             startLesson(session.concept.id, state.lessonIndex, n);
           }}
           onBack={goHome}
-          lessons={{
+          lessons={finalNow ? undefined : {
             done: conceptMap[session.concept.id]!.lessons.map((l) => sub(progress, session.concept.id, l.subskill).mastered),
             onOpen: (i) => {
               if (i === state.lessonIndex && !state.more) return;
@@ -788,11 +845,11 @@ export default function App() {
             if (next !== progressRef.current) setProgress(next);
           }}
           quizSaveKey={`py-tutor.quiz.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
-          quiz={quizFor(session.concept.id, session.lesson.subskill)}
+          quiz={finalNow ? [] : quizFor(session.concept.id, session.lesson.subskill)}
           quizHelp={(q, mode, given, onText, signal, extra) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal, extra)}
           onQuizScore={(right, of) => setProgress(recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of))}
           quizDoneLabel={session.hasNextLesson ? 'Next skill' : conceptOrder[conceptOrder.indexOf(session.concept.id) + 1] ? 'Next topic' : 'Back to Home'}
-          onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: session.lesson.title })}
+          onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: finalNow ? finalNow.title : session.lesson.title })}
         />
         </Reveal>
       )}
@@ -811,6 +868,7 @@ export default function App() {
             sets={finalSets}
             best={finalBestStore.load() ?? {}}
             inProgress={(id) => !!finalStore(id).load()}
+            written={(id) => finalTryItsOf(id).filter((t) => finalPassed(t.more)).length}
             onOpen={(id) => {
               track('final:set', id);
               openFinal(id);
@@ -820,14 +878,37 @@ export default function App() {
         </Reveal>
       )}
 
-      {screen === 'final' && finalSet && (() => {
+      {screen === 'final' && finalSet && !finalTrace && (() => {
         const set = finalSets.find((x) => x.id === finalSet);
         if (!set) return null;
+        return (
+          <Reveal key={`final-set-${set.id}-${finalRun}-${visit}`}>
+            <FinalSetScreen
+              set={set}
+              problems={finalTryItsOf(set.id).map((t) => ({ more: t.more, title: t.title, topic: conceptMap[t.problem.concept]?.title ?? '', passed: finalPassed(t.more), starred: !!progress.stars?.[starKey(t.problem.concept, conceptMap[t.problem.concept]?.lessons[0]?.subskill ?? '', t.more)]?.on }))}
+              best={(finalBestStore.load() ?? {})[set.id]}
+              traceInProgress={!!finalStore(set.id).load()}
+              onTrace={() => {
+                track('final:trace', set.id);
+                openFinal(set.id, true);
+              }}
+              onProblem={openFinalProblem}
+              onBack={() => openFinal(null)}
+              onHome={goHome}
+            />
+          </Reveal>
+        );
+      })()}
+
+      {screen === 'final' && finalSet && finalTrace && (() => {
+        const set = finalSets.find((x) => x.id === finalSet);
+        if (!set || !set.short.length) return null;
         const store = finalStore(set.id);
         const resume = store.load();
         // the questions always come from the set as it is now (a fixed answer reaches a set already in progress); a
-        // saved run is picked up only if it is for exactly these questions
-        const fresh = { short: set.short, coding: set.coding.map((p) => ({ concept: p.concept, problem: p })), minutes: 0 };
+        // saved run is picked up only if it is for exactly these questions. The write-it problems are Try it
+        // problems on the set's page now, so a run saved with them in it starts over.
+        const fresh = { short: set.short, coding: [], minutes: 0 };
         const ids = (d: { short: { id: string }[]; coding: { problem: { id: string } }[] }) => [...d.short.map((q) => q.id), '|', ...d.coding.map((c) => c.problem.id)].join(',');
         const ok = !!resume?.drill?.short && Array.isArray(resume.drill.coding) && Array.isArray(resume.codes) && ids(resume.drill) === ids(fresh);
         return (
@@ -838,8 +919,8 @@ export default function App() {
               resume={ok ? { ...resume!, drill: fresh } : null}
               store={store}
               grade={(code, problem) => runner().grade(code, problem.tests, [])}
-              onExit={() => openFinal(null)}
-              onAgain={() => openFinal(set.id)}
+              onExit={() => openFinal(set.id)}
+              onAgain={() => openFinal(set.id, true)}
               onScore={(right, total) => {
                 const all = finalBestStore.load() ?? {};
                 const was = all[set.id];

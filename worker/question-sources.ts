@@ -12,7 +12,7 @@ import { examProblems } from '../src/curriculum/exam-problems';
 import { finalSets } from '../src/curriculum/final-practice';
 import lines from './question-lines.json';
 
-export type OriginKind = 'twin' | 'skill' | 'idea' | 'slides' | 'module' | 'written';
+export type OriginKind = 'exact' | 'twin' | 'skill' | 'idea' | 'slides' | 'module' | 'written';
 
 export interface Origin {
   kind: OriginKind;
@@ -163,10 +163,15 @@ function build(): Map<string, QuestionSource> {
       const concept = q.concept;
       const type = n < set.short.length ? 'Final practice question' : 'Final practice coding problem';
       const mapped = FINAL[q.id];
-      const origins: Origin[] = mapped
+      // her own questions: "op-37a" is practice final question 37, part A
+      const hers = set.official ? /^op-(\d+)([ab])?$/.exec(q.id) : null;
+      const origins: Origin[] = hers
+        ? [{ kind: 'exact', text: PF(Number(hers[1]), `${hers[2] ? `Part ${hers[2].toUpperCase()}, ` : ''}her wording, copied word for word on Dec 14. The tests, hints and note are py-tutor’s.`) }, topicOf(concept)]
+        : mapped
         ? [...mapped, ...(mapped.some((o) => o.kind === 'twin') ? [] : [FRESH]), topicOf(concept)]
         : [{ kind: 'written', text: `Written for py-tutor on Dec 10 for the “${set.title}” set, to cover a skill the app was missing. Not adapted from one of her questions.` }, topicOf(concept)];
-      add(q.id, type, ['Final practice', set.title, `Question ${n + 1} of ${all.length}`], origins);
+      const where = n < set.short.length ? `Question ${n + 1} of ${set.short.length}` : `Write it ${n - set.short.length + 1} of ${set.coding.length}`;
+      add(q.id, type, ['Final practice', set.title, where], origins);
     });
   }
   return out;

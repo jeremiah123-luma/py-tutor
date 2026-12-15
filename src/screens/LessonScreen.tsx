@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowLeftRight, RotateCcw, Play, ListChecks, Dumbbell, Footprints, Eye, MessageCircleQuestion } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowLeftRight, RotateCcw, Play, ListChecks, Dumbbell, Footprints, Eye, MessageCircleQuestion } from 'lucide-react';
 import type { FeedbackContext } from '../loop/api';
 import { SlideDeck } from '../ui/SlideDeck';
 import { lessonArt } from '../curriculum/art';
@@ -15,7 +15,7 @@ import { QuizRunner, type QuizRunnerProps } from '../ui/QuizRunner';
 import { CodeEditor } from '../ui/CodeEditor';
 import { Console } from '../ui/Console';
 import { Conversation } from '../ui/Conversation';
-import { LessonStage } from '../ui/LessonStage';
+import { LessonStage, type FinalOnStage } from '../ui/LessonStage';
 import { StepTrack, type JumpTarget } from '../ui/StepTrack';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
@@ -65,6 +65,8 @@ export interface LessonScreenProps {
   /** This Try it problem is starred to redo later; onStar flips it. */
   starred?: boolean;
   onStar?: () => void;
+  /** A Final practice problem is on this screen in place of the lesson's Try it (no lesson steps, no lesson list). */
+  final?: FinalOnStage;
   onBack: () => void;
   /** Open any lesson in this topic (a finished one to review, or one further on). done: which lessons are mastered. */
   lessons?: { done: boolean[]; onOpen: (index: number) => void };
@@ -163,11 +165,11 @@ export function LessonScreen(p: LessonScreenProps) {
     <div className="flex min-h-dvh flex-col md:h-dvh md:min-h-0 md:overflow-clip">
       <header>
         <TopBar
-          crumbs={[concept.title.replace(' and objects', ''), lesson.title]}
+          crumbs={p.final ? ['Final practice', p.final.set, p.final.title] : [concept.title.replace(' and objects', ''), lesson.title]}
           onHome={p.onBack}
           right={
             <>
-              {p.lessons && concept.lessons.length > 1 && (
+              {!p.final && p.lessons && concept.lessons.length > 1 && (
                 <select
                   aria-label="Go to a lesson in this topic"
                   value={session.lessonIndex}
@@ -181,15 +183,25 @@ export function LessonScreen(p: LessonScreenProps) {
                   ))}
                 </select>
               )}
-              <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
-                <span className="hidden sm:inline">Home</span>
-              </Button>
+              {p.final ? (
+                <Button variant="ghost" size="sm" onClick={p.final.onSet} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to the set">
+                  <span className="hidden sm:inline">Back to the set</span>
+                </Button>
+              ) : (
+                <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
+                  <span className="hidden sm:inline">Home</span>
+                </Button>
+              )}
             </>
           }
         />
-        <div data-tour="lesson-steps" className="border-b border-line px-2 md:px-3">
-          <StepTrack step={session.step} onJump={p.onJump} seen={session.seen} hasQuiz={!!p.quiz?.length} />
-        </div>
+        {p.final ? (
+          <div className="border-b border-line" />
+        ) : (
+          <div data-tour="lesson-steps" className="border-b border-line px-2 md:px-3">
+            <StepTrack step={session.step} onJump={p.onJump} seen={session.seen} hasQuiz={!!p.quiz?.length} />
+          </div>
+        )}
       </header>
 
       {session.step === 'quiz' && p.quiz?.length ? (
@@ -243,6 +255,7 @@ export function LessonScreen(p: LessonScreenProps) {
             onMore={p.onMore}
             starred={p.starred}
             onStar={p.onStar}
+            final={p.final}
           />
         </div>
 
@@ -332,6 +345,11 @@ export function LessonScreen(p: LessonScreenProps) {
                   Try more?
                 </Button>
               )}
+              {p.final && p.final.on < p.final.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
+                <Button size="sm" variant={p.final.nextLabel ? 'primary' : 'secondary'} onClick={() => p.final!.onGo(p.final!.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+                  {p.final.nextLabel ?? 'Next problem'}
+                </Button>
+              )}
               {writing && (
                 <Button data-tour="lesson-check" size="sm" variant="primary" onClick={p.onCheck} aria-label="Check my code" icon={<ListChecks className="size-4" strokeWidth={2} />}>
                   {/* one label, so the button's icon gap doesn't also open up between the words */}
@@ -405,7 +423,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
+          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} about={p.final ? 'this problem' : undefined} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
         </div>
       </main>
       )}

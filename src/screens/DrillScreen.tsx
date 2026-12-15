@@ -69,7 +69,9 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
           </h1>
           <p className="mt-3 text-md text-ink-2">
             {practice
-              ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself. No clock.`
+              ? drill.coding.length
+                ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself. No clock.`
+                : 'Type exactly what the code prints. No clock.'
               : `Like the final: ${drill.short.length} short questions, then ${drill.coding.length} coding problems.`}
           </p>
         </HaloCard>
@@ -85,20 +87,20 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
             <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">{l.line}</span>
           </motion.li>
         ))}
-        <motion.li {...rise(5)} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5">
+        {drill.coding.length > 0 && <motion.li {...rise(5)} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5">
           <span className="inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-2 px-3 py-1 text-sm text-ink-2">
             <ListChecks className="size-3.5" strokeWidth={2} aria-hidden="true" /> Coding
           </span>
           <span className="tnum text-sm text-ink-3">{drill.coding.length} problems</span>
           <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">{practice ? 'Write it the way her final asks. Tests check it.' : 'Write a whole program. It mixes topics.'}</span>
-        </motion.li>
+        </motion.li>}
       </ol>
       <motion.ul {...rise(6)} className="mt-7 flex flex-col gap-2 text-[0.9375rem] text-ink-2">
         {practice ? (
           <>
             <li>Every answer is typed, never picked. On the final, the choices only help if you could have typed the answer yourself.</li>
             <li>You see each answer and why after you lock it in.</li>
-            <li>Stuck on a coding problem? Hints open one at a time.</li>
+            {drill.coding.length > 0 && <li>Stuck on a coding problem? Hints open one at a time.</li>}
             <li>Close the page and it picks up where you stopped.</li>
           </>
         ) : (
@@ -305,7 +307,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
           )
         )}
         <Button variant="ghost" size="lg" icon={practice ? <ArrowLeft className="size-4" strokeWidth={1.75} /> : <Home className="size-4" strokeWidth={1.75} />} onClick={onExit}>
-          {practice ? 'All sets' : 'Home'}
+          {practice ? 'Back to the set' : 'Home'}
         </Button>
       </div>
     );
@@ -317,10 +319,10 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
             <CountUp to={shortRight + codingRight} ms={1200} /> of {total}
           </h1>
           <p className="reveal-late mt-3 text-md text-ink-2">
-            {shortRight} of {drill.short.length} short questions, {codingRight} of {drill.coding.length} coding problems.
+            {drill.coding.length ? `${shortRight} of ${drill.short.length} short questions, ${codingRight} of ${drill.coding.length} coding problems.` : `${shortRight} of ${drill.short.length} trace questions right.`}
             {practice
               ? shortRight + codingRight === total
-                ? ' Clean sweep. Try another set.'
+                ? drill.coding.length ? ' Clean sweep. Try another set.' : ' Clean sweep. Now write this set’s problems.'
                 : ' Go through the ones you missed below: each shows the real answer and why.'
               : weakest
                 ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.`
@@ -596,8 +598,8 @@ function Shell({ clock, label, onExit, children, title, live, tutorButton, side 
                   Leave
                 </Button>
               ) : (
-                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={title ? 'All sets' : 'Home'}>
-                  <span className="hidden sm:inline">{title ? 'All sets' : 'Home'}</span>
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={title ? 'Back to the set' : 'Home'}>
+                  <span className="hidden sm:inline">{title ? 'Back to the set' : 'Home'}</span>
                 </Button>
               )}
             </>
@@ -661,7 +663,7 @@ function proseLine(line: string) {
   );
 }
 
-function ProblemText({ text, richText }: { text: string; richText?: boolean }) {
+export function ProblemText({ text, richText }: { text: string; richText?: boolean }) {
   const [first, ...rest] = text.split('\n');
   const parts: { prose?: string; code?: string[] }[] = [{ prose: first }];
   for (const line of rest) {

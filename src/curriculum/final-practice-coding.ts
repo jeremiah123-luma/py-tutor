@@ -20,7 +20,7 @@ const noMaxMin = (call: string) =>
   );
 
 /** Calls `call`, then fails if any file it opened is still open. */
-const closes = (call: string) =>
+export const closes = (call: string) =>
   py(
     'import builtins',
     '_opened = []',

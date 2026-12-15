@@ -16,7 +16,8 @@ test('admin sees where a question is from; a student does not', async ({ page, b
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  await page.getByRole('button', { name: /^Like her practice exams/ }).click();
+  await page.getByRole('button', { name: /Like her practice exams/ }).click();
+  await page.getByRole('button', { name: /What does this print\?/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText('What does this print?').first()).toBeVisible();
   await expect(page.getByRole('button', { name: /^Source/ })).toHaveCount(0);
@@ -34,13 +35,14 @@ test('admin sees where a question is from; a student does not', async ({ page, b
   await ap.goto('/');
   await ap.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await ap.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  await ap.getByRole('button', { name: /^Like her practice exams/ }).click();
+  await ap.getByRole('button', { name: /Like her practice exams/ }).click();
+  await ap.getByRole('button', { name: /What does this print\?/ }).click();
   await ap.getByRole('button', { name: 'Start', exact: true }).click();
   const tag = ap.getByRole('button', { name: /Source/ });
   await expect(tag).toBeVisible();
   await tag.click();
   const panel = ap.getByRole('region', { name: 'Where this question is from' });
-  await expect(panel).toContainText('Final practice › Like her practice exams › Question 1 of 18');
+  await expect(panel).toContainText('Final practice › Like her practice exams › Question 1 of 11');
   await expect(panel).toContainText('fp-ex-dict-then-string');
   await expect(panel).toContainText('Twin of her question');
   await expect(panel).toContainText('Practice Exam 1 Q5');
@@ -52,11 +54,25 @@ test('admin sees where a question is from; a student does not', async ({ page, b
   await ap.locator('#a-fp-ex-dict-then-string').fill('x');
   await ap.getByRole('button', { name: 'Lock in answer' }).click();
   await ap.getByRole('button', { name: 'Next', exact: true }).click();
-  await expect(panel).toContainText('Question 2 of 18');
+  await expect(panel).toContainText('Question 2 of 11');
   await expect(panel).toContainText('fp-ex-dict-index-error');
   await ap.getByRole('button', { name: 'Hide source' }).click();
   await expect(panel).toHaveCount(0);
   await expect(ap.getByRole('button', { name: /^Source/ })).toBeVisible();
+
+  // her own question, opened as a Try it, says it is hers word for word
+  await ap.goto('/');
+  await ap.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
+  await ap.getByRole('button', { name: 'Final practice', exact: true }).first().click();
+  await ap.getByRole('button', { name: /Official practice exam questions/ }).click();
+  await ap.getByRole('button', { name: /Question 38: lengthStats\(\)/ }).click();
+  await ap.getByRole('button', { name: /^Source/ }).click();
+  await expect(panel).toContainText('Final practice › Official practice exam questions › Write it 3 of 7');
+  await expect(panel).toContainText('Her question, word for word');
+  await expect(panel).toContainText('Practice final Q38');
+  await ap.locator('#splash').waitFor({ state: 'detached' }).catch(() => {});
+  await ap.screenshot({ path: `test-results/source-official-${info.project.name}.png` });
+  await ap.getByRole('button', { name: 'Hide source' }).click();
 
   // a lesson's Try it has one too
   await ap.goto('/');

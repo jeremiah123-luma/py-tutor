@@ -147,6 +147,8 @@ function CopyAct({ text, what }: { text: string; what: string }) {
 
 export interface ConversationProps {
   turns: TutorTurn[];
+  /** What the empty chat says he can ask about: "this lesson" unless told otherwise. */
+  about?: string;
   /** Put the cursor in the message box as soon as it shows (the tutor he just opened). */
   autoFocus?: boolean;
   thinking?: boolean;
@@ -208,7 +210,7 @@ function loadDraft(key?: string) {
 const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything…';
 
-export function Conversation({ autoFocus, turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
+export function Conversation({ about = 'this lesson', autoFocus, turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));
   const setDraft = (t: string) => {
     setDraftState(t);
@@ -333,7 +335,7 @@ export function Conversation({ autoFocus, turns, thinking, onSend, placeholder =
         {turns.length === 0 && !thinking && (
           <li className="chat-empty m-auto flex flex-col items-center gap-3 py-6 text-center">
             <img src="/art/o-bubble.webp" alt="" draggable={false} />
-            <span className="max-w-[26ch] text-[0.9375rem] text-ink-3">Stuck, or curious? Ask about anything in this lesson.</span>
+            <span className="max-w-[26ch] text-[0.9375rem] text-ink-3">Stuck, or curious? Ask about anything in {about}.</span>
           </li>
         )}
         {turns.map((turn, i) =>

@@ -61,7 +61,7 @@ describe('question sources', () => {
   it('a question is either written for py-tutor or names what it came from, never both silent', () => {
     for (const s of questionSources().values()) {
       const kinds = new Set(s.origins.map((o) => o.kind));
-      expect(kinds.has('written') || kinds.has('twin') || kinds.has('skill') || kinds.has('idea'), s.id).toBe(true);
+      expect(kinds.has('written') || kinds.has('exact') || kinds.has('twin') || kinds.has('skill') || kinds.has('idea'), s.id).toBe(true);
     }
   });
 });

@@ -252,6 +252,10 @@ export interface DrillQuestion {
 export interface ExamProblem extends Problem {
   /** The main topic it tests (used for the "practise this next" advice). */
   concept: ConceptId;
+  /** How the prompt is laid out. "indent": a line starting with four spaces is code or output, "- " is a bullet. */
+  layout?: 'indent';
+  /** One line from the site (not part of the question): what to write and how it is checked. */
+  note?: string;
 }
 
 /** Visualizer (frames and objects, like Python Tutor). A value is either inline or a reference to a heap object. */

@@ -3,6 +3,7 @@
 //   npx playwright test tests/e2e/final-tutor.spec.ts
 import { expect, test } from '@playwright/test';
 import { finalSets } from '../../src/curriculum/final-practice';
+import { finalTryItsOf } from '../../src/curriculum/final-tryit';
 import { signInApi, skipTour } from './account';
 
 const SEP = '␞';
@@ -22,8 +23,9 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  const set = finalSets[0];
-  await page.getByRole('button', { name: new RegExp(`^${set.title}`) }).click();
+  const set = finalSets.find((x) => x.short.length)!;
+  await page.getByRole('button', { name: new RegExp(set.title) }).click();
+  await page.getByRole('button', { name: /What does this print\?/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
 
   // a "what prints" question: the chips are for before he answers, and the answer is not sent as his
@@ -59,33 +61,26 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await expect(side.getByText('why does it start at 0?')).toBeVisible();
   await expect.poll(() => sent.length).toBe(2);
 
-  // on to a coding problem: the chat follows, and sends his code and the problem
-  await page.goto('/');
-  await page.evaluate(() => {
-    const k = Object.keys(localStorage).find((x) => x.startsWith('py-tutor.final.'))!;
-    const v = JSON.parse(localStorage.getItem(k)!);
-    v.i = v.drill.short.length; // jump to the first coding problem
-    localStorage.setItem(k, JSON.stringify(v));
-  });
-  await page.reload();
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
-  await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  await page.getByRole('button', { name: new RegExp(`^${set.title}`) }).click();
-  await page.getByRole('button', { name: 'Ask the tutor' }).click();
-  await expect(side).toContainText('Write it 1');
-  await side.getByRole('button', { name: 'Where do I start?' }).click();
-  await expect.poll(() => sent.length).toBe(3);
-  expect(sent[2]).toMatchObject({ kind: 'ask', step: 'doit', concept: set.coding[0].concept });
-  expect(String(sent[2].practice)).toContain(set.coding[0].prompt.slice(0, 30));
-  expect(typeof sent[2].code).toBe('string');
-  await page.screenshot({ path: `test-results/final-tutor-${info.project.name}-coding.png` });
-
   // closing it gives the button back; Escape closes too
   await side.getByRole('button', { name: 'Close the tutor' }).click();
   await expect(side).toHaveCount(0);
   await page.getByRole('button', { name: 'Ask the tutor' }).click();
-  await expect(side.getByText('Look at what the loop starts at.')).toBeVisible(); // the chat about this one is kept
+  await expect(side.getByText('Look at what the loop starts at.').first()).toBeVisible(); // the chat about this one is kept
   await page.keyboard.press('Escape');
   await expect(side).toHaveCount(0);
+
+  // a write-it problem is a Try it: the lesson screen's own tutor, told which Final practice problem this is
+  const first = finalTryItsOf(set.id)[0];
+  await page.getByRole('button', { name: /^Leave/ }).click(); // back to the set's page; his place in the trace questions is kept
+  await expect(page.getByRole('heading', { name: set.title, level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click();
+  await expect(page.getByRole('button', { name: 'Check my code' })).toBeVisible();
+  const ask = page.getByPlaceholder(/Ask anything/);
+  await ask.fill('where do I start?');
+  await page.getByRole('button', { name: 'Send', exact: true }).click();
+  await expect.poll(() => sent.length).toBe(3);
+  expect(sent[2]).toMatchObject({ concept: first.problem.concept, more: first.more });
+  expect(typeof sent[2].code).toBe('string');
+  await page.screenshot({ path: `test-results/final-tutor-${info.project.name}-coding.png` });
   expect(errors).toEqual([]);
 });

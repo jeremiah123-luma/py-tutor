@@ -4,6 +4,7 @@
 // Written fresh: the shapes follow her exams, the data and names do not copy them.
 import type { DrillQuestion, ExamProblem } from '../types';
 import { finalCoding } from './final-practice-coding';
+import { official } from './final-official';
 
 export interface FinalSet {
   id: string;
@@ -12,7 +13,12 @@ export interface FinalSet {
   blurb: string;
   short: DrillQuestion[];
   coding: ExamProblem[];
+  /** Her own questions, word for word (the other sets are written fresh in her shapes). */
+  official?: boolean;
 }
+
+/** The set of her practice final's five written questions. */
+export const OFFICIAL_SET = 'official';
 
 const PRINTS = 'What does this print?';
 /** For code that stops with an error: the answer is only the error's name. */
@@ -581,6 +587,14 @@ const ex: DrillQuestion[] = [
 ];
 
 export const finalSets: FinalSet[] = [
+  {
+    id: OFFICIAL_SET,
+    title: 'Official practice exam questions',
+    blurb: 'The five written questions, 37 to 41, from her practice final on Canvas, in her exact words. Two have a Part A and a Part B, so there are seven to write.',
+    short: [],
+    coding: official,
+    official: true,
+  },
   {
     id: 'highest-lowest',
     title: 'Highest and lowest',
