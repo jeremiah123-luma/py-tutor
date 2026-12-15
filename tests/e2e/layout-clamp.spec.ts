@@ -17,8 +17,12 @@ test('saved panel sizes are held to the window', async ({ page }, info) => {
   await page.waitForTimeout(800);
   const m = await page.evaluate(() => {
     const ed = document.querySelector('[data-tour="lesson-editor"]')!.getBoundingClientRect();
-    return { top: ed.top, bottom: ed.bottom, left: ed.left, right: ed.right, w: innerWidth, h: innerHeight };
+    // the tutor chat box sits under the lesson panel: a tall saved lesson panel once pushed it off the window (Dec 15)
+    const chat = document.querySelector('[data-tour="lesson-convo"] textarea')!.getBoundingClientRect();
+    return { top: ed.top, bottom: ed.bottom, left: ed.left, right: ed.right, w: innerWidth, h: innerHeight, chatTop: chat.top, chatBottom: chat.bottom };
   });
+  expect(m.chatTop).toBeGreaterThanOrEqual(0);
+  expect(m.chatBottom).toBeLessThanOrEqual(m.h);
   expect(m.bottom).toBeLessThanOrEqual(m.h);
   expect(m.right).toBeLessThanOrEqual(m.w);
   expect(m.right - m.left).toBeGreaterThan(200);
