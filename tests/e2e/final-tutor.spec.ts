@@ -23,7 +23,7 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  const set = finalSets.find((x) => x.short.length)!;
+  const set = finalSets.find((x) => x.short.some((q) => q.kind === 'predict'))!;
   await page.getByRole('button', { name: new RegExp(set.title) }).click();
   await page.getByRole('button', { name: /What does this print\?/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
