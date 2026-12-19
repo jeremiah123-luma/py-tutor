@@ -47,15 +47,24 @@ for (const set of finalSets) {
     await shot('set');
 
     if (set.short.length) {
-      await page.getByRole('button', { name: /What does this print\?/ }).click();
+      await page.getByRole('button', { name: /What does this print\?|Pick the answer/ }).click();
       await page.getByRole('button', { name: 'Start', exact: true }).click();
       const total = set.short.length;
       for (let i = 0; i < total; i++) {
         const q = set.short[i];
         await expect(page.getByText(`${i + 1} of ${total}`, { exact: true })).toBeVisible();
-        await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
-        await page.getByRole('button', { name: 'Lock in answer' }).click();
-        await expect(page.locator('[role="status"][data-correct="true"]'), `${q.id} marked wrong`).toBeVisible();
+        if (q.kind === 'predict') {
+          await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
+          await page.getByRole('button', { name: 'Lock in answer' }).click();
+        } else {
+          await page.locator('body').click({ position: { x: 2, y: 2 } });
+          await page.keyboard.press(String(Number(q.answer) + 1)); // number keys pick a choice
+        }
+        if (q.kind === 'predict') await expect(page.locator('[role="status"][data-correct="true"]'), `${q.id} marked wrong`).toBeVisible();
+        else {
+          await expect(page.getByText('Right.', { exact: true }), `${q.id} marked wrong`).toBeVisible();
+          await page.waitForTimeout(400);
+        }
         if (i < total - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
       }
       await page.getByRole('button', { name: 'Finish and score' }).click();
@@ -69,6 +78,7 @@ for (const set of finalSets) {
     }
 
     const problems = finalTryItsOf(set.id);
+    if (!problems.length) return;
     await page.getByRole('button', { name: new RegExp(esc(problems[0].title)) }).click();
     await page.waitForTimeout(900);
     for (let k = 0; k < problems.length; k++) {

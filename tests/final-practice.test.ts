@@ -18,7 +18,7 @@ const trim = (s: string) => s.replace(/\n+$/, '');
 
 describe('final practice sets', () => {
   it('has her official set and five written sets, with unique ids that clash with nothing else', () => {
-    expect(finalSets.length).toBe(7);
+    expect(finalSets.length).toBe(8);
     expect(finalSets.filter((s) => s.official).map((s) => s.id)).toEqual(['official']);
     const ids = finalSets.flatMap((s) => [...s.short.map((q) => q.id), ...s.coding.map((p) => p.id)]);
     expect(new Set(ids).size).toBe(ids.length);
@@ -27,7 +27,7 @@ describe('final practice sets', () => {
   });
 
   it('every set has at least 10 open-ended questions and 3 coding problems, all three levels', () => {
-    for (const s of finalSets.filter((x) => !x.official)) {
+    for (const s of finalSets.filter((x) => !x.official && x.id !== 'official-mc')) {
       expect(s.short.length, s.id).toBeGreaterThanOrEqual(10);
       if (s.id !== 'try-except') expect(s.coding.length, s.id).toBeGreaterThanOrEqual(3);
       for (const q of s.short) expect(q.kind, q.id).toBe('predict');
@@ -35,9 +35,9 @@ describe('final practice sets', () => {
     }
   });
 
-  for (const s of finalSets) {
+  for (const s of finalSets.filter((x) => x.short.some((q) => q.kind === 'predict') || x.coding.length)) {
     describe(s.id, () => {
-      for (const q of s.short) {
+      for (const q of s.short.filter((x) => x.kind === 'predict')) {
         it(`${q.id}: answer matches the real run`, async () => {
           const r = await py.run(q.code!, [], q.files);
           if (/^[A-Z]\w*Error$/.test(String(q.answer))) {
@@ -71,6 +71,18 @@ describe('final practice sets', () => {
       }
     });
   }
+});
+
+describe('official multiple choice', () => {
+  it('has all 36 of her questions, each answer pointing at a real choice', () => {
+    const qs = finalSets.find((s) => s.id === 'official-mc')!.short;
+    const nums = new Set(qs.map((q) => q.id.match(/^mc-q(\d+)/)![1]));
+    expect(nums.size).toBe(36);
+    for (const q of qs) {
+      expect(q.kind, q.id).toBe('choice');
+      expect(Number.isInteger(q.answer) && (q.answer as number) >= 0 && (q.answer as number) < q.choices!.length, q.id).toBe(true);
+    }
+  });
 });
 
 describe('the tutor can answer about every Final practice question', () => {

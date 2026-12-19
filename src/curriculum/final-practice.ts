@@ -5,6 +5,7 @@
 import type { DrillQuestion, ExamProblem } from '../types';
 import { finalCoding } from './final-practice-coding';
 import { official } from './final-official';
+import { officialMc } from './final-official-mc';
 
 export interface FinalSet {
   id: string;
@@ -718,6 +719,13 @@ export const finalSets: FinalSet[] = [
     short: [],
     coding: official,
     official: true,
+  },
+  {
+    id: 'official-mc',
+    title: 'Official practice exam: multiple choice',
+    blurb: 'Questions 1 to 36 from her practice final on Canvas, in her words. Dropdown questions are split into one question per blank. The answers are py-tutor\'s; Canvas does not show them.',
+    short: officialMc,
+    coding: [],
   },
   {
     id: 'highest-lowest',

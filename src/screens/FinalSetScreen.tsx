@@ -39,6 +39,7 @@ export function FinalSetScreen({
   const reduce = useReducedMotion();
   const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay: 0.05 + i * 0.05, ease: EASE } });
   const done = problems.filter((p) => p.passed).length;
+  const allChoice = set.short.length > 0 && set.short.every((q) => q.kind !== 'predict');
   const perfect = best && best.right === best.total;
   return (
     <div className="min-h-dvh">
@@ -55,7 +56,7 @@ export function FinalSetScreen({
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
         <motion.p {...rise(0)} className="text-sm text-ink-3">
-          {set.short.length ? (problems.length ? `${set.short.length} to trace, ${problems.length} to write` : `${set.short.length} to trace`) : `${problems.length} to write`}
+          {set.short.length ? (problems.length ? `${set.short.length} to trace, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to trace'}`) : `${problems.length} to write`}
         </motion.p>
         <motion.h1 {...rise(0)} className="mt-1 font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">
           {set.title}
@@ -76,15 +77,15 @@ export function FinalSetScreen({
         {set.short.length > 0 && (
           <motion.section {...rise(2)} className="mt-9" aria-labelledby="final-trace">
             <h2 id="final-trace" className="text-sm font-medium text-ink-3">
-              Trace it
+              {allChoice ? 'Questions' : 'Trace it'}
             </h2>
             <button onClick={onTrace} className="lift press group mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong">
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <span className="text-md font-semibold tracking-[-0.02em]">What does this print?</span>
+                  <span className="text-md font-semibold tracking-[-0.02em]">{allChoice ? 'Pick the answer' : 'What does this print?'}</span>
                   <span className="tnum text-sm text-ink-3">{set.short.length} questions</span>
                 </span>
-                <span className="mt-1.5 block text-[0.9375rem] text-ink-2">Type exactly what the code prints. No clock, and you see why after each answer.</span>
+                <span className="mt-1.5 block text-[0.9375rem] text-ink-2">{allChoice ? 'Multiple choice, like the exam. No clock, and you see why after each answer.' : 'Type exactly what the code prints. No clock, and you see why after each answer.'}</span>
                 <span className="mt-2.5 flex items-center gap-1.5 text-sm">
                   {traceInProgress ? (
                     <span className="text-accent">In progress: pick up where you stopped</span>
