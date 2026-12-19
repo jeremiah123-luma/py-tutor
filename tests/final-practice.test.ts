@@ -18,7 +18,7 @@ const trim = (s: string) => s.replace(/\n+$/, '');
 
 describe('final practice sets', () => {
   it('has her official set and five written sets, with unique ids that clash with nothing else', () => {
-    expect(finalSets.length).toBe(6);
+    expect(finalSets.length).toBe(7);
     expect(finalSets.filter((s) => s.official).map((s) => s.id)).toEqual(['official']);
     const ids = finalSets.flatMap((s) => [...s.short.map((q) => q.id), ...s.coding.map((p) => p.id)]);
     expect(new Set(ids).size).toBe(ids.length);
@@ -29,7 +29,7 @@ describe('final practice sets', () => {
   it('every set has at least 10 open-ended questions and 3 coding problems, all three levels', () => {
     for (const s of finalSets.filter((x) => !x.official)) {
       expect(s.short.length, s.id).toBeGreaterThanOrEqual(10);
-      expect(s.coding.length, s.id).toBeGreaterThanOrEqual(3);
+      if (s.id !== 'try-except') expect(s.coding.length, s.id).toBeGreaterThanOrEqual(3);
       for (const q of s.short) expect(q.kind, q.id).toBe('predict');
       expect(new Set(s.short.map((q) => q.level)).size, s.id).toBe(3);
     }

@@ -55,7 +55,7 @@ export function FinalSetScreen({
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
         <motion.p {...rise(0)} className="text-sm text-ink-3">
-          {set.short.length ? `${set.short.length} to trace, ${problems.length} to write` : `${problems.length} to write`}
+          {set.short.length ? (problems.length ? `${set.short.length} to trace, ${problems.length} to write` : `${set.short.length} to trace`) : `${problems.length} to write`}
         </motion.p>
         <motion.h1 {...rise(0)} className="mt-1 font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">
           {set.title}
@@ -103,7 +103,7 @@ export function FinalSetScreen({
           </motion.section>
         )}
 
-        <motion.section {...rise(3)} className="mt-9" aria-labelledby="final-write">
+        {problems.length > 0 && (<motion.section {...rise(3)} className="mt-9" aria-labelledby="final-write">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 id="final-write" className="text-sm font-medium text-ink-3">
               Write it
@@ -144,7 +144,7 @@ export function FinalSetScreen({
               </motion.li>
             ))}
           </ol>
-        </motion.section>
+        </motion.section>)}
       </main>
     </div>
   );

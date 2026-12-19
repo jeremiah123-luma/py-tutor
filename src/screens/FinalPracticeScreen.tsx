@@ -57,7 +57,7 @@ export function FinalPracticeScreen({ sets, best, inProgress, written, onOpen, o
                     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className="text-md font-semibold tracking-[-0.02em]">{s.title}</span>
                       <span className="tnum text-sm text-ink-3">
-                        {s.short.length ? `${s.short.length} trace + ${s.coding.length} write` : `${s.coding.length} to write`}
+                        {s.short.length ? (s.coding.length ? `${s.short.length} trace + ${s.coding.length} write` : `${s.short.length} to trace`) : `${s.coding.length} to write`}
                       </span>
                     </span>
                     <span className="mt-1.5 block text-[0.9375rem] text-ink-2">{s.blurb}</span>
