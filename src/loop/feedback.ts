@@ -95,7 +95,7 @@ export function gradeFeedback(grade: GradeResult, code = ''): { text: string; na
 
   const fix: string[] = [];
   if (grade.bannedUsed.length)
-    fix.push(`The final only allows what class covered, so don't use: ${grade.bannedUsed.join(', ')}.`);
+    fix.push(`This lesson is practicing something else, so leave out: ${grade.bannedUsed.join(', ')}.`);
 
   const bad = grade.results.find((r) => !r.passed && !r.hidden) ?? grade.results.find((r) => !r.passed);
   if (!bad) {
@@ -135,7 +135,7 @@ export function gradeFeedback(grade: GradeResult, code = ''): { text: string; na
       }
     }
   } else if (bad.expected != null && bad.got != null && inputPrompt(code, bad.got, bad.expected)) {
-    // input("Enter a name: ") prints that text, like zyBooks does, and the tests don't expect it
+    // input("Enter a name: ") prints that text, as most autograders do, and the tests don't expect it
     fix.push(`Your output includes the text inside input(${show(inputPrompt(code, bad.got, bad.expected)!)}). The tests type the input for you, so use plain input() with nothing inside.`);
   } else if (bad.expected != null && bad.got != null) {
     const d = firstDiff(bad.expected, bad.got);

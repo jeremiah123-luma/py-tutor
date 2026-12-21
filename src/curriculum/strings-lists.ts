@@ -1,12 +1,7 @@
+// Topic: indexing, len, + and immutability, slicing, f-strings, lists and their methods, tuples, in / not in,
+// is / ==, int() float() str() conversions. Branching, loops, def and most string methods come later.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 3 (ch 4): string indexing, len, + and immutability; slicing with start:end:stride on strings
-// and lists; f-strings with the presentation types in the book's table (.2f, ,d, ,.2f, 03d, =, {{ }}); lists with
-// indexing, assignment, del, +, len/min/max/sum, list(); the list methods table (append, extend, insert, remove, pop,
-// sort, reverse, index, count); tuples with len, indexing, slicing (no unpacking: that is Module 6); in / not in and
-// is / ==; int() float() str() conversions. Branching, loops, def and most str methods come later, so no lesson uses them.
-// From her Module 3 slides: * repetition on strings, lists and tuples; list() as a constructor ([]); tuples written
-// without parentheses (t = 1, 2); +, *, in, min/max/sum on tuples; no append() on a tuple (AttributeError).
 export const stringsLists: Concept = {
   id: 'strings-lists',
   title: 'Strings, lists, and tuples',
@@ -21,8 +16,8 @@ export const stringsLists: Concept = {
     'int() float() str() list() (constructors; list() is [])', 'input().split() to read several words from one line', 'variables, arithmetic, input(), print()',
   ],
   banned: [
-    'if/elif/else (Module 4)', 'for and while loops (Modules 5 and 8)', 'def functions (Module 6)',
-    'other string methods like .upper() .find() .join() (Module 7)', 'sorted()', 'dictionaries (Module 10)',
+    'if/elif/else', 'for and while loops', 'def functions',
+    'other string methods like .upper() .find() .join()', 'sorted()', 'dictionaries',
     'list comprehension', 'lambda', 'import collections (namedtuple)',
   ],
   lessons: [
@@ -72,7 +67,7 @@ export const stringsLists: Concept = {
         starter: 'word = input()\n',
         tests: [
           { name: 'python', stdin: ['python'], expectStdout: 'p6n' },
-          { name: 'NJIT', stdin: ['NJIT'], expectStdout: 'N4T', hidden: true },
+          { name: 'NASA', stdin: ['NASA'], expectStdout: 'N4A', hidden: true },
           {
             name: 'one letter',
             stdin: ['a'],

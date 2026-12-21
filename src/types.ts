@@ -61,7 +61,7 @@ export interface Lesson {
   title: string;
   /**
    * The Learn slides, one per line, written for someone who has never seen the idea: why it exists, one everyday
-   * picture, that picture mapped onto the code, the catch, and last the zyBook's own wording. (tests/learn.test.ts)
+   * picture, that picture mapped onto the code, the catch, and last the official wording. (tests/learn.test.ts)
    */
   define: string;
   example: string; // short code
@@ -75,7 +75,7 @@ export interface Concept {
   id: ConceptId;
   title: string;
   blurb: string;
-  allowed: string[]; // constructs allowed (CS 100 scope)
+  allowed: string[]; // constructs this topic has taught so far
   banned: string[]; // AST node/feature names to flag
   lessons: Lesson[];
 }
@@ -248,7 +248,7 @@ export interface DrillQuestion {
   caseMatters?: boolean;
 }
 
-/** A practice-exam coding problem: not a lesson's Try it, mixes topics like a final's coding question. */
+/** A practice-exam coding problem: not a lesson's Try it, mixes topics. */
 export interface ExamProblem extends Problem {
   /** The main topic it tests (used for the "practise this next" advice). */
   concept: ConceptId;

@@ -1,4 +1,4 @@
-// The practice exam: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
+// The practice test: exam conditions. No tutor, no hints; each answer is shown once locked in. 16 short questions, then 2 coding problems, then a score.
 import { HaloCard } from '../ui/Halo';
 import { CountUp } from '../ui/CountUp';
 import { track } from '../loop/track';
@@ -10,7 +10,6 @@ import type { ConceptId, GradeResult, Problem } from '../types';
 import type { Drill } from '../loop/drill';
 import { checkShort, LEVELS, levelOf } from '../loop/drill';
 import { LevelChip, QuestionCard as ShortQuestion, type ShortAnswer } from '../ui/QuestionCard';
-import { SourceTag } from '../ui/SourceTag';
 import { CodeEditor } from '../ui/CodeEditor';
 import { TestResults } from '../ui/Console';
 import { Button } from '../ui/primitives';
@@ -19,7 +18,7 @@ import { TopBar } from '../ui/TopBar';
 import { distortionWave } from '../ui/wave';
 import { rich } from '../ui/SlideDeck';
 import { SideTutor } from '../ui/SideTutor';
-import { finalHelp, type FinalAsk, type Turn } from '../loop/finalHelp';
+import { practiceHelp, type PracticeAsk, type Turn } from '../loop/practiceHelp';
 
 export interface DrillScreenProps {
   drill: Drill;
@@ -34,11 +33,11 @@ export interface DrillScreenProps {
   onPractice?: (id: ConceptId) => void;
   /** From the results: a fresh exam (back to the start screen). */
   onAgain?: () => void;
-  /** Final practice: no clock, hints on the coding problems, and the set's name in the top bar. */
+  /** Extra practice: no clock, hints on the coding problems, and the set's name in the top bar. */
   practice?: { title: string };
   /** Called once, when it is scored. */
   onScore?: (right: number, total: number) => void;
-  /** Final practice: the tutor, as a chat on the side. Says which topic and lesson a question belongs to. */
+  /** Extra practice: the tutor, as a chat on the side. Says which topic and lesson a question belongs to. */
   tutorWhere?: (concept: ConceptId) => { concept: ConceptId; subskill: string };
 }
 
@@ -72,7 +71,7 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
               ? drill.coding.length
                 ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself. No clock.`
                 : 'Type exactly what the code prints. No clock.'
-              : `Like the final: ${drill.short.length} short questions, then ${drill.coding.length} coding problems.`}
+              : `${drill.short.length} short questions, then ${drill.coding.length} coding problems.`}
           </p>
         </HaloCard>
       </motion.div>
@@ -92,13 +91,13 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
             <ListChecks className="size-3.5" strokeWidth={2} aria-hidden="true" /> Coding
           </span>
           <span className="tnum text-sm text-ink-3">{drill.coding.length} problems</span>
-          <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">{practice ? 'Write it the way her final asks. Tests check it.' : 'Write a whole program. It mixes topics.'}</span>
+          <span className="w-full text-[0.9375rem] text-ink-2 sm:ml-auto sm:w-auto">{practice ? 'Write the code. Tests check it.' : 'Write a whole program. It mixes topics.'}</span>
         </motion.li>}
       </ol>
       <motion.ul {...rise(6)} className="mt-7 flex flex-col gap-2 text-[0.9375rem] text-ink-2">
         {practice ? (
           <>
-            <li>Every answer is typed, never picked. On the final, the choices only help if you could have typed the answer yourself.</li>
+            <li>Every answer is typed, never picked. Typing it shows you really know it.</li>
             <li>You see each answer and why after you lock it in.</li>
             {drill.coding.length > 0 && <li>Stuck on a coding problem? Hints open one at a time.</li>}
             <li>Close the page and it picks up where you stopped.</li>
@@ -108,7 +107,6 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
             <li>No tutor and no hints, like the real thing.</li>
             <li>You see each answer after you lock it in.</li>
             <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
-            <li>The real final is a Canvas quiz in LockDown Browser with no notes, just one blank sheet of scrap paper. It has 18 questions, 2 of them coding.</li>
           </>
         )}
       </motion.ul>
@@ -139,7 +137,7 @@ export function DrillScreen(props: DrillScreenProps) {
   return <Exam {...props} />;
 }
 
-/** A practice exam part-way through: the questions, when it ends, and everything answered so far. */
+/** A practice test part-way through: the questions, when it ends, and everything answered so far. */
 export interface SavedDrill {
   drill: Drill;
   end: number;
@@ -194,7 +192,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const [chats, setChats] = useState<Record<string, { turns: Turn[]; busy: boolean; error?: string }>>({});
   const tutorCtrl = useRef<AbortController | null>(null);
   useEffect(() => () => tutorCtrl.current?.abort(), []);
-  const askTutorAbout = async (id: string, concept: ConceptId, said: string, ask: FinalAsk) => {
+  const askTutorAbout = async (id: string, concept: ConceptId, said: string, ask: PracticeAsk) => {
     if (!tutorWhere) return;
     track('final:tutor', id);
     tutorCtrl.current?.abort();
@@ -205,7 +203,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     const show = (text: string, busy: boolean, error?: string) => setChats((c) => ({ ...c, [id]: { turns: [...turns, { role: 'tutor', text }], busy, error } }));
     show('', true);
     let last = '';
-    const error = await finalHelp(tutorWhere(concept), ask, before, (t) => {
+    const error = await practiceHelp(tutorWhere(concept), ask, before, (t) => {
       last = t;
       if (!ctrl.signal.aborted) show(t, true);
     }, ctrl.signal);
@@ -254,7 +252,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     return () => window.removeEventListener('beforeunload', warn);
   }, [done, started, store]);
   const leave = () => {
-    if (!done && started && !practice && !window.confirm('Leave the practice exam? Your answers will be lost.')) return;
+    if (!done && started && !practice && !window.confirm('Leave the practice test? Your answers will be lost.')) return;
     if (practice && !done) {
       // practice keeps its answers, so it picks up where it stopped next time; with nothing done yet there is nothing to keep
       if (!started) store?.clear();
@@ -402,7 +400,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
       const a = answers[q.id];
       const chat = chats[q.id];
       const said = new Set(chat?.turns.filter((t) => t.role === 'learner').map((t) => t.text));
-      const ask = (label: string, x: Omit<Extract<FinalAsk, { kind: 'short' }>, 'kind' | 'q'>) => () => void askTutorAbout(q.id, q.concept, label, { kind: 'short', q, ...x });
+      const ask = (label: string, x: Omit<Extract<PracticeAsk, { kind: 'short' }>, 'kind' | 'q'>) => () => void askTutorAbout(q.id, q.concept, label, { kind: 'short', q, ...x });
       const chips = (
         !a
           ? [
@@ -477,7 +475,6 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
           <p className="text-sm text-ink-3">
             {practice ? 'Write it' : 'Coding problem'} {ci + 1} of {drill.coding.length} · {conceptTitle(drill.coding[ci].concept)}
           </p>
-          <SourceTag id={drill.coding[ci].problem.id} />
           <ProblemText text={drill.coding[ci].problem.prompt} richText={!!practice} />
           {drill.coding[ci].problem.prompt.includes('input()') && !/input\(\) with no prompt/.test(drill.coding[ci].problem.prompt) && <p className="text-sm text-ink-2">Use input() with no prompt text inside the brackets.</p>}
           <FilePreview files={sampleFiles(drill.coding[ci].problem.tests)} caption="Sample file (the tests use other files like it):" />
@@ -578,12 +575,12 @@ function TutorButton({ onClick }: { onClick: () => void }) {
 }
 
 function Shell({ clock, label, onExit, children, title, live, tutorButton, side }: { clock: string | null; label: string | null; onExit: () => void; children: React.ReactNode; title?: string; live?: boolean; tutorButton?: React.ReactNode; side?: React.ReactNode }) {
-  const name = title ?? 'Practice exam';
+  const name = title ?? 'Practice test';
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 bg-paper [transform:translateZ(0)] md:bg-paper/90 md:backdrop-blur-md">
         <TopBar
-          crumbs={title ? (label ? ['Final practice', title, label] : ['Final practice', title]) : label ? [name, label] : [name]}
+          crumbs={title ? (label ? ['Extra practice', title, label] : ['Extra practice', title]) : label ? [name, label] : [name]}
           onHome={onExit}
           right={
             <>
@@ -594,7 +591,7 @@ function Shell({ clock, label, onExit, children, title, live, tutorButton, side 
                 </span>
               )}
               {clock || live ? (
-                <Button variant="ghost" size="sm" onClick={onExit} icon={<X className="size-4" strokeWidth={2} />} aria-label={`Leave ${title ?? 'the practice exam'}`}>
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<X className="size-4" strokeWidth={2} />} aria-label={`Leave ${title ?? 'the practice test'}`}>
                   Leave
                 </Button>
               ) : (

@@ -86,7 +86,7 @@ describe('grader', () => {
     expect(g.results[0]).toMatchObject({ passed: false, got: '{}\n' });
   });
 
-  it('flags constructs outside CS 100', async () => {
+  it('flags constructs the lessons have not taught', async () => {
     const g = await py.grade('words = input().split()\nprint({w: words.count(w) for w in words})', tests);
     expect(g.bannedUsed).toContain('dict comprehension');
     expect(g.passed).toBe(false);

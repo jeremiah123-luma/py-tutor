@@ -7,7 +7,6 @@
 //   heat      a soft blob in our colours crosses the last line and leaves it heavier
 //   stickers  facts slap on as die-cut stickers
 //   step      a highlight steps through the words, the way the visualizer steps through code
-//   coin      the final's date as a turning coin
 
 export const C = {
   black: '#111111',
@@ -34,7 +33,7 @@ interface Base {
 export type Enter = 'cut' | 'wipe';
 export type Hold = 'grow' | 'settle' | 'breathe';
 export type Exit = 'split' | 'lines' | 'none';
-export type Fx = 'squeeze' | 'scatter' | 'flutter' | 'heat' | 'stickers' | 'step' | 'coin';
+export type Fx = 'squeeze' | 'scatter' | 'flutter' | 'heat' | 'stickers' | 'step';
 
 export type IntroScene =
   | (Base & { kind: 'mark'; sub: string })
@@ -44,14 +43,14 @@ export type IntroScene =
 
 // Every headline carries a short line under it that names the problem or says plainly what it means.
 export const INTRO_SCENES: IntroScene[] = [
-  { id: 'mark', kind: 'mark', ground: 'night', ink: C.white, ms: 3400, sub: 'The Python tutor for CS 100.' },
+  { id: 'mark', kind: 'mark', ground: 'night', ink: C.white, ms: 3400, sub: 'A Python tutor that makes you write it.' },
   {
     id: 'topics',
     kind: 'wheel',
     ground: 'aurora',
     ink: C.black,
     ms: 3800,
-    sub: 'The whole course, in the order our zyBook teaches it, with extra depth on the big three.',
+    sub: 'From your first variable to classes and exceptions, with extra depth on the big three.',
     cards: [
       { code: 'x = 5', label: 'The basics', detail: 'variables, strings, lists, if', bg: C.sky },
       { code: 'for', label: 'Loops and functions', detail: 'for, while, range, def, return', bg: C.pink },
@@ -67,8 +66,8 @@ export const INTRO_SCENES: IntroScene[] = [
     ink: C.black,
     ms: 3800,
     lines: ['No more three tabs', 'and two apps just', 'to learn Python.'],
-    sub: 'zyBooks in one tab, the slides in another, a chatbot in a third, and an editor on the side.',
-    windows: ['zyBooks · Ch 11', 'lecture-11.pdf', 'Chatbot', 'Editor', 'Canvas', 'Notes'],
+    sub: 'A textbook in one tab, videos in another, a chatbot in a third, and an editor on the side.',
+    windows: ['Textbook · Ch 11', 'video-11.mp4', 'Chatbot', 'Editor', 'Forum', 'Notes'],
   },
   {
     id: 'one',
@@ -122,7 +121,7 @@ export const INTRO_SCENES: IntroScene[] = [
     hold: 'breathe',
     exit: 'lines',
     fx: 'heat',
-    lines: ['Chatbots hand you the answer.', 'You learn nothing, and the', 'course counts it as cheating.', 'py-tutor makes you write it.'],
+    lines: ['Chatbots hand you the answer.', 'You learn nothing, and the', 'skill never becomes yours.', 'py-tutor makes you write it.'],
   },
   {
     id: 'check',
@@ -162,9 +161,8 @@ export const INTRO_SCENES: IntroScene[] = [
     enter: 'cut',
     hold: 'settle',
     exit: 'none',
-    fx: 'coin',
-    lines: ['Built for', 'Dec 19.'],
-    sub: 'Matched to our zyBook chapter by chapter, with a Quick check after every lesson and a timed 18-question practice exam.',
+    lines: ['Learn it by', 'writing it.'],
+    sub: 'A Quick check after every lesson and a timed 18-question practice test when you want one.',
   },
 ];
 

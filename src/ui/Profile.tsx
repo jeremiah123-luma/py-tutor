@@ -1,10 +1,10 @@
+import { NEWS } from '../news/items';
 import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { LogOut, Trash2, Trophy, CalendarClock, Fingerprint, Gauge, Users, Compass, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
-import { finalIn } from './TopBar';
 import { GoogleG } from './GoogleButton';
 
 export interface ProfileInfo {
@@ -69,7 +69,7 @@ export function ProfileMenu() {
             </span>
             <div className="min-w-0">
               <p className="truncate font-semibold">{p.name}</p>
-              <p className="truncate text-sm text-ink-2">@{p.username} · CS 100</p>
+              <p className="truncate text-sm text-ink-2">@{p.username}</p>
             </div>
           </div>
           <div className="mx-1 mb-2 rounded-xl bg-surface-2 p-3">
@@ -82,12 +82,8 @@ export function ProfileMenu() {
             <div className="mt-2 h-1.5 rounded-full bg-line-strong" aria-hidden="true">
               <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
             </div>
-            <div className="mt-3 flex items-center gap-2 text-sm text-ink-2">
-              <CalendarClock className="size-4" strokeWidth={1.75} aria-hidden="true" />
-              <span className="tnum">{finalIn()} · Sat, Dec 19, 9:00 AM</span>
-            </div>
             {p.usage && !p.admin && (
-              <div className="mt-1.5 flex items-center gap-2 text-sm text-ink-2">
+              <div className="mt-3 flex items-center gap-2 text-sm text-ink-2">
                 <Gauge className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 <span className="tnum">
                   AI help today: ${p.usage.spentToday.toFixed(2)} of ${(p.usage.allowance + p.usage.bonus).toFixed(2)}
@@ -122,7 +118,7 @@ export function ProfileMenu() {
               <MessageSquareHeart className="size-4" strokeWidth={1.75} aria-hidden="true" /> Send feedback
             </Menu.Item>
           )}
-          {p.onWhatsNew && (
+          {p.onWhatsNew && NEWS.items.length > 0 && (
             <Menu.Item onSelect={p.onWhatsNew} className={item}>
               <Sparkles className="size-4" strokeWidth={1.75} aria-hidden="true" /> See what’s new
             </Menu.Item>

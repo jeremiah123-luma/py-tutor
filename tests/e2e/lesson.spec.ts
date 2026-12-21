@@ -193,7 +193,7 @@ test('Run uses program input, and a runaway loop is stopped', async ({ page }) =
 
 test('exam drill: answer, finish, score', async ({ page }) => {
   await unlock(page);
-  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Practice test', exact: true }).click();
   // the start screen first: the clock doesn't run until they press Start
   await expect(page.getByRole('heading', { name: '18 questions. 90 minutes.' })).toBeVisible();
   await expectFitsScreen(page, 'exam start');

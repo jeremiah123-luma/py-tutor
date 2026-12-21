@@ -20,7 +20,7 @@ beforeAll(async () => {
 
 async function token(claims: Record<string, unknown>, key = priv, header: Record<string, unknown> = { alg: 'RS256', kid }) {
   const now = Math.floor(Date.now() / 1000);
-  const body = { iss: 'https://accounts.google.com', aud: CLIENT, sub: '1234567890', email: 'Jms423@njit.edu', email_verified: true, name: 'Jeremiah S', given_name: 'Jeremiah', iat: now, exp: now + 3600, ...claims };
+  const body = { iss: 'https://accounts.google.com', aud: CLIENT, sub: '1234567890', email: 'Jms423@mail.edu', email_verified: true, name: 'Jeremiah S', given_name: 'Jeremiah', iat: now, exp: now + 3600, ...claims };
   const data = `${b64u(JSON.stringify(header))}.${b64u(JSON.stringify(body))}`;
   const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(data)));
   return `${data}.${b64u(sig)}`;
@@ -28,7 +28,7 @@ async function token(claims: Record<string, unknown>, key = priv, header: Record
 
 describe('Google ID token check', () => {
   it('accepts a real token for this app', async () => {
-    expect(await verifyGoogleToken(await token({}), CLIENT, fetcher)).toEqual({ sub: '1234567890', email: 'jms423@njit.edu', name: 'Jeremiah S', givenName: 'Jeremiah' });
+    expect(await verifyGoogleToken(await token({}), CLIENT, fetcher)).toEqual({ sub: '1234567890', email: 'jms423@mail.edu', name: 'Jeremiah S', givenName: 'Jeremiah' });
   });
   it('turns away a token for a different app', async () => {
     expect(await verifyGoogleToken(await token({ aud: 'someone-else' }), CLIENT, fetcher)).toBeNull();
@@ -58,7 +58,7 @@ describe('Google ID token check', () => {
 
 describe('username from a Google email', () => {
   it('uses the part before @, kept to the username rules', () => {
-    expect(usernameFromEmail('jms423@njit.edu')).toBe('jms423');
+    expect(usernameFromEmail('jms423@mail.edu')).toBe('jms423');
     expect(usernameFromEmail('Ana.Lopez+cs@gmail.com')).toBe('ana.lopezcs');
     expect(usernameFromEmail('jo@x.com')).toMatch(/^[a-z0-9._-]{3,24}$/);
     expect(usernameFromEmail('_.x@x.com')).toMatch(/^[a-z0-9][a-z0-9._-]{2,23}$/);

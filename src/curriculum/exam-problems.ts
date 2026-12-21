@@ -1,5 +1,4 @@
-// Practice exam coding problems. Not a lesson's Try it: each mixes topics the way a final's coding question does.
-// Original problems: none may resemble the course homework (HW10, HW11) or a zyBook lab.
+// Practice test coding problems. Not a lesson's Try it: each one mixes topics.
 import type { ExamProblem } from '../types';
 
 /** Python source, one line per argument. */
@@ -2760,7 +2759,7 @@ export const examProblems: ExamProblem[] = [
     ],
   },
 
-  // Files as a function (the instructor's lab shape): read one file line by line, write a matching line to another.
+  // Files as a function (a common shape): read one file line by line, write a matching line to another.
   {
     id: 'exam-line-averages',
     concept: 'files',

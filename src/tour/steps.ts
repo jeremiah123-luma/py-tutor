@@ -11,7 +11,7 @@ export const TOUR_STEPS: TourStep[] = [
     id: 'home-welcome',
     screen: 'home',
     title: 'Welcome to py-tutor',
-    body: 'This gets you ready for the CS 100 final on Sat, Dec 19. The tutor coaches you and never writes your code, because the course integrity rules forbid it.',
+    body: 'Learn Python by writing it. The tutor coaches you and never writes your code, so what you learn is yours.',
   },
   {
     id: 'home-profile',
@@ -35,15 +35,15 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-lessons',
     placement: 'top',
     title: 'Your topics',
-    body: 'Dictionaries, Files, and Classes, the final’s biggest topics, come first. The rest of the course is further down. Each card’s bars fill in as you master each skill, and Practice questions drills the whole topic.',
+    body: 'Dictionaries, Files, and Classes, get extra depth and come first. Everything else is further down. Each card’s bars fill in as you master each skill, and Practice questions drills the whole topic.',
   },
   {
     id: 'home-drill',
     screen: 'home',
     target: 'home-drill',
     placement: 'top',
-    title: 'Practice exam',
-    body: '18 questions in 90 minutes, like the final: no tutor, no hints. It starts easy and ends exam-hard, and your score takes you to the topic to practice next.',
+    title: 'Practice test',
+    body: '18 questions in 90 minutes: no tutor, no hints. It starts easy and ends hard, and your score takes you to the topic to practice next.',
   },
   {
     id: 'home-visualize',
@@ -58,8 +58,8 @@ export const TOUR_STEPS: TourStep[] = [
     screen: 'home',
     target: 'home-cheat',
     placement: 'top',
-    title: 'The night before',
-    body: 'Every rule and trap from the course on one page, each example checked by running it. Read it before the final.',
+    title: 'Cheat sheet',
+    body: 'Every rule and trap on one page, each example checked by running it.',
   },
 
   // Lesson (shown the first time you reach Try it)
@@ -69,7 +69,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'lesson-steps',
     placement: 'bottom',
     title: 'Six steps per lesson',
-    body: 'These tabs show where you are: Learn, Example, Line by line, Talk it through, Try it, and Quick check (a few exam-style questions). Tap a step to go to it.',
+    body: 'These tabs show where you are: Learn, Example, Line by line, Talk it through, Try it, and Quick check (a few short questions). Tap a step to go to it.',
   },
   {
     id: 'lesson-stage',
@@ -125,7 +125,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'lesson-convo',
     placement: 'right',
     title: 'Ask the tutor',
-    body: 'Type questions here. You can also paste or attach a screenshot, like a zyBooks lab or an error. Replies use your AI help for today. If it runs out, you can ask for more.',
+    body: 'Type questions here. You can also paste or attach a screenshot, like an exercise or an error message. Replies use your AI help for today. If it runs out, you can ask for more.',
   },
   {
     id: 'lesson-saved',

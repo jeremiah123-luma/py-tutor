@@ -1,25 +1,18 @@
-// Final practice: open-ended sets built from her practice final (Canvas Commons quiz), her three practice exams
-// (final_pe1-3) and her open-ended solutions file. Every question is typed, never picked: "what does this print?"
-// (checked by running the code) or "write it" (checked by tests). Each set mixes ints, floats and strings.
-// Written fresh: the shapes follow her exams, the data and names do not copy them.
+// Extra practice: open-ended sets beyond the lessons. Most questions are typed: "what does this print?" (checked by
+// running the code) or "write it" (checked by tests). Each set mixes ints, floats and strings.
 import type { DrillQuestion, ExamProblem } from '../types';
-import { finalCoding } from './final-practice-coding';
-import { official } from './final-official';
-import { officialMc } from './final-official-mc';
+import { extraCoding } from './extra-practice-coding';
+import { extraWritten } from './extra-written';
+import { extraChoice } from './extra-choice';
 
-export interface FinalSet {
+export interface ExtraSet {
   id: string;
   title: string;
   /** One line under the title on the list. */
   blurb: string;
   short: DrillQuestion[];
   coding: ExamProblem[];
-  /** Her own questions, word for word (the other sets are written fresh in her shapes). */
-  official?: boolean;
 }
-
-/** The set of her practice final's five written questions. */
-export const OFFICIAL_SET = 'official';
 
 const PRINTS = 'What does this print?';
 /** For code that stops with an error: the answer is only the error's name. */
@@ -470,8 +463,6 @@ const wk: DrillQuestion[] = [
   },
 ];
 
-// Her exam style: the tracing questions are shaped like her practice exams (dict and nested-list indexing,
-// continue/break, lists of bools, files written without "\n", error names), with new data.
 const ex: DrillQuestion[] = [
   {
     id: 'fp-ex-dict-then-string',
@@ -711,62 +702,61 @@ const te: DrillQuestion[] = [
   },
 ];
 
-export const finalSets: FinalSet[] = [
-  {
-    id: OFFICIAL_SET,
-    title: 'Official practice exam questions',
-    blurb: 'The five written questions, 37 to 41, from her practice final on Canvas, in her exact words. Two have a Part A and a Part B, so there are seven to write.',
-    short: [],
-    coding: official,
-    official: true,
-  },
-  {
-    id: 'official-mc',
-    title: 'Official practice exam: multiple choice',
-    blurb: 'Questions 1 to 36 from her practice final on Canvas, in her words. Dropdown questions are split into one question per blank. The answers are py-tutor\'s; Canvas does not show them.',
-    short: officialMc,
-    coding: [],
-  },
+export const extraSets: ExtraSet[] = [
   {
     id: 'highest-lowest',
     title: 'Highest and lowest',
     blurb: 'Find the max and the min by hand, with ints, floats and strings. Ties, negatives, the position of the winner.',
     short: hl,
-    coding: finalCoding.hl,
+    coding: extraCoding.hl,
   },
   {
     id: 'averages',
     title: 'Averages',
     blurb: '/ vs //, empty lists, input until "stop", averages from files and dictionaries.',
     short: av,
-    coding: finalCoding.av,
+    coding: extraCoding.av,
   },
   {
     id: 'swapping',
     title: 'Swapping two values',
     blurb: 'a, b = b, a and the temp way, swapping in lists, why strings can\'t swap in place.',
     short: sw,
-    coding: finalCoding.sw,
+    coding: extraCoding.sw,
   },
   {
     id: 'walking',
     title: 'Walking through a sequence',
     blurb: 'Loops over lists, strings, tuples, dictionaries and file lines. continue, break, two pointers.',
     short: wk,
-    coding: finalCoding.wk,
+    coding: extraCoding.wk,
   },
   {
-    id: 'her-exams',
-    title: 'Like her practice exams',
-    blurb: 'Her final\'s shapes with new data: tricky traces, a class plus import, a dictionary flip, a file line-stats function.',
+    id: 'mixed',
+    title: 'Mixed review',
+    blurb: 'Tricky traces, a class plus import, a dictionary flip, a file line-stats function.',
     short: ex,
-    coding: finalCoding.ex,
+    coding: extraCoding.ex,
   },
   {
     id: 'try-except',
     title: 'Try and except',
     blurb: 'From the Exceptions lesson: what runs, what gets skipped, which except catches it, else and finally.',
     short: te,
+    coding: [],
+  },
+  {
+    id: 'build',
+    title: 'Build it yourself',
+    blurb: 'Longer problems to write: a class and the code that uses it, dictionaries, files and error handling.',
+    short: [],
+    coding: extraWritten,
+  },
+  {
+    id: 'review',
+    title: 'Multiple-choice review',
+    blurb: 'A quick pass over the whole course, including fill-in-the-blank code.',
+    short: extraChoice,
     coding: [],
   },
 ];

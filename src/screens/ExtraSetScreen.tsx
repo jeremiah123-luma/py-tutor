@@ -1,14 +1,14 @@
-// One Final practice set: its trace questions (they run on the practice exam screen, no clock) and its write-it
+// One Extra practice set: its trace questions (they run on the practice test screen, no clock) and its write-it
 // problems, each of which opens as a Try it problem (editor, Run, Check, Visualize, the tutor).
 import { ArrowLeft, ArrowRight, Check, Star } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import type { FinalSet } from '../curriculum/final-practice';
+import type { ExtraSet } from '../curriculum/extra-practice';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export interface FinalSetProblem {
+export interface ExtraSetProblem {
   /** The number that opens it as a Try it problem. */
   more: number;
   title: string;
@@ -17,7 +17,7 @@ export interface FinalSetProblem {
   starred: boolean;
 }
 
-export function FinalSetScreen({
+export function ExtraSetScreen({
   set,
   problems,
   best,
@@ -27,8 +27,8 @@ export function FinalSetScreen({
   onBack,
   onHome,
 }: {
-  set: FinalSet;
-  problems: FinalSetProblem[];
+  set: ExtraSet;
+  problems: ExtraSetProblem[];
   best?: { right: number; total: number };
   traceInProgress: boolean;
   onTrace: () => void;
@@ -45,7 +45,7 @@ export function FinalSetScreen({
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 bg-paper [transform:translateZ(0)] md:bg-paper/90 md:backdrop-blur-md">
         <TopBar
-          crumbs={['Final practice', set.title]}
+          crumbs={['Extra practice', set.title]}
           onHome={onHome}
           right={
             <Button variant="ghost" size="sm" onClick={onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="All sets">
@@ -64,19 +64,10 @@ export function FinalSetScreen({
         <motion.p {...rise(1)} className="mt-3 max-w-[60ch] text-[0.9375rem] text-ink-2">
           {set.blurb}
         </motion.p>
-        {set.official && (
-          <motion.div {...rise(2)} className="mt-5 max-w-[60ch] rounded-2xl border border-accent/40 bg-surface p-4 text-[0.9375rem] text-ink-2">
-            <p>
-              <span className="font-semibold text-ink">These are the real ones.</span> They are the five written questions, 37 to 41, on her practice final: the Canvas quiz “CS 100 Final Exam Practice Questions”. The wording is hers, copied
-              word for word. Questions 37 and 41 have a Part A and a Part B, and each part is checked on its own here.
-            </p>
-            <p className="mt-2 text-sm text-ink-3">The tests, the hints and the one-line notes under each question are py-tutor’s, not hers.</p>
-          </motion.div>
-        )}
 
         {set.short.length > 0 && (
-          <motion.section {...rise(2)} className="mt-9" aria-labelledby="final-trace">
-            <h2 id="final-trace" className="text-sm font-medium text-ink-3">
+          <motion.section {...rise(2)} className="mt-9" aria-labelledby="extra-trace">
+            <h2 id="extra-trace" className="text-sm font-medium text-ink-3">
               {allChoice ? 'Questions' : 'Trace it'}
             </h2>
             <button onClick={onTrace} className="lift press group mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong">
@@ -85,7 +76,7 @@ export function FinalSetScreen({
                   <span className="text-md font-semibold tracking-[-0.02em]">{allChoice ? 'Pick the answer' : 'What does this print?'}</span>
                   <span className="tnum text-sm text-ink-3">{set.short.length} questions</span>
                 </span>
-                <span className="mt-1.5 block text-[0.9375rem] text-ink-2">{allChoice ? 'Multiple choice, like the exam. No clock, and you see why after each answer.' : 'Type exactly what the code prints. No clock, and you see why after each answer.'}</span>
+                <span className="mt-1.5 block text-[0.9375rem] text-ink-2">{allChoice ? 'Multiple choice. No clock, and you see why after each answer.' : 'Type exactly what the code prints. No clock, and you see why after each answer.'}</span>
                 <span className="mt-2.5 flex items-center gap-1.5 text-sm">
                   {traceInProgress ? (
                     <span className="text-accent">In progress: pick up where you stopped</span>
@@ -104,9 +95,9 @@ export function FinalSetScreen({
           </motion.section>
         )}
 
-        {problems.length > 0 && (<motion.section {...rise(3)} className="mt-9" aria-labelledby="final-write">
+        {problems.length > 0 && (<motion.section {...rise(3)} className="mt-9" aria-labelledby="extra-write">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 id="final-write" className="text-sm font-medium text-ink-3">
+            <h2 id="extra-write" className="text-sm font-medium text-ink-3">
               Write it
             </h2>
             <p className={`tnum text-sm ${done === problems.length ? 'text-ok' : 'text-ink-3'}`}>

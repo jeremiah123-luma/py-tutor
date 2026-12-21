@@ -59,9 +59,9 @@ export const stringsListsQuiz: Record<string, DrillQuestion[]> = {
       concept: 'strings-lists',
       kind: 'predict',
       prompt: 'What does this print?',
-      code: 's = "NJIT"\nt = s\ns = s + "!"\nprint(s, t)\nprint(len(s) - len(t))',
-      answer: 'NJIT! NJIT\n1',
-      explain: 's + "!" builds a brand-new string, because strings can’t be changed. Line 3 points s at that new string, and t still names the old "NJIT". The new one is 1 character longer.',
+      code: 's = "NASA"\nt = s\ns = s + "!"\nprint(s, t)\nprint(len(s) - len(t))',
+      answer: 'NASA! NASA\n1',
+      explain: 's + "!" builds a brand-new string, because strings can’t be changed. Line 3 points s at that new string, and t still names the old "NASA". The new one is 1 character longer.',
     },
   ],
 

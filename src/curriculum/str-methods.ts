@@ -1,11 +1,7 @@
+// Topic: replace, find, count, comparisons, the is...() checks, case and strip, split and join, format(),
+// string.punctuation, escape characters. while loops come later, so these lessons only use for loops.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 7 (ch 8): 8.1 replace(old, new[, count]), find(x[, start[, end]]), rfind, count, in,
-// string comparison (==, <, case-sensitive), isalnum isdigit islower isupper isspace startswith endswith,
-// capitalize lower upper strip title; 8.2 split() and split(sep), sep.join(list). The instructor's Module 7 slides
-// add isalpha, index, format() ({} and {:.2f}), strip(chars) with import string / string.punctuation, escape
-// characters (\' \" \n \t) and list.count, so the last two lessons teach those. lstrip, rstrip and swapcase are in
-// neither. While loops come in Module 8, so these lessons only use for loops.
 export const strMethods: Concept = {
   id: 'str-methods',
   title: 'String methods',
@@ -19,11 +15,11 @@ export const strMethods: Concept = {
     'if/elif/else', 'for loops and range()', 'functions (def, return)',
   ],
   banned: [
-    'while loops (Module 8)', 'break / continue (Module 8)', 'dictionaries (Module 10)', 'files and open() (Module 9)',
+    'while loops', 'break / continue', 'dictionaries', 'files and open()',
     'list comprehension', 'lambda', 'with', 'try/except',
     'is / is not to compare strings (use == instead)',
-    'enumerate(), any(), all() (skipped by the instructor)',
-    '.lstrip() .rstrip() .swapcase() (not in the zyBook or the slides)',
+    'enumerate(), any(), all()',
+    '.lstrip() .rstrip() .swapcase()',
   ],
   lessons: [
     {
@@ -108,20 +104,20 @@ export const strMethods: Concept = {
         'You have used Find on a web page. You type a word, it jumps to the first match, and it tells you how many matches there are.',
         'Every string has that tool built in, split into a few methods. Each one answers a different question about the text.',
         'find() answers where. email.find("@") hands back the position of the first @. A position is called an index, and counting starts at 0.',
-        'In the example, email is "dana.ortiz@njit.edu". The ten characters of dana.ortiz sit at 0 through 9, so email.find("@") gives 10.',
-        'Save that number as at. Then email[at + 1:] slices out everything after the @, which is njit.edu.',
+        'In the example, email is "dana.ortiz@mail.edu". The ten characters of dana.ortiz sit at 0 through 9, so email.find("@") gives 10.',
+        'Save that number as at. Then email[at + 1:] slices out everything after the @, which is mail.edu.',
         'count() answers how many. email.count(".") gives 2, because there is one dot on each side of the @.',
         'Some checks only need a yes or no. "ortiz" in email is True. email.endswith(".edu") is True. startswith() checks the front the same way.',
         'The catch: when find() comes up empty it gives -1, not an error. index() searches the same way, but a miss crashes with a ValueError.',
         'Official terms: find(x) returns the index of the first occurrence of x, or -1 if x is not found. count(x) returns how many times x occurs.',
       ].join('\n'),
-      example: 'email = "dana.ortiz@njit.edu"\nat = email.find("@")\nprint(at)\nprint(email[at + 1:])\nprint(email.count("."))\nprint(email.find("#"))\nprint(email.endswith(".edu"))\nprint("ortiz" in email)',
+      example: 'email = "dana.ortiz@mail.edu"\nat = email.find("@")\nprint(at)\nprint(email[at + 1:])\nprint(email.count("."))\nprint(email.find("#"))\nprint(email.endswith(".edu"))\nprint("ortiz" in email)',
       walkthrough: [
         { line: 1, text: 'An email address to search through.', spoken: 'email equals, dana dot ortiz at n j i t dot e d u' },
         { line: 2, text: 'find looks for the first @ and returns its index. Indexes start at 0, and dana.ortiz has 10 characters, so at is 10.', spoken: 'at equals email dot find, at sign' },
         { line: 3, text: 'Prints 10.' },
-        { line: 4, text: 'A slice from one past the @ to the end. Prints njit.edu, the part after the @.', spoken: 'print email, square bracket, at plus 1, colon' },
-        { line: 5, text: 'count returns how many times "." appears. One in dana.ortiz and one in njit.edu, so it prints 2.', spoken: 'print email dot count, dot' },
+        { line: 4, text: 'A slice from one past the @ to the end. Prints mail.edu, the part after the @.', spoken: 'print email, square bracket, at plus 1, colon' },
+        { line: 5, text: 'count returns how many times "." appears. One in dana.ortiz and one in mail.edu, so it prints 2.', spoken: 'print email dot count, dot' },
         { line: 6, text: 'There is no # in the address, so find returns -1. -1 means not found, it is not an index you should use. email.index("#") would stop the program with a ValueError instead.', spoken: 'print email dot find, pound sign' },
         { line: 7, text: 'endswith checks only the end of the string. Prints True. startswith(x) does the same thing for the front.', spoken: 'print email dot ends with, dot e d u' },
         { line: 8, text: 'in answers yes or no without a position. ortiz is somewhere inside, so this prints True. Use in when you don’t care where.', spoken: 'print, ortiz in email' },
@@ -147,10 +143,10 @@ export const strMethods: Concept = {
       doit: {
         id: 'sm-sm-do',
         subskill: 'search-methods',
-        prompt: 'Read an email address. On the first line, print the username: everything before the @. On the second line, print school if the address ends with .edu, or other if it does not. For dana@njit.edu that is dana, then school.',
+        prompt: 'Read an email address. On the first line, print the username: everything before the @. On the second line, print school if the address ends with .edu, or other if it does not. For dana@mail.edu that is dana, then school.',
         starter: 'email = input()\n',
         tests: [
-          { name: 'school address', stdin: ['dana@njit.edu'], expectStdout: 'dana\nschool' },
+          { name: 'school address', stdin: ['dana@mail.edu'], expectStdout: 'dana\nschool' },
           { name: 'other address', stdin: ['sam.lee@gmail.com'], expectStdout: 'sam.lee\nother' },
           {
             name: '.edu in the middle',
@@ -255,7 +251,7 @@ export const strMethods: Concept = {
         'input() always hands you a string, even when the user types a number. Before you do math with it, you need to know what is inside.',
         'A sign-up form does this. Type a letter in the phone number box and it refuses. It asked one question about your text: is this all digits.',
         'Strings come with questions like that built in. Each of these method names starts with is, and each one answers True or False.',
-        'isdigit() asks: is every character a digit, 0 to 9. "2027".isdigit() is True. code is "NJIT2027", so code.isdigit() is False.',
+        'isdigit() asks: is every character a digit, 0 to 9. "2027".isdigit() is True. code is "NASA2027", so code.isdigit() is False.',
         'isalnum() asks: is every character a letter or a digit. code.isalnum() is True. One space or symbol would make it False.',
         'isupper() asks: are all the letters capitals. It skips the digits, so code.isupper() is True. islower() asks the same about lowercase.',
         'isalpha() asks: is every character a letter. code.isalpha() is False because of the digits. isspace() asks: is it all whitespace.',
@@ -263,12 +259,12 @@ export const strMethods: Concept = {
         'The catch: keep the parentheses. Without them the question is never asked and the if always passes. Also, "-3" and "20.5" are not all digits.',
         'Official terms: isdigit() returns True if all characters are the digits 0 to 9. isalnum() returns True if all are letters or digits.',
       ].join('\n'),
-      example: 'code = "NJIT2027"\nprint(code.isalnum())\nprint(code.isdigit())\nprint(code.isalpha())\nprint(code.isupper())\nprint("2027".isdigit())\nprint("   ".isspace())\nage = "19"\nif age.isdigit():\n    print(int(age) + 1)',
+      example: 'code = "NASA2027"\nprint(code.isalnum())\nprint(code.isdigit())\nprint(code.isalpha())\nprint(code.isupper())\nprint("2027".isdigit())\nprint("   ".isspace())\nage = "19"\nif age.isdigit():\n    print(int(age) + 1)',
       walkthrough: [
-        { line: 1, text: 'A string made of capital letters and digits.', spoken: 'code equals, N J I T 2 0 2 7' },
+        { line: 1, text: 'A string made of capital letters and digits.', spoken: 'code equals, N A S A 2 0 2 7' },
         { line: 2, text: 'Every character is a letter or a digit, so isalnum() is True.', spoken: 'print code dot is al num' },
         { line: 3, text: 'isdigit() needs every character to be 0 to 9. N is not, so this is False.', spoken: 'print code dot is digit' },
-        { line: 4, text: 'isalpha() needs every character to be a letter. The digits 2, 0, 2, 7 are not, so this is False too. "NJIT".isalpha() would be True.', spoken: 'print code dot is alpha' },
+        { line: 4, text: 'isalpha() needs every character to be a letter. The digits 2, 0, 2, 7 are not, so this is False too. "NASA".isalpha() would be True.', spoken: 'print code dot is alpha' },
         { line: 5, text: 'isupper() only looks at the letters and skips the digits. N, J, I, T are all capitals, so True. It does need at least one letter, so "123".isupper() is False.', spoken: 'print code dot is upper' },
         { line: 6, text: 'Only digits, so True. A string like "20.5" or "-3" would be False, because of the dot and the minus sign.', spoken: 'print, 2 0 2 7, dot is digit' },
         { line: 7, text: 'Only spaces, so isspace() is True.', spoken: 'print, three spaces, dot is space' },
@@ -341,11 +337,11 @@ export const strMethods: Concept = {
         'Save the list as parts and it works like any list. parts[2] is "2026". The pieces are still strings, not numbers.',
         'Leave the parentheses empty and split() cuts at blank space, however much there is. "  go   team  go ".split() gives the words go, team, go.',
         'join() is the reverse. It tapes the pieces back into one strip, with the separator between each pair. "-".join(parts) gives 11-22-2026.',
-        'An empty string tapes the pieces together with nothing between. "".join(["N", "J", "I", "T"]) gives NJIT.',
+        'An empty string tapes the pieces together with nothing between. "".join(["N", "A", "S", "A"]) gives NASA.',
         'The catch: join() reads backward at first. The separator comes first, then the dot, and the list goes inside the parentheses.',
         'Official terms: split() splits a string into a list of tokens, and a separator marks where to split. join() joins a list of strings into one string.',
       ].join('\n'),
-      example: 'date = "11/22/2026"\nparts = date.split("/")\nprint(parts)\nprint(parts[2])\nwords = "  go   team  go ".split()\nprint(words)\nprint("-".join(parts))\nprint("".join(["N", "J", "I", "T"]))',
+      example: 'date = "11/22/2026"\nparts = date.split("/")\nprint(parts)\nprint(parts[2])\nwords = "  go   team  go ".split()\nprint(words)\nprint("-".join(parts))\nprint("".join(["N", "A", "S", "A"]))',
       walkthrough: [
         { line: 1, text: 'A date written month/day/year.', spoken: 'date equals, 11 slash 22 slash 2026' },
         { line: 2, text: 'split("/") cuts the string at every slash. The slashes themselves are dropped.', spoken: 'parts equals date dot split, slash' },
@@ -354,7 +350,7 @@ export const strMethods: Concept = {
         { line: 5, text: 'split() with nothing inside splits on any whitespace and skips the extra spaces, so you never get empty strings.', spoken: 'words equals, space space go, three spaces, team, two spaces, go space, dot split' },
         { line: 6, text: 'Prints [\'go\', \'team\', \'go\'].' },
         { line: 7, text: 'join is called on the separator, and the list goes in the parentheses. Prints 11-22-2026.', spoken: 'print, dash, dot join, parts' },
-        { line: 8, text: 'An empty string as the separator glues the pieces with nothing between: NJIT.', spoken: 'print, empty string dot join, list of N J I T' },
+        { line: 8, text: 'An empty string as the separator glues the pieces with nothing between: NASA.', spoken: 'print, empty string dot join, list of N A S A' },
       ],
       talkthrough: {
         id: 'sm-sj-talk',

@@ -58,7 +58,7 @@ export async function verifyGoogleToken(token: string, clientId: string, fetcher
   return { sub: claims.sub, email: claims.email.toLowerCase(), name: name || claims.email.split('@')[0], givenName: String(claims.given_name ?? '').trim() };
 }
 
-/** A username for a new Google account, from the email: jms423@njit.edu becomes jms423 (or jms423-2 if taken). */
+/** A username for a new Google account, from the email: ada12@school.edu becomes ada12 (or ada12-2 if taken). */
 export function usernameFromEmail(email: string) {
   const base = email.split('@')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '').replace(/^[._-]+/, '').slice(0, 20);
   return base.length >= 3 ? base : `${base || 'student'}-${base ? 'py' : ''}`.replace(/-$/, '').slice(0, 20);

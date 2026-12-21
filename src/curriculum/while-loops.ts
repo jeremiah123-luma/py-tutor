@@ -1,11 +1,7 @@
+// Topic: while loops, sentinel values, digit loops, counters, while vs. for, nested loops, break and continue,
+// and the common traps.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 8 (ch 9): while loops and iterations, sentinel values, % 10 and // 10 digit loops,
-// counting with a loop variable and compound operators (+= -= *= /=), while vs. for (for with range when the count
-// is known), nested loops (rows and columns, chr/ord), break and continue. The chapter does not teach loop else.
-// The instructor's Module 8 slides add the traps in the last lesson: return inside a loop body, while True: over a
-// list index, a continue that skips the update, and multiple assignment (a, b = b, a + b). Her Module 7 slides list
-// .isalpha() and .format(), so both are allowed here.
 export const whileLoops: Concept = {
   id: 'while-loops',
   title: 'while loops',
@@ -19,9 +15,9 @@ export const whileLoops: Concept = {
   ],
   banned: [
     'loop else (while ... else, for ... else is not taught)', 'list comprehension', 'lambda', 'try/except',
-    'dictionaries (Module 10)', 'open() and files (Module 9)', 'classes (Module 11)',
-    'enumerate(), any(), all() (skipped by the instructor)',
-    '.lstrip() .rstrip() .swapcase() (not in the zyBook or the slides)',
+    'dictionaries', 'open() and files', 'classes',
+    'enumerate(), any(), all()',
+    '.lstrip() .rstrip() .swapcase()',
   ],
   lessons: [
     {

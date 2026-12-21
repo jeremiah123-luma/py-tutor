@@ -1,5 +1,5 @@
-// Final practice "write it" problems. Same rules as exam-problems.ts: the reference passes every test, every wrong
-// answer fails one (tests/final-practice.test.ts). Shapes follow her practice final and practice exams 1-3.
+// Extra practice "write it" problems. Same rules as exam-problems.ts: the reference passes every test, every wrong
+// answer fails one (tests/extra-practice.test.ts).
 import type { ExamProblem } from '../types';
 
 const py = (...lines: string[]) => lines.join('\n');
@@ -43,7 +43,7 @@ const hl: ExamProblem[] = [
   {
     id: 'fp-hl-find-max-min',
     concept: 'for-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function findMaxMin(nums) that takes a list of numbers (ints, floats, or both) and returns a tuple (largest, smallest). Do not use max() or min(): walk the list yourself. If the list is empty, return (None, None). Only write the function: the tests call it. For example:\nprint(findMaxMin([3, -7, 2.5])) shows:\n(3, -7)',
     starter: 'def findMaxMin(nums):\n',
@@ -83,7 +83,7 @@ const hl: ExamProblem[] = [
   {
     id: 'fp-hl-best-worst',
     concept: 'dictionaries',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function bestAndWorst(grades). grades is a dictionary: each key is a student name and each value is that student\'s average, a float. Return a tuple (best, worst) of the NAMES with the highest and the lowest average. If two students tie, keep the one that comes first in the dictionary. If the dictionary is empty, return None. Only write the function: the tests call it. For example:\nprint(bestAndWorst({"amy": 88.5, "zed": 72.0, "kim": 91.25})) shows:\n(\'kim\', \'zed\')',
     starter: 'def bestAndWorst(grades):\n',
@@ -121,7 +121,7 @@ const hl: ExamProblem[] = [
   {
     id: 'fp-hl-shortest-in-line',
     concept: 'files',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function shortestInLine(inFile, outFile). For each line of the input file, write the shortest word on that line to the output file, one per line. If more than one word is the shortest, write the FIRST one. If a line has no words, write a dash, "-", for it. Only write the function: the tests call it. For example, if the input file holds the lines:\nthe cat sat down\n\npython is fun\nthe output file gets:\nthe\n-\nis',
     starter: 'def shortestInLine(inFile, outFile):\n',
@@ -164,7 +164,7 @@ const hl: ExamProblem[] = [
   {
     id: 'fp-hl-input-range',
     concept: 'while-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a program that reads numbers with input(), one per line, until the user types done. Numbers can have decimals, so turn each one into a float. Use input() with no prompt text. Then print the highest and the lowest number, like "Highest: 9.0" and "Lowest: -2.5". If the first thing typed is done, print only "No numbers". For the inputs 4, -2.5, 9, done the output is:\nHighest: 9.0\nLowest: -2.5',
     starter: '',
@@ -213,7 +213,7 @@ const av: ExamProblem[] = [
   {
     id: 'fp-av-until-stop',
     concept: 'exceptions',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function averageScores() that reads scores with input() until the user types stop. Use input() with no prompt text. A score may have decimals, like 7.5. If what was typed is not a number, print it followed by " is not a number" and keep going. Return the average of the valid scores, or 0 if there were none. Only write the function: the tests call it. For the inputs 8, 7.5, seven, 10, stop:\nprint(averageScores()) shows:\nseven is not a number\n8.5',
     starter: 'def averageScores():\n',
@@ -257,7 +257,7 @@ const av: ExamProblem[] = [
   {
     id: 'fp-av-student-averages',
     concept: 'dictionaries',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function studentAverages(fileName). Each line of the file has a name and a score split by a comma, like "ana,90.5". A name can be on many lines. Return a dictionary where each key is a name and its value is the average of that name\'s scores, in the order the names first appear. Only write the function: the tests call it. For a file with the lines ana,90, ben,70.5, ana,85:\nprint(studentAverages("scores.txt")) shows:\n{\'ana\': 87.5, \'ben\': 70.5}',
     starter: 'def studentAverages(fileName):\n',
@@ -301,7 +301,7 @@ const av: ExamProblem[] = [
   {
     id: 'fp-av-drop-lowest',
     concept: 'functions',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function dropLowestAverage(scores) that takes a list of scores (ints or floats). Drop ONE lowest score and return the average of the rest. If there is only one score, return it as a float. If the list is empty, return 0. Do not change the list you were given. Only write the function: the tests call it. For example:\nprint(dropLowestAverage([70, 95, 85.5, 70])) shows:\n83.5',
     starter: 'def dropLowestAverage(scores):\n',
@@ -341,7 +341,7 @@ const av: ExamProblem[] = [
   {
     id: 'fp-av-avg-word-length',
     concept: 'str-methods',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function averageWordLength(text) that returns the average length of the words in text, a string. Before you measure a word, strip punctuation off its ends with word.strip(string.punctuation) (import string). A word that is only punctuation, like "-", does not count. If there are no words, return 0. Only write the function: the tests call it. For example:\nprint(averageWordLength("Hey, you - all!")) shows:\n3.0',
     starter: 'import string\n\ndef averageWordLength(text):\n',
@@ -386,7 +386,7 @@ const sw: ExamProblem[] = [
   {
     id: 'fp-sw-swap-ends',
     concept: 'strings-lists',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function swapEnds(items) that swaps the first and the last item of a list, in the list itself. It returns nothing. A list with fewer than 2 items stays as it is. Only write the function: the tests call it. For example:\nletters = [1, "b", 3.5]\nswapEnds(letters)\nprint(letters) shows:\n[3.5, \'b\', 1]',
     starter: 'def swapEnds(items):\n',
@@ -411,7 +411,7 @@ const sw: ExamProblem[] = [
   {
     id: 'fp-sw-first-last-letter',
     concept: 'strings-lists',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function swapFirstLast(word) that returns a new string with the first and last characters of word swapped. Strings can\'t change, so build a new one. If word has fewer than 2 characters, return it as it is. Only write the function: the tests call it. For example:\nprint(swapFirstLast("python")) shows:\nnythop',
     starter: 'def swapFirstLast(word):\n',
@@ -437,7 +437,7 @@ const sw: ExamProblem[] = [
   {
     id: 'fp-sw-pair-class',
     concept: 'classes',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a class Pair with a one-line docstring. Pair(first, second) saves its values as self.first and self.second. Give it three methods:\n1. swap(): swaps first and second.\n2. ordered(): makes sure first is not bigger than second, swapping them only if first > second. It works for numbers and for strings.\n3. describe(): returns a string like "1.5 and 3".\nOnly write the class: the tests use it. For example:\np = Pair(3, 1.5)\np.ordered()\nprint(p.describe()) shows:\n1.5 and 3',
     starter: 'class Pair:\n',
@@ -482,7 +482,7 @@ const sw: ExamProblem[] = [
   {
     id: 'fp-sw-swap-pairs',
     concept: 'for-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function swapPairs(items) that swaps each pair of neighbours in a list, in the list itself: item 0 with item 1, item 2 with item 3, and so on. If the list has an odd length, the last item stays where it is. Return the list. Only write the function: the tests call it. For example:\nprint(swapPairs(["a", "b", "c", "d", "e"])) shows:\n[\'b\', \'a\', \'d\', \'c\', \'e\']',
     starter: 'def swapPairs(items):\n',
@@ -512,7 +512,7 @@ const wk: ExamProblem[] = [
   {
     id: 'fp-wk-vowel-positions',
     concept: 'for-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function vowelPositions(word) that returns a list of the positions (indexes) of the vowels in word. Vowels are a, e, i, o, u, in capitals too. Only write the function: the tests call it. For example:\nprint(vowelPositions("Orange")) shows:\n[0, 2, 5]',
     starter: 'def vowelPositions(word):\n',
@@ -537,7 +537,7 @@ const wk: ExamProblem[] = [
   {
     id: 'fp-wk-running-totals',
     concept: 'for-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function runningTotals(nums) that takes a list of numbers and returns a new list where each spot holds the total of everything up to and including that spot. Start the total at 0, so an int stays an int (1, not 1.0). Only write the function: the tests call it. For example:\nprint(runningTotals([1, 2.5, 3])) shows:\n[1, 3.5, 6.5]',
     starter: 'def runningTotals(nums):\n',
@@ -559,7 +559,7 @@ const wk: ExamProblem[] = [
   {
     id: 'fp-wk-word-counts',
     concept: 'dictionaries',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a program that reads words with input(), one per line, until the user types stop. Use input() with no prompt text. Count each word, treating capitals and lowercase as the same. Then print one line per word, in the order the words first came in, like "dog: 2" (lowercase). For the inputs Dog, cat, dog, stop the output is:\ndog: 2\ncat: 1',
     starter: '',
@@ -584,7 +584,7 @@ const wk: ExamProblem[] = [
   {
     id: 'fp-wk-count-rises',
     concept: 'for-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function countRises(values) that counts how many times an item is bigger than the item just before it. It works for numbers and for strings (strings compare alphabetically). Only write the function: the tests call it. For example:\nprint(countRises([3, 5, 5, 2, 8.5])) shows:\n2',
     starter: 'def countRises(values):\n',
@@ -605,7 +605,7 @@ const wk: ExamProblem[] = [
   },
 ];
 
-// ---------------- like her practice exams ----------------
+// ---------------- mixed review ----------------
 const SHELF = py(
   'class Bookshelf:',
   '    """A person\'s shelf of book titles."""',
@@ -625,7 +625,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-bookshelf-class',
     concept: 'classes',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Part A. Write a definition line for a class named Bookshelf and a one-line docstring that says what a Bookshelf is. Then write:\n1. An initialization method that takes a string parameter, owner, and saves it as the instance attribute owner. It also creates an instance attribute named books, set to an empty list.\n2. A method add_book that takes a book title (a string) and adds it to the shelf\'s list of books.\n3. A method has_book that takes a title and returns True if it is on the shelf, otherwise False.\nFor example:\nshelf = Bookshelf("Mia")\nshelf.add_book("Dune")\nprint(shelf.owner, shelf.books, shelf.has_book("Emma")) shows:\nMia [\'Dune\'] False',
     starter: '',
@@ -633,7 +633,7 @@ const ex: ExamProblem[] = [
       { name: 'the example', check: 'shelf = Bookshelf("Mia")\nshelf.add_book("Dune")\nprint(shelf.owner, shelf.books, shelf.has_book("Emma"))', expectStdout: "Mia ['Dune'] False", why: 'Save the owner and make the empty list in __init__, on self, so every shelf gets its own.' },
       { name: 'has_book returns True', check: 'shelf = Bookshelf("Leo")\nshelf.add_book("Emma")\nshelf.add_book("Dune")\nprint(shelf.has_book("Emma"), shelf.has_book("Dune"))', expectStdout: 'True True', why: 'Append each title to self.books (don\'t replace the list), and return title in self.books. Return it, don\'t print it.' },
       { name: 'two shelves stay apart', check: 'a = Bookshelf("A")\nb = Bookshelf("B")\na.add_book("X")\nprint(a.books, b.books)', expectStdout: "['X'] []", hidden: true, why: 'Make books = [] inside __init__ as self.books. A list made on the class is shared by every shelf.' },
-      { name: 'has a docstring', check: 'assert Bookshelf.__doc__, "Put a one-line docstring right under the class line."', hidden: true, why: 'Her exam asks for a one-line docstring right under the class line.' },
+      { name: 'has a docstring', check: 'assert Bookshelf.__doc__, "Put a one-line docstring right under the class line."', hidden: true, why: 'The task asks for a one-line docstring right under the class line.' },
     ],
     rubric: [],
     hints: [
@@ -652,7 +652,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-bookshelf-use',
     concept: 'classes',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Part B. The class Bookshelf from Part A is saved in a file named bookshelf.py. Write code that does these tasks:\n1. Import the module that defines Bookshelf (import bookshelf).\n2. Create a shelf owned by Mia.\n3. Add the books Dune and Emma to Mia\'s shelf.\n4. Check whether Mia\'s shelf has Ulysses, and print the result.\nThe output is:\nFalse',
     starter: '',
@@ -682,7 +682,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-by-ingredient',
     concept: 'dictionaries',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function byIngredient(recipes) that takes one parameter, a dictionary. Each key is a recipe name (a string) and its value is a list of the ingredients it uses (strings). Return a new dictionary where each key is an ingredient and its value is the list of recipes that use it, in the order the recipes come in. Only write the function: the tests call it. For example:\nrecipes = {"toast": ["bread", "butter"], "water": [], "bread pudding": ["bread", "milk"]}\nprint(byIngredient(recipes)) shows:\n{\'bread\': [\'toast\', \'bread pudding\'], \'butter\': [\'toast\'], \'milk\': [\'bread pudding\']}',
     starter: 'def byIngredient(recipes):\n',
@@ -718,7 +718,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-line-stats',
     concept: 'files',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function lineStats(inFile, outFile). For each line of the input file, write three statistics about it, split by spaces, to the matching line of the output file:\n1. the number of words\n2. the length of the longest word\n3. the average word length, with one decimal place\nA line with no words gets "0 0 0.0". Only write the function: the tests call it. For example, if the input file holds the lines:\nwe love python\n\nhi\nthe output file gets:\n3 6 4.0\n0 0 0.0\n1 2 2.0',
     starter: 'def lineStats(inFile, outFile):\n',
@@ -763,7 +763,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-count-cheap',
     concept: 'dictionaries',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function countCheap(menu, maxPrice, kind). menu is a dictionary: each key is a dish name and its value is another dictionary with the keys "price" (a number) and "kind" (a string like "drink" or "main"). Return how many dishes are of that kind AND cost less than maxPrice. "Less than" does not include maxPrice itself. Only write the function: the tests call it. For example:\nmenu = {"tea": {"price": 2.5, "kind": "drink"}, "soup": {"price": 6, "kind": "main"}, "latte": {"price": 4.75, "kind": "drink"}}\nprint(countCheap(menu, 4.75, "drink")) shows:\n1',
     starter: 'def countCheap(menu, maxPrice, kind):\n',
@@ -788,7 +788,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-to-decimal',
     concept: 'basics',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function toDecimal(bits) that takes a binary number as a string, like "110111", and returns its value as an int. Work it out by walking the string yourself, without int(bits, 2): going left to right, double the value so far and add the next digit. Only write the function: the tests call it. For example:\nprint(toDecimal("110111")) shows:\n55',
     starter: 'def toDecimal(bits):\n',
@@ -809,7 +809,7 @@ const ex: ExamProblem[] = [
   {
     id: 'fp-ex-to-binary',
     concept: 'while-loops',
-    subskill: 'final',
+    subskill: 'extra',
     prompt:
       'Write a function toBinary(n) that takes a whole number, 0 or more, and returns it in binary as a string. Do it without bin(): while n is above 0, the next digit (from the right) is n % 2, then n becomes n // 2. 0 is "0". Only write the function: the tests call it. For example:\nprint(toBinary(38)) shows:\n100110',
     starter: 'def toBinary(n):\n',
@@ -830,4 +830,4 @@ const ex: ExamProblem[] = [
   },
 ];
 
-export const finalCoding = { hl, av, sw, wk, ex };
+export const extraCoding = { hl, av, sw, wk, ex };

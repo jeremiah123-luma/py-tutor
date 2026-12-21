@@ -17,7 +17,6 @@ import { RESTORE_SECONDS, USERNAME_RE, Store, b64u, checkPassword, hashPassword,
 import { claudeCost, nyDate, type ClaudeUsage } from './budget';
 import { Ledger } from './ledger';
 import { cleanTutorRequest, tutorParams } from './prompt';
-import { sourceOf } from './question-sources';
 import { STATUSES, addFeedback, deleteFeedback, feedbackShot, listFeedback, myFeedback, newFeedbackCount, setFeedbackStatus, type FeedbackStatus } from './feedback';
 import { cleanProgress, mergeProgress } from '../src/loop/mergeProgress';
 
@@ -512,7 +511,7 @@ app.post('/api/tutor', async (c) => {
     if (charged) return;
     charged = true;
     c.executionCtx.waitUntil(Promise.resolve(store.endTutor(user.id, ticket)).catch(() => {}));
-    // Cut off early (he pressed Stop), the final token count never arrives: bill what was streamed (~3.5 characters a token).
+    // Cut off early (they pressed Stop), the last token count never arrives: bill what was streamed (~3.5 characters a token).
     usage.output_tokens = Math.max(usage.output_tokens ?? 0, Math.ceil(sentChars / 3.5));
     c.executionCtx.waitUntil(store.charge(user, claudeCost(usage), budget(c)));
   };
@@ -619,11 +618,6 @@ app.get('/api/admin/insights', async (c) => {
   return c.json(summarize(dates.map((date) => ({ date, day: byDate[date] })), progress as Parameters<typeof summarize>[1], errlog, names, Object.keys(names).length));
 });
 
-// where a question lives and what it is based on (the Source button admins see on every question)
-app.get('/api/admin/sources/:id', (c) => {
-  const src = sourceOf(c.req.param('id'));
-  return src ? c.json(src) : c.json({ error: 'no such question' }, 404);
-});
 app.get('/api/admin/feedback', async (c) => c.json({ items: await listFeedback(c.get('store').raw()) }));
 app.post('/api/admin/feedback/:id', async (c) => {
   const { status } = ((await c.req.json().catch(() => ({}))) ?? {}) as { status?: string };

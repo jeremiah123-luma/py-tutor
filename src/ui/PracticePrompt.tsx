@@ -1,6 +1,5 @@
-// A Final practice problem's text on the Try it screen. Her own questions use the "indent" layout (a line starting
-// with four spaces is code or output, "- " starts a bullet, the rest is reading text); the sets written for the site
-// use the practice exam's layout.
+// An extra practice problem's text on the Try it screen. Some use the "indent" layout (a line starting with four
+// spaces is code or output, "- " starts a bullet, the rest is reading text); the others use the practice test's.
 import type { ReactNode } from 'react';
 import { ProblemText } from '../screens/DrillScreen';
 
@@ -24,7 +23,7 @@ function parts(text: string): Part[] {
   return out;
 }
 
-/** "Part A." and the like, at the start of a paragraph, in bold. Her text is shown as it is: no automatic code
+/** "Part A." and the like, at the start of a paragraph, in bold. The text is shown as written: no automatic code
  * chips, which would cut an email address or a file name in two. */
 function lead(line: string): ReactNode {
   const m = /^(Part [A-Z]\.)\s+(.*)$/s.exec(line);
@@ -37,7 +36,7 @@ function lead(line: string): ReactNode {
   );
 }
 
-export function FinalPrompt({ text, layout }: { text: string; layout?: 'indent' }) {
+export function PracticePrompt({ text, layout }: { text: string; layout?: 'indent' }) {
   if (layout !== 'indent') return <ProblemText text={text} richText />;
   return (
     <div data-problem className="flex max-w-[68ch] flex-col gap-3">

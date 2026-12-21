@@ -100,8 +100,8 @@ const saysWhatItIs = (t: Term) => {
 };
 const FINDERS = GLOSSARY.map((t) => ({ t, re: finder(t), own: saysWhatItIs(t) }));
 // A slide explains a word when it names it as a word: "Python calls this a tuple", "is called", "means", the
-// closing "Official terms" slide, or the zyBook's own wording.
-const EXPLAINS = /\bcall(?:s|ed)?\b|\bmeans?\b|\bnamed\b|Official terms|zyBook says|\bshort for\b/i;
+// closing "Official terms" slide, or the official wording.
+const EXPLAINS = /\bcall(?:s|ed)?\b|\bmeans?\b|\bnamed\b|Official terms|\bshort for\b/i;
 
 /**
  * For each slide of a lesson, the terms to explain in a pill (at most `max`). A term gets a pill on the first slide

@@ -15,8 +15,8 @@ const LABEL: Record<string, string> = {
   'ask:screenshot': 'Sent the tutor a screenshot',
   'tutor:typed': 'Typed to the tutor',
   'home:ask': 'Asked the tutor from Home',
-  'drill:start': 'Started a practice exam',
-  'drill:finish': 'Finished a practice exam',
+  'drill:start': 'Started a practice test',
+  'drill:finish': 'Finished a practice test',
   'practice:start': 'Started topic practice',
   'practice:finish': 'Finished topic practice',
   'quiz:finish': 'Finished a Quick check',
@@ -119,7 +119,7 @@ export function Insights({ refresh = 0 }: { refresh?: number }) {
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Tile label="Students active" value={`${data.students}`} note={`of ${data.accounts} ${data.accounts === 1 ? "account" : "accounts"}`} />
             <Tile label="Lessons mastered" value={`${mastered}`} note="all time, everyone" />
-            <Tile label="Practice exams" value={`${n('drill:finish')}`} note={`finished, ${n('drill:start')} started`} />
+            <Tile label="Practice tests" value={`${n('drill:finish')}`} note={`finished, ${n('drill:start')} started`} />
             <Tile label="Things that broke" value={`${brokeTimes}`} note={brokeTimes ? 'see below' : 'nothing'} tone={brokeTimes ? 'text-fix' : undefined} />
           </div>
 

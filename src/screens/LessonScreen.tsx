@@ -15,7 +15,7 @@ import { QuizRunner, type QuizRunnerProps } from '../ui/QuizRunner';
 import { CodeEditor } from '../ui/CodeEditor';
 import { Console } from '../ui/Console';
 import { Conversation } from '../ui/Conversation';
-import { LessonStage, type FinalOnStage } from '../ui/LessonStage';
+import { LessonStage, type ExtraOnStage } from '../ui/LessonStage';
 import { StepTrack, type JumpTarget } from '../ui/StepTrack';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
@@ -65,8 +65,8 @@ export interface LessonScreenProps {
   /** This Try it problem is starred to redo later; onStar flips it. */
   starred?: boolean;
   onStar?: () => void;
-  /** A Final practice problem is on this screen in place of the lesson's Try it (no lesson steps, no lesson list). */
-  final?: FinalOnStage;
+  /** A Extra practice problem is on this screen in place of the lesson's Try it (no lesson steps, no lesson list). */
+  extra?: ExtraOnStage;
   onBack: () => void;
   /** Open any lesson in this topic (a finished one to review, or one further on). done: which lessons are mastered. */
   lessons?: { done: boolean[]; onOpen: (index: number) => void };
@@ -165,11 +165,11 @@ export function LessonScreen(p: LessonScreenProps) {
     <div className="flex min-h-dvh flex-col md:h-dvh md:min-h-0 md:overflow-clip">
       <header>
         <TopBar
-          crumbs={p.final ? ['Final practice', p.final.set, p.final.title] : [concept.title.replace(' and objects', ''), lesson.title]}
+          crumbs={p.extra ? ['Extra practice', p.extra.set, p.extra.title] : [concept.title.replace(' and objects', ''), lesson.title]}
           onHome={p.onBack}
           right={
             <>
-              {!p.final && p.lessons && concept.lessons.length > 1 && (
+              {!p.extra && p.lessons && concept.lessons.length > 1 && (
                 <select
                   aria-label="Go to a lesson in this topic"
                   value={session.lessonIndex}
@@ -183,8 +183,8 @@ export function LessonScreen(p: LessonScreenProps) {
                   ))}
                 </select>
               )}
-              {p.final ? (
-                <Button variant="ghost" size="sm" onClick={p.final.onSet} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to the set">
+              {p.extra ? (
+                <Button variant="ghost" size="sm" onClick={p.extra.onSet} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to the set">
                   <span className="hidden sm:inline">Back to the set</span>
                 </Button>
               ) : (
@@ -195,7 +195,7 @@ export function LessonScreen(p: LessonScreenProps) {
             </>
           }
         />
-        {p.final ? (
+        {p.extra ? (
           <div className="border-b border-line" />
         ) : (
           <div data-tour="lesson-steps" className="border-b border-line px-2 md:px-3">
@@ -208,7 +208,7 @@ export function LessonScreen(p: LessonScreenProps) {
         <main className="flex-1 md:min-h-0 md:overflow-y-auto">
           <div className="mx-auto w-full max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
           <h1 className="text-lg font-semibold tracking-[-0.02em]">Quick check</h1>
-          <p className="mt-1 mb-7 text-sm text-ink-3">{p.quiz.length} questions like the final’s.</p>
+          <p className="mt-1 mb-7 text-sm text-ink-3">{p.quiz.length} short questions.</p>
           <QuizRunner key={session.lessonIndex} help={p.quizHelp} saveKey={p.quizSaveKey} questions={p.quiz} onFinish={p.onQuizScore} doneLabel={p.quizDoneLabel ?? 'Next skill'} onDone={() => p.onStep('next')} />
           </div>
         </main>
@@ -263,7 +263,7 @@ export function LessonScreen(p: LessonScreenProps) {
             onMore={p.onMore}
             starred={p.starred}
             onStar={p.onStar}
-            final={p.final}
+            extra={p.extra}
           />
         </div>
 
@@ -353,9 +353,9 @@ export function LessonScreen(p: LessonScreenProps) {
                   Try more?
                 </Button>
               )}
-              {p.final && p.final.on < p.final.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
-                <Button size="sm" variant={p.final.nextLabel ? 'primary' : 'secondary'} onClick={() => p.final!.onGo(p.final!.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-                  {p.final.nextLabel ?? 'Next problem'}
+              {p.extra && p.extra.on < p.extra.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
+                <Button size="sm" variant={p.extra.nextLabel ? 'primary' : 'secondary'} onClick={() => p.extra!.onGo(p.extra!.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+                  {p.extra.nextLabel ?? 'Next problem'}
                 </Button>
               )}
               {writing && (
@@ -431,7 +431,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} about={p.final ? 'this problem' : undefined} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
+          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} about={p.extra ? 'this problem' : undefined} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
         </div>
       </main>
       )}

@@ -7,8 +7,6 @@ import { motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { Button } from './primitives';
 import { sfx } from './sfx';
-import { DateCoin } from './DateCoin';
-import { daysToFinal, finalIn } from './TopBar';
 import type { TourScreen, TourStep } from '../tour/types';
 
 /* ---------- Pure layout math ---------- */
@@ -573,16 +571,6 @@ export function Tour({ steps, screen, onDone }: { steps: TourStep[]; screen: Tou
               />
             </div>
           </div>
-          {step.id === 'home-welcome' && (
-            <div className="flex items-center gap-3 py-1">
-              <DateCoin days={daysToFinal()} size={52} label={`${finalIn()}: Sat, Dec 19`} />
-              <span className="font-code text-[0.6875rem] leading-relaxed tracking-[0.06em] text-ink-3 uppercase">
-                CS 100 final
-                <br />
-                Sat, Dec 19
-              </span>
-            </div>
-          )}
           <div className="flex flex-col gap-1.5">
             <h2 id={titleId} aria-label={step.title} className="font-voice text-md font-semibold tracking-[-0.01em] text-ink">
               {step.title.split(' ').map((w, k, all) => (

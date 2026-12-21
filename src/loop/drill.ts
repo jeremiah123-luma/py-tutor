@@ -1,4 +1,4 @@
-// The practice exam: 16 short questions (warm-up to exam-hard) + 2 coding problems, mixed across topics, like the final.
+// The practice test: 16 short questions (warm-up to exam-hard) + 2 coding problems, mixed across topics.
 import type { Concept, ConceptId, DrillQuestion, ExamProblem, Problem } from '../types';
 
 export interface Drill {
@@ -26,8 +26,8 @@ export const LEVELS = [
 ] as const;
 
 /**
- * Deterministic when given a seeded rand (tests); Math.random otherwise. `concepts` are the final's main topics.
- * 12 short questions come from them, round-robin, and 4 from the rest of the course (the final is cumulative but leans
+ * Deterministic when given a seeded rand (tests); Math.random otherwise. `concepts` are the big three.
+ * 12 short questions come from them, round-robin, and 4 from the rest of the course (cumulative, leaning
  * on the main three): from the bank's earlier-topic questions, one topic each where possible, or `review` (Quick check
  * questions) when the bank has none. The short questions run warm-up first, exam-hard last. The 2 coding problems
  * come from `problems` (practice-exam problems that mix topics), from different topics; a lesson's Try it is only

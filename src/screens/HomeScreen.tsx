@@ -1,16 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, CalendarClock, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
-import { FinalPill, TopBar, daysToFinal } from '../ui/TopBar';
+import { TopBar } from '../ui/TopBar';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
-import { HeroCountdown, HeroHighlight, HeroLive, HeroMap, HeroMargin, HeroNext, HeroTerminal, HeroTerminalLive, heroVariant, previewGeneral, type HeroPlusProps } from '../ui/HeroVariants';
-import { lessonArt } from '../curriculum/art';
-import { FINAL_DATE } from '../ui/TopBar';
 import { sfx } from '../ui/sfx';
 import { homeGreeting } from '../ui/greeting';
 
@@ -26,8 +23,8 @@ export interface HomeScreenProps {
   onContinue: () => void;
   onStart: (id: ConceptId) => void;
   onDrill?: () => void;
-  /** Final practice: open-ended sets built from her practice final and practice exams. */
-  onFinal?: () => void;
+  /** Extra practice: open-ended sets beyond the lessons. */
+  onExtra?: () => void;
   /** Every Quick check question in one topic, shuffled. */
   onPractice?: (id: ConceptId) => void;
   /** Open the visualizer (step through any program, frames and objects drawn). */
@@ -96,7 +93,7 @@ function MasteryChart({ names, state, quiz, delay }: { names: string[]; state: P
 }
 
 /**
- * Every topic in one menu: the final's big three first, then the earlier topics, each with how many lessons are
+ * Every topic in one menu: the big three first, then the earlier topics, each with how many lessons are
  * mastered. It grows out of its button, the topics slide in one after another, and the arrow turns.
  */
 function TopicsMenu({
@@ -113,7 +110,7 @@ function TopicsMenu({
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
   const groups = [
-    { label: 'The final’s big three', items: concepts.filter((c) => FOCUS.includes(c.id)) },
+    { label: 'The big three', items: concepts.filter((c) => FOCUS.includes(c.id)) },
     { label: 'The rest of the course', items: concepts.filter((c) => !FOCUS.includes(c.id)) },
   ].filter((g) => g.items.length);
   let n = 0; // running index across both groups, for the stagger
@@ -203,32 +200,8 @@ export function HomeScreen(p: HomeScreenProps) {
   const started = Object.values(p.progress.concepts).some((c) => Object.keys(c).length > 0);
   const nextUp = (c: Concept) => c.lessons.find((l) => !p.progress.concepts[c.id]?.[l.subskill]?.mastered) ?? c.lessons[0];
   const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
-  const headline = started ? 'Back at it.' : 'Ace the final.';
+  const headline = started ? 'Back at it.' : 'Learn Python.';
   const greeting = useGreeting(p.name ?? '', !!p.returning);
-  const variant = heroVariant();
-  const nextC = p.concepts.find((c) => c.id === p.next?.concept) ?? p.concepts[0];
-  const nextL = nextC.lessons[p.next?.index ?? 0] ?? nextC.lessons[0];
-  const plus: HeroPlusProps = {
-    greeting,
-    headline,
-    course: previewGeneral() ? null : { name: 'CS 100', examAt: FINAL_DATE, source: 'your zyBook' },
-    next: {
-      topic: short(nextC),
-      title: nextL.title,
-      n: nextC.lessons.indexOf(nextL) + 1,
-      of: nextC.lessons.length,
-      art: lessonArt(nextC.id, nextL.subskill),
-      started,
-      onGo: p.onContinue,
-    },
-    lessons: p.concepts.flatMap((c) =>
-      c.lessons.map((l) => {
-        const st = p.progress.concepts[c.id]?.[l.subskill];
-        return { done: !!st?.mastered, tried: !!st && st.attempts > 0, next: c.id === nextC.id && l === nextL, topic: c.id };
-      }),
-    ),
-  };
-  const heroProps = { greeting, headline, tagline: 'Taught just like zyBooks, just better ;)', days: daysToFinal(), lessons: p.concepts.reduce((n, c) => n + c.lessons.length, 0) };
 
   const rise = (i: number) =>
     reduce
@@ -306,17 +279,17 @@ export function HomeScreen(p: HomeScreenProps) {
   return (
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 bg-paper [transform:translateZ(0)] md:bg-paper/80 md:backdrop-blur-xl">
-        <TopBar crumbs={['Home']} right={<FinalPill />} />
+        <TopBar crumbs={['Home']} />
         <nav aria-label="Sections" className="flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
           <span aria-current="page" className="tab flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] font-medium">
             <Home className="size-4" strokeWidth={1.75} aria-hidden="true" /> Home
           </span>
           <TopicsMenu concepts={p.concepts} mastered={mastered} total={(id) => (p.subskills[id] ?? []).length} onStart={p.onStart} />
           <button onClick={p.onDrill} disabled={!p.onDrill} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
-            <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Practice exam
+            <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Practice test
           </button>
-          <button onClick={p.onFinal} disabled={!p.onFinal} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
-            <Target className="size-4" strokeWidth={1.75} aria-hidden="true" /> Final practice
+          <button onClick={p.onExtra} disabled={!p.onExtra} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
+            <Target className="size-4" strokeWidth={1.75} aria-hidden="true" /> Extra practice
           </button>
           <button onClick={p.onCheatSheet} disabled={!p.onCheatSheet} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
             <ScrollText className="size-4" strokeWidth={1.75} aria-hidden="true" /> Cheat sheet
@@ -327,29 +300,11 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
-      {variant === 'f' ? (
-        <HeroNext {...plus} />
-      ) : variant === 'g' ? (
-        <HeroLive {...plus} />
-      ) : variant === 'h' ? (
-        <HeroTerminalLive {...plus} />
-      ) : variant === 'i' ? (
-        <HeroMap {...plus} />
-      ) : variant === 'b' ? (
-        <HeroMargin {...heroProps} />
-      ) : variant === 'c' ? (
-        <HeroCountdown {...heroProps} />
-      ) : variant === 'd' ? (
-        <HeroHighlight {...heroProps} />
-      ) : variant === 'e' ? (
-        <HeroTerminal {...heroProps} />
-      ) : (
       <Aurora className="px-5 pt-14 pb-32 text-center md:pt-20 md:pb-36">
         <ul className="mb-7 flex flex-wrap justify-center gap-2" aria-label="At a glance">
           {[
-            { icon: CalendarClock, text: daysToFinal() === 0 ? 'Final is today' : `${daysToFinal()} day${daysToFinal() === 1 ? '' : 's'} to the final` },
             { icon: Layers, text: `${p.concepts.reduce((n, c) => n + c.lessons.length, 0)} lessons` },
-            { icon: Sparkles, text: 'Built from your zyBook' },
+            { icon: Sparkles, text: 'Runs in your browser' },
           ].map(({ icon: Icon, text }, i) => (
             <motion.li
               key={text}
@@ -395,10 +350,9 @@ export function HomeScreen(p: HomeScreenProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
         >
-          Taught just like zyBooks, just better ;)
+          Read a little, then write a lot.
         </motion.p>
       </Aurora>
-      )}
 
       <main className="mx-auto -mt-20 max-w-4xl px-4 pb-24 md:px-6">
         <motion.form
@@ -437,8 +391,6 @@ export function HomeScreen(p: HomeScreenProps) {
         {p.news}
 
         <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
-          {/* the f-i hero previews hold Continue themselves */}
-          {!(variant && 'fghi'.includes(variant)) && (
           <motion.li {...rise(0)} className="sm:col-span-2">
             <button
               data-tour="home-continue"
@@ -456,7 +408,6 @@ export function HomeScreen(p: HomeScreenProps) {
               <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
             </button>
           </motion.li>
-          )}
           {focus.map((c, i) => topicCard(c, i))}
           <motion.li {...rise(p.concepts.length + 1)} data-tour="home-drill">
             <button
@@ -467,9 +418,9 @@ export function HomeScreen(p: HomeScreenProps) {
               <span className="halftone halftone-corner" aria-hidden="true" />
               <span className="flex w-full items-center gap-3">
                 <img src={uiArt('stopwatch')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
-                <span className="text-md font-semibold tracking-[-0.02em]">Practice exam</span>
+                <span className="text-md font-semibold tracking-[-0.02em]">Practice test</span>
               </span>
-              <span className="text-[0.9375rem] text-ink-2">18 questions in 90 minutes, like the final. It starts easy and ends exam-hard. No tutor, no hints.</span>
+              <span className="text-[0.9375rem] text-ink-2">18 questions in 90 minutes. It starts easy and ends hard. No tutor, no hints.</span>
               <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
                 Start it
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
@@ -478,16 +429,16 @@ export function HomeScreen(p: HomeScreenProps) {
           </motion.li>
           <motion.li {...rise(p.concepts.length + 2)} className="sm:col-span-2" data-tour="home-final">
             <button
-              onClick={p.onFinal}
-              disabled={!p.onFinal}
+              onClick={p.onExtra}
+              disabled={!p.onExtra}
               className="lift press ht-host group flex h-full w-full flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong"
             >
               <span className="halftone halftone-corner" aria-hidden="true" />
               <span className="flex w-full items-center gap-3">
                 <img src={uiArt('target')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
-                <span className="text-md font-semibold tracking-[-0.02em]">Final practice</span>
+                <span className="text-md font-semibold tracking-[-0.02em]">Extra practice</span>
               </span>
-              <span className="text-[0.9375rem] text-ink-2">Open-ended sets from her practice final and practice exams: highest and lowest, averages, swapping, loops, and her exam shapes.</span>
+              <span className="text-[0.9375rem] text-ink-2">Open-ended sets on highest and lowest, averages, swapping, loops, and longer problems to write.</span>
               <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
                 Open it
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
@@ -582,7 +533,7 @@ export function HomeScreen(p: HomeScreenProps) {
           <section id="earlier-topics" aria-labelledby="earlier-heading" className="mt-14 scroll-mt-28">
             <h2 id="earlier-heading" className="text-lg font-semibold tracking-[-0.02em]">The rest of the course</h2>
             <p className="mt-1 max-w-[52ch] text-[0.9375rem] text-ink-2">
-              The final covers the whole course. These come up less than the three above, but they’re all fair game.
+              The fundamentals the three above are built on, and what comes after.
             </p>
             <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="The rest of the course">
               {earlier.map((c, i) => topicCard(c, focus.length + 5 + i, true))}

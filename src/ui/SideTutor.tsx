@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Button, Spinner } from './primitives';
 import { TutorText } from './Conversation';
-import type { Turn } from '../loop/finalHelp';
+import type { Turn } from '../loop/practiceHelp';
 
 export interface SideTutorProps {
   /** What the chat is about, e.g. "Question 3" or "Write it 1". */
@@ -72,7 +72,7 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {turns.length === 0 ? (
           <p className="max-w-[40ch] text-[0.9375rem] text-ink-2">
-            Ask about this one. I’ll help you work it out without handing you the answer, the way it has to be on the final.
+            Ask about this one. I’ll help you work it out without handing you the answer.
           </p>
         ) : (
           <ol className="flex flex-col gap-3" aria-live="polite">

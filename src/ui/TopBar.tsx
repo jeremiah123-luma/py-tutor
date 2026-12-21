@@ -1,21 +1,5 @@
 import type { ReactNode } from 'react';
 import { ProfileMenu } from './Profile';
-import { DateCoin } from './DateCoin';
-
-export const FINAL_DATE = new Date('2026-12-19T09:00:00-05:00');
-
-/** Whole calendar days until the final, counted in New York time (so it changes at midnight, not at 9 AM). */
-export function daysToFinal(now = new Date()) {
-  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
-  const [y, m, d] = ymd.split('-').map(Number);
-  return Math.max(0, Math.round((Date.UTC(2026, 11, 19) - Date.UTC(y, m - 1, d)) / 86_400_000));
-}
-
-/** "Final in 3 days", "Final is tomorrow", "Final is today". */
-export function finalIn(now = new Date()) {
-  const d = daysToFinal(now);
-  return d === 0 ? 'Final is today' : d === 1 ? 'Final is tomorrow' : `Final in ${d} days`;
-}
 
 export function Logo({ onClick }: { onClick?: () => void }) {
   const mark = (
@@ -52,14 +36,5 @@ export function TopBar({ crumbs = [], right, onHome }: { crumbs?: string[]; righ
         <ProfileMenu />
       </div>
     </div>
-  );
-}
-
-export function FinalPill() {
-  // the date as a coin: SAT, DEC, 19, then the days left
-  return (
-    <span className="inline-flex h-9 items-center">
-      <DateCoin days={daysToFinal()} size={26} label={`${finalIn()}: Sat, Dec 19`} />
-    </span>
   );
 }

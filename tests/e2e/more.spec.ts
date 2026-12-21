@@ -1,4 +1,4 @@
-// The screenshot capture button, a picture dragged into the message box, and a practice exam picked back up after the page closes.
+// The screenshot capture button, a picture dragged into the message box, and a practice test picked back up after the page closes.
 import { expect, test, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { signInApi, skipTour } from './account';
@@ -91,9 +91,9 @@ const secs = async (page: Page) => {
   return m * 60 + s;
 };
 
-test('a practice exam comes back where it was left, with its answers, code and clock', async ({ page }, info) => {
+test('a practice test comes back where it was left, with its answers, code and clock', async ({ page }, info) => {
   await home(page);
-  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Practice test', exact: true }).click();
   await page.getByRole('button', { name: 'Start the clock' }).click();
   await expect(page.getByText('1 of 18')).toBeVisible();
   // answer question 1, whichever kind it is
@@ -144,14 +144,14 @@ test('a practice exam comes back where it was left, with its answers, code and c
   await expect(page.getByText(/of 18/)).toHaveCount(0);
 });
 
-test('leaving a practice exam on purpose does not bring it back', async ({ page }) => {
+test('leaving a practice test on purpose does not bring it back', async ({ page }) => {
   await home(page);
-  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Practice test', exact: true }).click();
   await page.getByRole('button', { name: 'Start the clock' }).click();
   await expect(page.getByText('1 of 18')).toBeVisible();
   await page.locator('ul[role="list"] button, textarea').first().waitFor();
-  page.on('dialog', (d) => void d.accept()); // "Leave the practice exam?"
-  await page.getByRole('button', { name: 'Leave the practice exam' }).click();
+  page.on('dialog', (d) => void d.accept()); // "Leave the practice test?"
+  await page.getByRole('button', { name: 'Leave the practice test' }).click();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 20_000 });
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });

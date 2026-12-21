@@ -1,10 +1,7 @@
+// Topic: def and calls, parameters and arguments, return and None, scope (including global), mutable arguments,
+// returning tuples, docstrings.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 6 (ch 7): def and calls, parameters vs arguments, return and None (void "print functions"),
-// math functions and calling one function from another, stubs with pass, branches/loops inside functions,
-// local vs global scope and namespaces (the book shows `global` and says to avoid it, but the instructor's Module 6 slides
-// teach it, so it is allowed), assigning a
-// parameter vs changing a list argument in place (and passing a copy with [:]), returning a tuple and unpacking it, docstrings.
 export const functions: Concept = {
   id: 'functions',
   title: 'Functions',
@@ -17,9 +14,9 @@ export const functions: Concept = {
     'input() int() float() str() len() sum() min() max() abs()', 'input().split()',
   ],
   banned: [
-    'while loops (Module 8)', 'string methods beyond split() (.upper() .strip() .replace() .find() come in Module 7)', 'break / continue (Module 8)',
-    'enumerate(), any(), all() (skipped by the instructor)',
-    'dictionaries (Module 10)', 'files (Module 9)', 'list comprehension', 'lambda', 'try/except', '*args and **kwargs', 'recursion',
+    'while loops', 'string methods beyond split() (.upper() .strip() .replace() .find() come in Module 7)', 'break / continue',
+    'enumerate(), any(), all()',
+    'dictionaries', 'files', 'list comprehension', 'lambda', 'try/except', '*args and **kwargs', 'recursion',
   ],
   lessons: [
     {
@@ -40,7 +37,7 @@ export const functions: Concept = {
       example:
         'def calc_tip(bill, percent):\n    tip = bill * percent / 100\n    return tip\n\ndinner_tip = calc_tip(40.0, 20)\nprint(f"Tip on dinner: {dinner_tip:.2f}")\nprint(f"Tip on lunch: {calc_tip(12.0, 15):.2f}")',
       walkthrough: [
-        { line: 1, text: 'def starts a function definition. The function is named calc_tip, and it has two parameters, bill and percent. The colon at the end is required. Python only remembers the function here, it doesn\'t run the body yet. Class slides often name functions in camelCase, like calcTip. Both styles work, just stay consistent.', spoken: 'def calc tip, bill comma percent, colon' },
+        { line: 1, text: 'def starts a function definition. The function is named calc_tip, and it has two parameters, bill and percent. The colon at the end is required. Python only remembers the function here, it doesn\'t run the body yet. You will also see functions named in camelCase, like calcTip. Both styles work, just stay consistent.', spoken: 'def calc tip, bill comma percent, colon' },
         { line: 2, text: 'The body is indented. When the function is called, bill and percent hold whatever values the call passed in.', spoken: 'tip equals bill times percent divided by 100' },
         { line: 3, text: 'return hands the value of tip back to the line that called the function. The function ends here.', spoken: 'return tip' },
         { line: 4, text: 'Blank line. The function definition is over, and the main program starts.' },

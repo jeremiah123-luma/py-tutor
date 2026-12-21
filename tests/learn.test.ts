@@ -25,7 +25,7 @@ for (const concept of Object.values(concepts)) {
           for (const s of slides) expect(s, s).not.toMatch(/[`\u2014\u2013]/);
         });
         it('ends on the official wording, so the exam vocabulary is the last thing read', () => {
-          expect(slides[slides.length - 1].toLowerCase()).toMatch(/zybook|official|exam/);
+          expect(slides[slides.length - 1].toLowerCase()).toMatch(/official|exam/);
         });
       });
     }

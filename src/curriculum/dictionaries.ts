@@ -4,10 +4,8 @@ export const dictionaries: Concept = {
   id: 'dictionaries',
   title: 'Dictionaries',
   blurb: 'Look things up by name instead of by position.',
-  // Matches zyBooks Module 10 (ch 11): {} and dict(a=1), d[k], d[k] = v, del, exactly four methods
-  // (clear, get, update, pop), keys/values/items views, list(view), sorted(). Labs and HW 10 use in, counting, dict of lists.
-  // Her Module 10 slides add tuples as keys (a list key is TypeError: unhashable) and tuple(list); her lab adds flipping a
-  // dict of lists, counting the lines each word is on, and building a dict of lists from a list of tuples (see the quiz).
+  // Topic: creating, reading, changing and deleting entries, get/pop/update/clear, looping over keys, values and
+  // items, nested data, and tuples as keys.
   allowed: [
     'dict literals {} and dict(a=1)', 'd[key] read and assign', 'del d[key]', 'in / not in',
     '.get(key, default) .pop(key, default) .update(other) .clear()', '.keys() .values() .items() (views)',
@@ -15,7 +13,7 @@ export const dictionaries: Concept = {
     'tuples as keys, like d[(1, 2)], and tuple(list)', 'lists of tuples',
     'if/elif/else', 'while/for', 'strings and string methods', 'lists', 'functions', 'f-strings',
   ],
-  banned: ['dict comprehension', 'list comprehension', 'lambda', 'import collections', '.setdefault() (not taught in Module 10)'],
+  banned: ['dict comprehension', 'list comprehension', 'lambda', 'import collections', '.setdefault()'],
   lessons: [
     {
       subskill: 'create-read',

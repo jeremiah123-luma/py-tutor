@@ -1,13 +1,7 @@
+// Topic: __init__, attributes, methods, class vs instance attributes, aliasing, lists of objects, constructor
+// parameters and defaults, docstrings, and classes working together. No inheritance or operator overloading.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 11 (ch 12). Reading: __init__(self) sets defaults, attributes assigned from outside, instance
-// methods (setters, getters, methods calling methods), class vs instance attributes, aliasing, lists of objects.
-// Labs/HW 11 add constructors with parameters and defaults, and a list attribute made in __init__.
-// Her Module 11 slides and class problems add: a docstring as the first line of each class, "class data" read through
-// the class name or an object, methods that take another object (of the same class or another one) and read its
-// attributes, methods returning a tuple, and two classes working together (a list of tuples with an "already in?"
-// check, remove-if-present, a dict attribute, a class-level lookup dict, methods that print and return a value or None).
-// __str__, inheritance, and operator overloading are NOT in Module 11.
 export const classes: Concept = {
   id: 'classes',
   title: 'Classes and objects',
@@ -20,7 +14,7 @@ export const classes: Concept = {
     'tuples in a list attribute, and methods that return a tuple', 'lists and dictionaries as attributes',
     'if __name__ == "__main__":', 'if/elif/else', 'while/for', 'strings and string methods', 'functions', 'f-strings with :.2f',
   ],
-  banned: ['inheritance', '__str__ / __repr__ (not in Module 11)', 'operator overloading', '@property', 'dataclasses', 'list comprehension', 'lambda'],
+  banned: ['inheritance', '__str__ / __repr__', 'operator overloading', '@property', 'dataclasses', 'list comprehension', 'lambda'],
   lessons: [
     {
       subskill: 'class-init',
@@ -35,7 +29,7 @@ export const classes: Concept = {
         'self means this object, the one being set up right now. So self.hours = 0 says: on this one, start hours at 0.',
         'Make two Time objects and each has its own hours and minutes, like two contacts with different numbers. Changing one never touches the other.',
         'The catch: __init__ does not make the object and never returns it. Time() makes it, __init__ fills it in, then Time() hands it back.',
-        'Your zyBook says: a class is "a group of related variables and functions". __init__ is "a constructor method that initializes a class instance".',
+        'Official terms: a class is a group of related variables and functions. __init__ is the constructor, the method that sets up each new instance.',
       ].join('\n'),
       example: 'class Time:\n    """ A class that represents a time of day """\n    def __init__(self):\n        self.hours = 0\n        self.minutes = 0\n\nmy_time = Time()\nmy_time.hours = 7\nmy_time.minutes = 15\n\nprint(f"{my_time.hours} hours", end=" ")\nprint(f"and {my_time.minutes} minutes")',
       walkthrough: [
@@ -202,13 +196,13 @@ export const classes: Concept = {
         'Some facts belong to one object, like one time\'s hours. Other facts are the same for every object of that kind, and you want to store those once.',
         'In Contacts, each contact has its own name and number. But the default ringtone is one setting for the whole phone. Every contact uses it.',
         'Change the default ringtone once and every contact rings the new way. You did not open a single contact to do it.',
-        'Python calls a shared value like that a class attribute (class slides say class data). It goes inside the class, outside every method, no self.',
+        'Python calls a shared value like that a class attribute (some books say class data). It goes inside the class, outside every method, no self.',
         'In the example, gmt_offset = 0 sits right under class Time: and above the methods. Every Time object shares that one value.',
         'A value that belongs to one object is called an instance attribute. Those are the self lines in __init__: self.hours and self.minutes.',
         'Inside a method you still write self.gmt_offset. Python looks on the object first. It finds no gmt_offset there, so it uses the one on the class.',
         'Time.gmt_offset = -8 changes the shared value through the class name. Now time1 and time2 both print 8 hours earlier. Nobody touched them.',
         'The catch: time1.gmt_offset = -8 would not change the shared value. It gives time1 a gmt_offset of its own, like a custom ringtone for one contact.',
-        'Your zyBook says a class attribute is "a variable shared with all instances of a class". An instance attribute "exists in a single instance".',
+        'Official terms: a class attribute is one variable shared by all instances of a class. An instance attribute exists in a single instance.',
       ].join('\n'),
       example: 'class Time:\n    gmt_offset = 0 # Class attribute\n\n    def __init__(self):\n        self.hours = 0 # Instance attribute\n        self.minutes = 0 # Instance attribute\n\n    def print_time(self):\n        offset_hours = self.hours + self.gmt_offset\n        print(f"Time -- {offset_hours}:{self.minutes}")\n\ntime1 = Time()\ntime1.hours = 10\ntime1.minutes = 15\n\ntime2 = Time()\ntime2.hours = 12\ntime2.minutes = 45\n\nprint("Greenwich Mean Time (GMT):")\ntime1.print_time()\ntime2.print_time()\n\nTime.gmt_offset = -8 # Change to PST time (-8 GMT)\n\nprint("\\nPacific Standard Time (PST):")\ntime1.print_time()\ntime2.print_time()',
       walkthrough: [
@@ -393,7 +387,7 @@ export const classes: Concept = {
         'Change her number from Favorites and the full list shows the new number too. You changed the one contact that both of them open.',
         'Same here: time3.hours = 9 changes the one object that both names point to. So print(time1.hours) shows 9, not 7.',
         'The rule: only calling the class, like Time(), makes a new object. Writing time3 = time1 gives the same object a second name.',
-        'Your zyBook says: a class object acts as "a factory for creating new class instances". Each instance gets its own instance attributes.',
+        'Official terms: a class object works like a factory for making new instances. Each instance gets its own instance attributes.',
       ].join('\n'),
       example: 'class Time:\n    """ A class that represents a time of day """\n    def __init__(self):\n        self.hours = 0\n        self.minutes = 0\n\ntime1 = Time() # Create an instance of the Time class called time1\ntime1.hours = 7\ntime1.minutes = 30\n\ntime2 = Time() # Create a second instance called time2\ntime2.hours = 12\ntime2.minutes = 45\n\nprint(f"{time1.hours} hours and {time1.minutes} minutes")\nprint(f"{time2.hours} hours and {time2.minutes} minutes")\n\ntime3 = time1\ntime3.hours = 9\nprint(time1.hours)',
       walkthrough: [
@@ -474,7 +468,7 @@ export const classes: Concept = {
         'available_seats[1].reserve("Ana", "Diaz", 150.0) reads left to right: from the list, take seat 1, then reserve it. Seats 0 and 2 stay empty.',
         'To visit every seat, loop over the positions. On each pass, available_seats[i] is one seat, and you can ask that seat if it is empty.',
         'The catch: the list is not a seat. It has no reserve and no print_seat. Pick one seat out with square brackets first, then use the dot.',
-        'Official terms: instances can be stored in a list, as in the zyBook airline seat reservation example. Each item in the list is one whole instance.',
+        'Official terms: instances can be stored in a list, as in a seat reservation system. Each item in the list is one whole instance.',
       ].join('\n'),
       example: 'class Seat:\n    def __init__(self):\n        self.first_name = ""\n        self.last_name = ""\n        self.paid = 0.0\n\n    def reserve(self, f_name, l_name, amt_paid):\n        self.first_name = f_name\n        self.last_name = l_name\n        self.paid = amt_paid\n\n    def is_empty(self):\n        return self.first_name == ""\n\n    def print_seat(self):\n        print(f"{self.first_name} {self.last_name}, Paid: {self.paid:.2f}")\n\navailable_seats = []\nfor i in range(3):\n    available_seats.append(Seat())\n\navailable_seats[1].reserve("Ana", "Diaz", 150.0)\n\nfor i in range(len(available_seats)):\n    if available_seats[i].is_empty():\n        print(f"{i}: empty")\n    else:\n        print(f"{i}:", end=" ")\n        available_seats[i].print_seat()',
       walkthrough: [

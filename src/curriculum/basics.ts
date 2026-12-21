@@ -1,11 +1,8 @@
+// Topic: variables and assignment, identifiers, print() with commas, end=" ", "\n" and "\t", input() (always a
+// string), int(input()) and float(input()), the first errors, f"{x:.2f}", arithmetic and precedence, // and %,
+// compound operators, type(), abs(), min()/max(). No branching, loops, lists or def yet.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 2 (ch 3): variables and assignment, identifiers, print() with commas, end=" ", "\n" and "\t",
-// input() (always a string), int(input()) and float(input()), SyntaxError/ValueError/NameError/TypeError, floats and
-// f"{x:.2f}" output, + - * / ** with precedence, // and %, compound operators (+= -= *= /= %=), type().
-// From her Module 2 and 3 slides: abs(), min()/max() with several numbers, int() float() str() as constructors (empty
-// call gives 0, 0.0, ''), int(2.9) cuts off the decimals, and bool -> int -> float in mixed math.
-// The book never uses round() or sep= in this module, so lessons don't either. No branching, loops, lists or def yet.
 export const basics: Concept = {
   id: 'basics',
   title: 'Variables and expressions',
@@ -18,10 +15,10 @@ export const basics: Concept = {
     'comments with #',
   ],
   banned: [
-    'if/elif/else (Module 4)', 'for and while loops (Modules 5 and 8)', 'lists and tuples (Module 3)',
-    'string slicing and indexing (Module 3)', 'string methods like .upper() and .split() (they come in later modules)',
-    'def and writing functions (Module 6)', 'import math or random (Module 5)', 'round() (not taught in Module 2)',
-    'print(..., sep=...) (not taught in Module 2)', 'list comprehension', 'lambda',
+    'if/elif/else', 'for and while loops', 'lists and tuples',
+    'string slicing and indexing', 'string methods like .upper() and .split() (they come in later modules)',
+    'def and writing functions', 'import math or random', 'round()',
+    'print(..., sep=...)', 'list comprehension', 'lambda',
   ],
   lessons: [
     {

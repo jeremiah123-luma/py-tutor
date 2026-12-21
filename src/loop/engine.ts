@@ -6,7 +6,7 @@ import { gradeFeedback } from './feedback';
 import type { CodeQuote, Concept, GradeResult, Lesson, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
 import { ServerError, noteError, type TutorAsk, type TutorMeta } from './api';
 import { record, sub, withLast } from './progress';
-import { isFinalMore } from '../curriculum/final-tryit';
+import { isExtraMore } from '../curriculum/extra-tryit';
 
 /** True on the steps where the editor holds his own code (everything else shows the lesson example). */
 export function isWriting(step: SessionState['step']) {
@@ -160,9 +160,9 @@ export class Session {
   private scripted(text: string, highlightLines?: number[]) {
     this.push({ role: 'tutor', text, highlightLines, scripted: true });
   }
-  /** A Final practice problem borrows a lesson's screen: it must not touch that lesson's progress or mastery. */
+  /** A Extra practice problem borrows a lesson's screen: it must not touch that lesson's progress or mastery. */
   private get borrowed() {
-    return isFinalMore(this.state.more);
+    return isExtraMore(this.state.more);
   }
   private saveLast() {
     if (this.borrowed) return;

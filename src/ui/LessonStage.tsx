@@ -3,8 +3,7 @@ import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
-import { SourceTag } from './SourceTag';
-import { FinalPrompt } from './FinalPrompt';
+import { PracticePrompt } from './PracticePrompt';
 
 export interface LessonStageProps {
   lesson: Lesson;
@@ -27,20 +26,18 @@ export interface LessonStageProps {
   /** This Try it problem is starred to redo from scratch later; onStar flips it. */
   starred?: boolean;
   onStar?: () => void;
-  /** A Final practice problem on this screen, in place of the lesson's Try it: its set, its place in the set, and
+  /** A Extra practice problem on this screen, in place of the lesson's Try it: its set, its place in the set, and
    * the ways to the next problem and back to the set. */
-  final?: FinalOnStage;
+  extra?: ExtraOnStage;
 }
 
-export interface FinalOnStage {
+export interface ExtraOnStage {
   set: string;
   title: string;
   on: number;
   of: number;
   /** What the button to the next problem says when that problem is the second part of this question: "On to Part B". */
   nextLabel?: string;
-  /** Her own question, word for word. */
-  official?: boolean;
   layout?: 'indent';
   note?: string;
   /** Open problem n of the set (1 = the first). */
@@ -67,7 +64,7 @@ function Meta({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-ink-2">{children}</p>;
 }
 
-export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore, starred, onStar, final }: LessonStageProps) {
+export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore, starred, onStar, extra }: LessonStageProps) {
   const hintList = step === 'talkthrough' ? lesson.talkthrough.hints : lesson.doit.hints;
   const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask the tutor for help';
   const total = lesson.walkthrough.length;
@@ -116,26 +113,26 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       {starred ? 'Starred to redo' : 'Star to redo later'}
     </button>
   );
-  // On a Final practice problem: which set and which problem, and the way back to the set.
-  const finalTag = final && (
+  // On a Extra practice problem: which set and which problem, and the way back to the set.
+  const extraSetTag = extra && (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-ink-2">
       <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium tracking-wide text-accent uppercase">
-        {final.official ? 'Official practice exam' : 'Final practice'} · {final.on} of {final.of}
+        Extra practice · {extra.on} of {extra.of}
       </span>
-      <button type="button" onClick={final.onSet} className="press inline-flex items-center gap-1 underline decoration-line-strong underline-offset-4 hover:text-ink">
+      <button type="button" onClick={extra.onSet} className="press inline-flex items-center gap-1 underline decoration-line-strong underline-offset-4 hover:text-ink">
         <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
-        Back to {final.set}
+        Back to {extra.set}
       </button>
-      {final.parts && (
+      {extra.parts && (
         <span role="group" aria-label="Parts of this question" className="inline-flex rounded-full border border-line-strong p-0.5 text-xs font-medium">
-          {final.parts.map((pt) => (
+          {extra.parts.map((pt) => (
             <button
               key={pt.on}
               type="button"
-              aria-current={pt.on === final.on ? 'page' : undefined}
-              disabled={pt.on === final.on}
-              onClick={() => final.onGo(pt.on)}
-              className={`press rounded-full px-2.5 py-0.5 ${pt.on === final.on ? 'bg-accent text-[#111]' : 'text-ink-2 hover:text-ink'}`}
+              aria-current={pt.on === extra.on ? 'page' : undefined}
+              disabled={pt.on === extra.on}
+              onClick={() => extra.onGo(pt.on)}
+              className={`press rounded-full px-2.5 py-0.5 ${pt.on === extra.on ? 'bg-accent text-[#111]' : 'text-ink-2 hover:text-ink'}`}
             >
               {pt.label}
             </button>
@@ -144,26 +141,26 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       )}
     </p>
   );
-  const finalAfterPass = final && (
+  const extraAfterPass = extra && (
     <>
-      {final.on < final.of ? (
-        <Button variant="primary" onClick={() => final.onGo(final.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-          {final.nextLabel ?? 'Next problem'}
+      {extra.on < extra.of ? (
+        <Button variant="primary" onClick={() => extra.onGo(extra.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+          {extra.nextLabel ?? 'Next problem'}
         </Button>
       ) : (
-        <Button variant="primary" onClick={final.onSet} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+        <Button variant="primary" onClick={extra.onSet} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
           Back to the set
         </Button>
       )}
-      {final.on < final.of && (
-        <Button variant="ghost" size="sm" onClick={final.onSet}>
+      {extra.on < extra.of && (
+        <Button variant="ghost" size="sm" onClick={extra.onSet}>
           Back to the set
         </Button>
       )}
     </>
   );
   // After a pass: the Quick check is next, with a way straight on to the next skill.
-  const afterPass = final ? finalAfterPass : onQuiz ? (
+  const afterPass = extra ? extraAfterPass : onQuiz ? (
     <>
       <Button data-tour="lesson-quiz" variant="primary" onClick={onQuiz} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
         Quick check
@@ -248,7 +245,6 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         <>
           <Meta>Your turn to explain. No code needed yet.</Meta>
           <Voice>{lesson.talkthrough.prompt}</Voice>
-          <SourceTag id={lesson.talkthrough.id} />
         </>
       );
       actions = (
@@ -271,20 +267,20 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'check':
       body = (
         <>
-          {finalTag}
+          {extraSetTag}
           <Meta>
             <span className="inline-flex items-center gap-1.5 text-ok">
-              {final && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
+              {extra && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
               All tests pass.
             </span>
           </Meta>
           <Voice>
-            {final
+            {extra
               ? passReason === 'sameCode'
                 ? 'Still passing. To really test yourself, tap Start over and write it again from a blank editor.'
                 : lastClean
-                  ? `Clean pass, first check and no hints. ${final.title} is ticked on the set’s list.${final.nextLabel ? ' Part B uses what you just wrote.' : ''}`
-                  : `That works, and ${final.title} is ticked on the set’s list. On the final there are no hints and one try, so star it and write it again from scratch later.`
+                  ? `Clean pass, first check and no hints. ${extra.title} is ticked on the set’s list.${extra.nextLabel ? ' Part B uses what you just wrote.' : ''}`
+                  : `That works, and ${extra.title} is ticked on the set’s list. Star it and write it again from scratch later to make it stick.`
               : PASS_REASON[passReason ?? (lastClean ? 'notTalked' : 'notClean')]}
           </Voice>
           {starBtn}
@@ -295,12 +291,12 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'doit':
       body = (
         <>
-          {final ? finalTag : extraTag}
-          {final ? (
+          {extra ? extraSetTag : extraTag}
+          {extra ? (
             <>
-              <Meta>{final.official ? 'Her question, word for word. Press Check when you think it works.' : 'Written like her final asks. Press Check when you think it works.'}</Meta>
-              <FinalPrompt text={lesson.doit.prompt} layout={final.layout} />
-              {final.note && <Meta>{final.note}</Meta>}
+              <Meta>Press Check when you think it works.</Meta>
+              <PracticePrompt text={lesson.doit.prompt} layout={extra.layout} />
+              {extra.note && <Meta>{extra.note}</Meta>}
             </>
           ) : (
             <>
@@ -308,9 +304,8 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
               <Voice>{lesson.doit.prompt}</Voice>
             </>
           )}
-          {!final?.note && lesson.doit.prompt.includes('input()') && !/input\(\) with no prompt/.test(lesson.doit.prompt) && <Meta>Use input() with no prompt text inside the brackets, just like zyBooks, or the tests won’t match.</Meta>}
+          {!extra?.note && lesson.doit.prompt.includes('input()') && !/input\(\) with no prompt/.test(lesson.doit.prompt) && <Meta>Use input() with no prompt text inside the brackets, or the tests won’t match.</Meta>}
           {starBtn}
-          <SourceTag id={lesson.doit.id} />
         </>
       );
       actions = onHint ? (
@@ -323,7 +318,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       body = (
         <>
           <Voice>You’ve got this one. That’s two clean passes in a row.</Voice>
-          <Meta>It’s in your mastered list. The practice exam will keep checking it.</Meta>
+          <Meta>It’s in your mastered list. The practice test will keep checking it.</Meta>
           {starBtn}
         </>
       );

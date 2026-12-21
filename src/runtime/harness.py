@@ -4,7 +4,7 @@ import ast, builtins, inspect, io, json, os, shutil, sys, traceback
 
 WORK = "/home/pyodide/work"
 
-# Constructs CS 100 hasn't covered (by default). Concepts can narrow or widen this.
+# Constructs the lessons don't use yet (by default). Concepts can narrow or widen this.
 BANNED_NODES = {
     "ListComp": "list comprehension",
     "DictComp": "dict comprehension",
@@ -37,7 +37,7 @@ FRIENDLY = {
 }
 
 
-# Dunder methods CS 100 doesn't teach (only __init__ is in Module 11).
+# Dunder methods the lessons don't teach yet (only __init__).
 _ALLOWED_DUNDERS = {"__init__"}
 
 def banned_used(code, extra_allowed=()):
@@ -73,7 +73,7 @@ def banned_used(code, extra_allowed=()):
     return sorted(set(found))
 
 def style_notes(code, extra_allowed=()):
-    """Correct Python the course hasn't taught yet: passes, but the student should know."""
+    """Correct Python the lesson isn't practicing: passes, but the learner should know."""
     try:
         tree = ast.parse(code)
     except SyntaxError:
@@ -81,9 +81,9 @@ def style_notes(code, extra_allowed=()):
     notes = []
     kinds = {type(n).__name__ for n in ast.walk(tree)}
     if "With" in kinds:
-        notes.append("You used with open(...). That works, but class teaches f = open(...) and f.close(), so write it that way on the final.")
+        notes.append("You used with open(...). That is good Python. These lessons use f = open(...) and f.close() so you can see the file being closed, so try that here too.")
     if ("Try" in kinds or "TryStar" in kinds) and "try" not in extra_allowed:
-        notes.append("You used try/except. That works, but the course hasn't covered it yet, so solve it without try on the final.")
+        notes.append("You used try/except. That works, and it has its own topic later. Try solving this one without it.")
     return notes
 
 def _reset_dir(files):
@@ -163,7 +163,7 @@ def run(code, stdin=None, files=None, check=None, trace=False):
             starved[0] = True
             raise EOFError("EOF when reading a line")
         starved[0] = False
-        return lines.pop(0)  # zyBooks: prompt is printed, the typed input is not
+        return lines.pop(0)  # as in most autograders: the prompt is printed, the typed input is not
 
     g = {"__name__": "__main__", "__builtins__": builtins}
     old_out, old_err, old_input = sys.stdout, sys.stderr, builtins.input

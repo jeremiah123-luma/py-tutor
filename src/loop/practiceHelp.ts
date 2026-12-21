@@ -1,4 +1,4 @@
-// The tutor in Final practice: a chat on the side about the question or coding problem on screen. A "what does this
+// The tutor in Extra practice: a chat on the side about the question or coding problem on screen. A "what does this
 // print?" question goes the Quick check way (no answer until he has answered). A coding problem sends the problem,
 // his code and his last test results, and the tutor coaches without writing the solution.
 import { askTutor, CapError, ServerError } from './api';
@@ -7,7 +7,7 @@ import type { ConceptId, DrillQuestion, GradeResult, Problem } from '../types';
 
 export type Turn = { role: 'tutor' | 'learner'; text: string };
 
-export type FinalAsk =
+export type PracticeAsk =
   | { kind: 'short'; q: DrillQuestion; mode: QuizHelpMode; given?: string | number; asked?: string }
   | { kind: 'code'; problem: Problem; code: string; grade: GradeResult | null; asked: string; explainTests?: boolean };
 
@@ -18,7 +18,7 @@ const failText = (e: unknown) => {
 };
 
 /** Streams the reply through onText. Resolves with a message to show instead when it could not answer. */
-export async function finalHelp(where: { concept: ConceptId; subskill: string }, ask: FinalAsk, history: Turn[], onText: (all: string) => void, signal?: AbortSignal): Promise<string | null> {
+export async function practiceHelp(where: { concept: ConceptId; subskill: string }, ask: PracticeAsk, history: Turn[], onText: (all: string) => void, signal?: AbortSignal): Promise<string | null> {
   let all = '';
   const stream = (d: string) => {
     all += d;

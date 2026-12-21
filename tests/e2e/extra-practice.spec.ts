@@ -1,25 +1,25 @@
-// Every Final practice set done right, in a real browser: each typed trace answer counts as right and the score is
+// Every Extra practice set done right, in a real browser: each typed trace answer counts as right and the score is
 // perfect; each write-it problem opens as a Try it and its reference passes in the browser's Python; the set's page
 // ticks it. Then the ways it can go wrong on a Try it: wrong code, broken code, an empty editor, Back, a reload.
-//   E2E_FINAL=1 npx playwright test tests/e2e/final-practice.spec.ts --project=laptop
+//   E2E_FINAL=1 npx playwright test tests/e2e/extra-practice.spec.ts --project=laptop
 import { expect, test, type Page } from '@playwright/test';
-import { finalSets } from '../../src/curriculum/final-practice';
-import { finalTryItsOf } from '../../src/curriculum/final-tryit';
+import { extraSets } from '../../src/curriculum/extra-practice';
+import { extraTryItsOf } from '../../src/curriculum/extra-tryit';
 import { signInApi, skipTour } from './account';
 
-test.skip(!process.env.E2E_FINAL, 'set E2E_FINAL=1 to run every Final practice set');
+test.skip(!process.env.E2E_FINAL, 'set E2E_FINAL=1 to run every Extra practice set');
 test.setTimeout(10 * 60_000);
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-async function openFinal(page: Page) {
+async function openExtra(page: Page) {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
-  await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Final practice' })).toBeVisible();
+  await page.getByRole('button', { name: 'Extra practice', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'Extra practice' })).toBeVisible();
   await page.waitForTimeout(1200); // let the list finish rising in
 }
 
@@ -36,13 +36,13 @@ async function write(page: Page, code: string) {
   if (code) await page.keyboard.insertText(code);
 }
 
-for (const set of finalSets) {
+for (const set of extraSets) {
   test(`${set.title}: every trace answer right, every write-it passes as a Try it`, async ({ page }, info) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const shot = (name: string) => page.screenshot({ path: `test-results/final-${info.project.name}-${set.id}-${name}.png`, fullPage: true });
-    await openFinal(page);
-    if (set === finalSets[0]) await shot('list');
+    await openExtra(page);
+    if (set === extraSets[0]) await shot('list');
     await openSet(page, set.title);
     await shot('set');
 
@@ -77,13 +77,13 @@ for (const set of finalSets) {
       await expect(page.getByRole('button', { name: /What does this print\?/ })).toHaveCount(0);
     }
 
-    const problems = finalTryItsOf(set.id);
+    const problems = extraTryItsOf(set.id);
     if (!problems.length) return;
     await page.getByRole('button', { name: new RegExp(esc(problems[0].title)) }).click();
     await page.waitForTimeout(900);
     for (let k = 0; k < problems.length; k++) {
       const t = problems[k];
-      await expect(page.getByText(`${set.official ? 'Official practice exam' : 'Final practice'} · ${k + 1} of ${problems.length}`)).toBeVisible();
+      await expect(page.getByText(`${set.official ? 'Official practice test' : 'Extra practice'} · ${k + 1} of ${problems.length}`)).toBeVisible();
       // it is a Try it screen, with no lesson steps and nothing of the lesson it sits on
       await expect(page.getByRole('button', { name: 'Check my code' })).toBeVisible();
       await expect(page.locator('[data-tour="lesson-steps"]')).toHaveCount(0);
@@ -117,11 +117,11 @@ for (const set of finalSets) {
 test('a write-it Try it when things go wrong: wrong code, broken code, nothing typed, Back, a reload, a star', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  const set = finalSets.find((s) => s.official)!;
-  const problems = finalTryItsOf(set.id);
+  const set = extraSets.find((s) => s.official)!;
+  const problems = extraTryItsOf(set.id);
   const q40 = problems.find((t) => t.problem.id === 'op-40')!;
   const shot = (name: string) => page.screenshot({ path: `test-results/final-${info.project.name}-errors-${name}.png`, fullPage: true });
-  await openFinal(page);
+  await openExtra(page);
   await openSet(page, set.title);
   await expect(page.getByText('These are the real ones.')).toBeVisible();
   await page.getByRole('button', { name: new RegExp(esc(q40.title)) }).click();
@@ -174,16 +174,16 @@ test('a write-it Try it when things go wrong: wrong code, broken code, nothing t
 
   // Back again is the list of sets, and again is Home, where the star is under Redo later
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Final practice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Extra practice' })).toBeVisible();
   await page.goBack();
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await expect(page.getByText(q40.title).first()).toBeVisible();
 
   // reloading on a write-it problem opens Home, not the lesson it borrows the screen of
-  await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Extra practice', exact: true }).first().click();
   await openSet(page, set.title);
   await page.getByRole('button', { name: new RegExp(esc(problems[0].title)) }).click();
-  await expect(page.getByText('Official practice exam · 1 of 7')).toBeVisible();
+  await expect(page.getByText('Official practice test · 1 of 7')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await expect(page.locator('[data-tour="lesson-steps"]')).toHaveCount(0);

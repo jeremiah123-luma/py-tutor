@@ -42,7 +42,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
       </p>
       {grade.bannedUsed.length > 0 && (
         <p className="rounded-lg bg-fix-bg px-3 py-2 text-sm text-fix">
-          This uses {grade.bannedUsed.join(', ')}, which class hasn’t covered. The exam only allows what was taught, so let’s
+          This uses {grade.bannedUsed.join(', ')}, which this lesson hasn’t taught yet, so let’s
           solve it without that.
         </p>
       )}
@@ -222,7 +222,7 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
             onChange={(e) => onProgramInputChange(e.target.value)}
             rows={3}
             spellCheck={false}
-            placeholder={'One value per line,\nlike zyBooks'}
+            placeholder="One value per line"
             className="min-h-[4.5rem] flex-1 resize-none rounded-md border border-line bg-code-bg px-2.5 py-2 font-code text-[13.5px] leading-relaxed placeholder:font-ui placeholder:text-ink-3 focus-visible:border-accent"
           />
         </label>

@@ -1,23 +1,21 @@
 # py-tutor
 
-Live at **https://pytutor.jeremiahsleman.com** (the old workers.dev address redirects there).
+Live at **https://pytutor.jeremiahsleman.com**
 
-A Python tutor I built to get ready for my CS 100 final at NJIT. It covers the whole course in the order our zyBook teaches it (Modules 2 to 11), with extra depth on what the final leans on most: dictionaries, files, and classes.
+A Python tutor that makes you write the code. It starts at your first variable and goes through classes and exceptions, with extra depth on dictionaries, files, and classes.
 
-| Topic | |
+| | Topics |
 |---|---|
-| The final's big three | Dictionaries, Files, Classes |
-| Earlier topics | Basics, Strings and lists, Branching, For loops, Functions, String methods, While loops |
+| The big three | Dictionaries, Files, Classes |
+| The rest | Basics, Strings and lists, Branching, For loops, Functions, String methods, While loops, Exceptions |
 
-That's 10 topics and 63 lessons. Every lesson runs through the same loop: a plain definition, an example, a line-by-line walkthrough, a talk-through where I explain my approach in my own words, then I write the code and real tests grade it, looping until I have it down. After a pass there's a five-question **Quick check** (315 multiple-choice questions in all), and the best score sticks.
+Every lesson runs through the same loop: a plain definition, an example, a line-by-line walkthrough, a talk-through where you explain your approach in your own words, then you write the code and real tests grade it, looping until you have it down. After a pass there's a **Quick check**, and the best score sticks.
 
-The lesson screen has an editor, a console with zyBooks-style program input, and tests that show expected vs. actual output with whitespace visible.
+The lesson screen has an editor, a console that takes program input up front, and tests that show expected vs. actual output with whitespace visible. There is also a timed **practice test**, open-ended **extra practice** sets, a cheat sheet, and a visualizer that steps through any program.
 
-There's also a **practice exam** that mixes the big three with review questions from earlier topics, and practice questions for each topic on Home.
+The tutor never hands over a full solution. It gives hints and points at the line to fix. Reference answers are stripped out of the shipped site at build time, so they can't be dug out of the browser either.
 
-The tutor never hands over a full solution. It gives hints and points at the line to fix, and it flags anything beyond what the course covered. The reference answers are stripped out of the shipped site at build time, so they can't be dug out of the browser either.
-
-Accounts are a username and password or **Sign in with Google**, and progress syncs across devices. New visitors get a short kinetic-type intro, and real wins, like a passing check, send a WebGL distortion wave through the screen. The colours, type, voice, and motion are written down in [BRAND.md](BRAND.md).
+Accounts are a username and password or Sign in with Google, and progress syncs across devices. The colours, type, voice, and motion are written down in [BRAND.md](BRAND.md).
 
 Built with Claude Code as a pair programmer.
 
@@ -25,10 +23,11 @@ Built with Claude Code as a pair programmer.
 | Part | What |
 |---|---|
 | Python | Pyodide in a Web Worker, entirely in the browser. Runaway loops are stopped after 3 s by swapping in a pre-warmed spare worker. |
-| Grader | Each test gets fresh globals and a fresh file system. Checks stdout, files written, and asserts on objects. An AST check flags constructs outside CS 100. |
-| Tutor | Claude (Opus 5.5) streamed through a Cloudflare Worker. The reply streams first, then a small JSON block for the on-screen "what you nailed / what to fix" cards. |
+| Grader | Each test gets fresh globals and a fresh file system. Checks stdout, files written, and asserts on objects. An AST check flags constructs the lessons have not taught yet. |
+| Tutor | Claude (Sonnet 5.5) streamed through a Cloudflare Worker. The reply streams first, then a small JSON block for the on-screen "what you nailed / what to fix" cards. |
 | Look and feel | React, Tailwind, Motion. The intro is kinetic type and motion in Geist; the success wave is a fragment shader on a canvas over the panel, with a CSS fallback and nothing at all under reduced motion. |
-| Progress | IndexedDB, synced to Workers KV (merged across devices). A skill counts as mastered after two clean passes in a row, at least one of them typed. |\n| Accounts | Username and password (salted hashes, rate-limited sign-in) or Google sign-in (ID tokens verified against Google's keys). A monthly AI budget for the class is tracked in a Durable Object. |
+| Progress | IndexedDB, synced to Workers KV (merged across devices). A skill counts as mastered after two clean passes in a row, at least one of them typed. |
+| Accounts | Username and password (salted hashes, rate-limited sign-in) or Google sign-in (ID tokens verified against Google's keys). A monthly AI budget is tracked in a Durable Object. |
 
 ## Run locally
 ```

@@ -1,4 +1,4 @@
-// Step-through player, like the zyBooks animations: plays the example one executed line at a time,
+// Step-through player: plays the example one executed line at a time,
 // showing that line's explanation, the variables after it ran, and the output so far.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, X } from 'lucide-react';

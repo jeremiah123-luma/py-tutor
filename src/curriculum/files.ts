@@ -1,12 +1,7 @@
+// Topic: open() and close(), read/readline/readlines, for line in f, write(), modes, paths, counting, and
+// functions that take file names. The lessons spell out close() instead of using `with`, so the closing is visible.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 9 (ch 10): f = open(...), explicit f.close(), read/readline/readlines, for line in f,
-// write() takes strings only, modes "r" "w" "a". The book never uses `with`, so lessons don't either.
-// The instructor's Module 9 slides add read(n) and the cursor, "r+" and "rt", write() returning the number of
-// characters, relative vs absolute paths, counting characters/words/lines, and her lab's shape: a function that gets
-// an input file name and an output file name as parameters. The last two lessons teach those.
-// Hidden test: every file the program opened is closed by the end. Reading without close() still prints the right thing,
-// but the course (and the final) expects f.close() every time.
 const ALL_CLOSED =
   'import io\nfor _v in list(globals().values()):\n    if isinstance(_v, io.IOBase):\n        assert _v.closed, "A file is still open when the program ends. Call f.close() once you are done with it."';
 // Hidden test for a function: runs the call while watching open(), then checks every file it opened was closed.
@@ -526,7 +521,7 @@ export const files: Concept = {
       subskill: 'file-functions',
       title: 'A function that reads one file and writes another',
       define: [
-        'File questions on the final often come as a function. You get the name of a file to read and the name of a file to write, and you fill in the rest.',
+        'File tasks often come as a function. You get the name of a file to read and the name of a file to write, and you fill in the rest.',
         'Picture a clerk with two notebooks. They read a line from the first, write the matching line in the second, then move on to the next line.',
         'def pack_list(in_name, out_name): takes both file names as parameters. Inside, open(in_name) reads and open(out_name, "w") writes.',
         'Use the parameter, not a fixed name. open(in_name) opens whatever file the caller passed in. open("in_name") looks for a file called in_name.',

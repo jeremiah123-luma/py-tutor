@@ -5,7 +5,7 @@ import { AnimatePresence } from 'motion/react';
 import type { Concept, ConceptId, DrillQuestion, Progress } from './types';
 import { concepts as conceptMap, conceptOrder } from './curriculum';
 import { hasMore, moreFor, withMore } from './curriculum/more';
-import { finalParts, finalTryIt, finalTryItsOf, isFinalMore } from './curriculum/final-tryit';
+import { extraParts, extraTryIt, extraTryItsOf, isExtraMore } from './curriculum/extra-tryit';
 import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
@@ -32,9 +32,9 @@ import { releaseMediaAudioSession } from './intro/sound';
 import { HomeScreen } from './screens/HomeScreen';
 import { LessonScreen } from './screens/LessonScreen';
 import { DrillScreen } from './screens/DrillScreen';
-import { FinalPracticeScreen, type FinalBest } from './screens/FinalPracticeScreen';
-import { FinalSetScreen } from './screens/FinalSetScreen';
-import { finalSets } from './curriculum/final-practice';
+import { ExtraPracticeScreen, type ExtraBest } from './screens/ExtraPracticeScreen';
+import { ExtraSetScreen } from './screens/ExtraSetScreen';
+import { extraSets } from './curriculum/extra-practice';
 import { AuthScreen } from './screens/AuthScreen';
 import { AdminScreen } from './screens/AdminScreen';
 import { CapDialog } from './ui/CapDialog';
@@ -73,7 +73,7 @@ import { track, trackingOn } from './loop/track';
 type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
-/** Quick check questions from the earlier topics: the practice exam mixes in a few, since the final is cumulative. */
+/** Quick check questions from the earlier topics: the practice test mixes in a few, so earlier topics stay fresh. */
 const REVIEW_POOL = () => CONCEPTS.filter((c) => !FOCUS.includes(c.id)).flatMap((c) => c.lessons.flatMap((l) => quizzes[c.id]?.[l.subskill] ?? []));
 /** Every Quick check question in a topic, in lesson order (Practice questions on Home shuffles them). */
 const PRACTICE = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.flatMap((l) => quizzes[c.id]?.[l.subskill] ?? [])])) as Record<ConceptId, DrillQuestion[]>;
@@ -87,7 +87,7 @@ const runner = () => (runnerSingleton ??= browserRunner());
 
 /**
  * Where "Continue" goes, in order: the lesson in progress; the next unmastered lesson in the topic he's working
- * in; then the final's main topics (lessons not tried, then tried but not mastered); then the earlier topics the
+ * in; then the big three (lessons not tried, then tried but not mastered); then the earlier topics the
  * same way. So finishing a Basics lesson keeps him in Basics, and nobody is sent to Basics while a main topic
  * still has unmastered work.
  */
@@ -189,8 +189,8 @@ export default function App() {
     setScreen('viz');
   };
   const state = useSession(session);
-  // a Final practice problem on the lesson screen, in place of the lesson's own Try it
-  const finalNow = finalTryIt(state?.more);
+  // a Extra practice problem on the lesson screen, in place of the lesson's own Try it
+  const extraNow = extraTryIt(state?.more);
   usePointerParallax();
 
   const setProgress = useCallback((p: Progress) => {
@@ -348,7 +348,7 @@ export default function App() {
     setScreen('home');
   };
 
-  // A fresh practice exam: it opens on its start screen, and the clock starts from there.
+  // A fresh practice test: it opens on its start screen, and the clock starts from there.
   const [drillRun, setDrillRun] = useState(0);
   const newDrill = () => {
     runner();
@@ -357,34 +357,34 @@ export default function App() {
     setDrillRun((n) => n + 1);
     setScreen('drill');
   };
-  // Final practice: the list of sets, or one set running on the practice exam screen (no clock).
-  const [finalSet, setFinalSet] = useState<string | null>(null);
-  const [finalRun, setFinalRun] = useState(0);
-  const finalStore = (id: string) => saved<SavedDrill>(`py-tutor.final.${account?.id ?? ''}.${id}`);
-  const finalBestStore = saved<FinalBest>(`py-tutor.final-best2.${account?.id ?? ''}`);
+  // Extra practice: the list of sets, or one set running on the practice test screen (no clock).
+  const [extraSet, setExtraSet] = useState<string | null>(null);
+  const [extraRun, setExtraRun] = useState(0);
+  const extraStore = (id: string) => saved<SavedDrill>(`py-tutor.final.${account?.id ?? ''}.${id}`);
+  const extraBestStore = saved<ExtraBest>(`py-tutor.final-best2.${account?.id ?? ''}`);
   // inside a set: its page (the trace questions and the write-it problems), or the trace questions running
-  const [finalTrace, setFinalTrace] = useState(false);
-  const openFinal = (id: string | null, trace = false) => {
+  const [extraTrace, setExtraTrace] = useState(false);
+  const openExtra = (id: string | null, trace = false) => {
     if (id) runner();
     stopEverything();
-    setFinalSet(id);
-    setFinalTrace(!!id && trace);
-    setFinalRun((n) => n + 1);
+    setExtraSet(id);
+    setExtraTrace(!!id && trace);
+    setExtraRun((n) => n + 1);
     setScreen('final');
     window.scrollTo(0, 0);
   };
   /** A set's write-it problem, on the Try it screen (it sits on the first lesson of its topic). */
-  const openFinalProblem = (more: number) => {
-    const t = finalTryIt(more);
+  const openExtraProblem = (more: number) => {
+    const t = extraTryIt(more);
     if (!t || !conceptMap[t.problem.concept]?.lessons[0]) return;
     track('final:write', t.problem.id);
-    setFinalSet(t.set.id);
-    setFinalTrace(false);
+    setExtraSet(t.set.id);
+    setExtraTrace(false);
     startLesson(t.problem.concept, 0, more);
   };
   /** Which of a set's write-it problems have passed their tests (the passing code is kept on this device). */
-  const finalPassed = (more: number) => {
-    const t = finalTryIt(more);
+  const extraPassed = (more: number) => {
+    const t = extraTryIt(more);
     const sub0 = t && conceptMap[t.problem.concept]?.lessons[0]?.subskill;
     return !!t && sub0 !== undefined && !!passedStore(account?.id ?? '', t.problem.concept, `${sub0}~more${more}`).load();
   };
@@ -410,7 +410,7 @@ export default function App() {
     reopened.current = account.id;
     const o = openStore(account.id).load();
     const c = o && Object.hasOwn(conceptMap, o.concept) ? conceptMap[o.concept as ConceptId] : undefined;
-    // a practice exam in progress comes first: its clock is still running
+    // a practice test in progress comes first: its clock is still running
     const d = saved<SavedDrill>(`py-tutor.drill.${account.id}`).load();
     if (d?.drill?.short && Array.isArray(d.codes) && d.codes.length === d.drill.coding?.length && typeof d.end === 'number' && screen === 'home') {
       runner();
@@ -425,8 +425,8 @@ export default function App() {
   useEffect(() => {
     if (!unlocked || !account || reopened.current !== account.id) return;
     const store = openStore(account.id);
-    // a Final practice problem only borrows a lesson's screen: a reload must not reopen that lesson
-    if (screen === 'lesson' && session && !isFinalMore(session.state.more)) store.save({ concept: session.concept.id, index: session.state.lessonIndex });
+    // a Extra practice problem only borrows a lesson's screen: a reload must not reopen that lesson
+    if (screen === 'lesson' && session && !isExtraMore(session.state.more)) store.save({ concept: session.concept.id, index: session.state.lessonIndex });
     else if (screen === 'home' || screen === 'lesson') store.clear();
   }, [screen, session, unlocked, account]);
 
@@ -457,23 +457,23 @@ export default function App() {
         inner.current = true;
       } else inner.current = false;
       setFeedbackOpen(false);
-    } else if (screen === 'final' && finalSet) {
+    } else if (screen === 'final' && extraSet) {
       // the trace questions go back to the set's page (the drill decides); the set's page goes back to the list
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
-      if (finalTrace) window.dispatchEvent(new Event('py-tutor:back'));
-      else openFinal(null);
+      if (extraTrace) window.dispatchEvent(new Event('py-tutor:back'));
+      else openExtra(null);
     } else if (screen === 'drill') {
       // the exam decides (it asks first if there are answers); keep the entry until it actually leaves
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
       window.dispatchEvent(new Event('py-tutor:back'));
     } else if (screen === 'viz') setScreen(viz?.from === 'lesson' && session ? 'lesson' : 'home');
-    else if (screen === 'lesson' && session && isFinalMore(session.state.more)) {
-      // a Final practice problem goes back to its set, not Home
+    else if (screen === 'lesson' && session && isExtraMore(session.state.more)) {
+      // a Extra practice problem goes back to its set, not Home
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
-      openFinal(finalTryIt(session.state.more)?.set.id ?? null);
+      openExtra(extraTryIt(session.state.more)?.set.id ?? null);
     }
     else if (screen === 'practice' && practiceFrom === 'cheat') {
       window.history.pushState({ pyInner: true }, ''); // still on an inner screen: keep its entry
@@ -635,7 +635,7 @@ export default function App() {
     onReplayTour: () => {
       if (!account) return;
       track('tour:replay');
-      if (screen === 'drill' && !window.confirm('Leave the practice exam? Your answers so far will be lost.')) return;
+      if (screen === 'drill' && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
       resetTour(account.id);
       setAccount((a) => (a ? { ...a, tours: [] } : a));
       void tourReset().catch(() => undefined);
@@ -712,15 +712,15 @@ export default function App() {
             track('drill:start');
             newDrill();
           }}
-          onFinal={() => {
+          onExtra={() => {
             track('final:open');
-            openFinal(null);
+            openExtra(null);
           }}
           starred={starredKeys(progress).flatMap((s) => {
             const c = conceptMap[s.concept];
             const index = c ? c.lessons.findIndex((l) => l.subskill === s.subskill) : -1;
             if (!c || index < 0 || (s.more && !hasMore(c.lessons[index]!, s.more))) return []; // a problem that no longer exists
-            const fin = finalTryIt(s.more);
+            const fin = extraTryIt(s.more);
             if (fin) return [{ key: s.key, title: fin.title, topic: fin.set.title, extra: 0, mastered: false }];
             return [{ key: s.key, title: c.lessons[index]!.title, topic: c.title, extra: s.more, mastered: sub(progress, s.concept, s.subskill).mastered }];
           })}
@@ -731,7 +731,7 @@ export default function App() {
             if (!s || !c || index < 0) return;
             track('star:redo', key);
             // straight to Try it with the starter code: written again from scratch
-            if (isFinalMore(s.more)) setFinalSet(finalTryIt(s.more)?.set.id ?? null);
+            if (isExtraMore(s.more)) setExtraSet(extraTryIt(s.more)?.set.id ?? null);
             const session = startLesson(s.concept, index, s.more);
             session.goTo('doit');
             session.startOver();
@@ -788,33 +788,32 @@ export default function App() {
           draftKey={`py-tutor.msg.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
           onStep={(dir) => {
             if (dir === 'back') session.back();
-            else if (finalNow) openFinal(finalNow.set.id);
+            else if (extraNow) openExtra(extraNow.set.id);
             else if (state.step === 'check' || state.step === 'mastered' || state.step === 'quiz') nextSkill();
             else session.next();
           }}
           onHint={() => void session.hint()}
-          more={finalNow ? undefined : { on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
-          final={
-            finalNow && {
-              set: finalNow.set.title,
-              title: finalNow.title,
-              on: finalNow.on,
-              of: finalNow.of,
-              official: finalNow.set.official,
+          more={extraNow ? undefined : { on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
+          extra={
+            extraNow && {
+              set: extraNow.set.title,
+              title: extraNow.title,
+              on: extraNow.on,
+              of: extraNow.of,
               // "op-37a" then "op-37b": the next problem is Part B of this question
               nextLabel: (() => {
-                const next = finalTryItsOf(finalNow.set.id)[finalNow.on]?.problem.id;
-                const here = /^(.*\d)a$/.exec(finalNow.problem.id);
+                const next = extraTryItsOf(extraNow.set.id)[extraNow.on]?.problem.id;
+                const here = /^(.*\d)a$/.exec(extraNow.problem.id);
                 return here && next === `${here[1]}b` ? 'On to Part B' : undefined;
               })(),
-              layout: finalNow.problem.layout,
-              note: finalNow.problem.note,
+              layout: extraNow.problem.layout,
+              note: extraNow.problem.note,
               onGo: (n) => {
-                const next = finalTryItsOf(finalNow.set.id)[n - 1];
-                if (next) openFinalProblem(next.more);
+                const next = extraTryItsOf(extraNow.set.id)[n - 1];
+                if (next) openExtraProblem(next.more);
               },
-              onSet: () => openFinal(finalNow.set.id),
-              parts: finalParts(finalNow),
+              onSet: () => openExtra(extraNow.set.id),
+              parts: extraParts(extraNow),
             }
           }
           starred={!!progress.stars?.[starKey(session.concept.id, session.lesson.subskill, state.more ?? 0)]?.on}
@@ -825,12 +824,12 @@ export default function App() {
             setProgress(withStar(progressRef.current, key, on));
             toast(on ? 'Starred. It’s on Home under Redo later.' : 'Star taken off.', { duration: 3000 });
           }}
-          onMore={finalNow ? undefined : (n) => {
+          onMore={extraNow ? undefined : (n) => {
             if (n) track('more:open', `${session.concept.id}/${session.lesson.subskill}`);
             startLesson(session.concept.id, state.lessonIndex, n);
           }}
           onBack={goHome}
-          lessons={finalNow ? undefined : {
+          lessons={extraNow ? undefined : {
             done: conceptMap[session.concept.id]!.lessons.map((l) => sub(progress, session.concept.id, l.subskill).mastered),
             onOpen: (i) => {
               if (i === state.lessonIndex && !state.more) return;
@@ -846,11 +845,11 @@ export default function App() {
             if (next !== progressRef.current) setProgress(next);
           }}
           quizSaveKey={`py-tutor.quiz.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
-          quiz={finalNow ? [] : quizFor(session.concept.id, session.lesson.subskill)}
+          quiz={extraNow ? [] : quizFor(session.concept.id, session.lesson.subskill)}
           quizHelp={(q, mode, given, onText, signal, extra) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal, extra)}
           onQuizScore={(right, of) => setProgress(recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of))}
           quizDoneLabel={session.hasNextLesson ? 'Next skill' : conceptOrder[conceptOrder.indexOf(session.concept.id) + 1] ? 'Next topic' : 'Back to Home'}
-          onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: finalNow ? finalNow.title : session.lesson.title })}
+          onVisualize={(code, files) => openViz('lesson', { code, files, stdin: programInput, from: extraNow ? extraNow.title : session.lesson.title })}
         />
         </Reveal>
       )}
@@ -863,48 +862,48 @@ export default function App() {
         </Reveal>
       )}
 
-      {screen === 'final' && !finalSet && (
-        <Reveal key={`final-list-${finalRun}-${visit}`}>
-          <FinalPracticeScreen
-            sets={finalSets}
-            best={finalBestStore.load() ?? {}}
-            inProgress={(id) => !!finalStore(id).load()}
-            written={(id) => finalTryItsOf(id).filter((t) => finalPassed(t.more)).length}
+      {screen === 'final' && !extraSet && (
+        <Reveal key={`final-list-${extraRun}-${visit}`}>
+          <ExtraPracticeScreen
+            sets={extraSets}
+            best={extraBestStore.load() ?? {}}
+            inProgress={(id) => !!extraStore(id).load()}
+            written={(id) => extraTryItsOf(id).filter((t) => extraPassed(t.more)).length}
             onOpen={(id) => {
               track('final:set', id);
-              openFinal(id);
+              openExtra(id);
             }}
             onExit={goHome}
           />
         </Reveal>
       )}
 
-      {screen === 'final' && finalSet && !finalTrace && (() => {
-        const set = finalSets.find((x) => x.id === finalSet);
+      {screen === 'final' && extraSet && !extraTrace && (() => {
+        const set = extraSets.find((x) => x.id === extraSet);
         if (!set) return null;
         return (
-          <Reveal key={`final-set-${set.id}-${finalRun}-${visit}`}>
-            <FinalSetScreen
+          <Reveal key={`final-set-${set.id}-${extraRun}-${visit}`}>
+            <ExtraSetScreen
               set={set}
-              problems={finalTryItsOf(set.id).map((t) => ({ more: t.more, title: t.title, topic: conceptMap[t.problem.concept]?.title ?? '', passed: finalPassed(t.more), starred: !!progress.stars?.[starKey(t.problem.concept, conceptMap[t.problem.concept]?.lessons[0]?.subskill ?? '', t.more)]?.on }))}
-              best={(finalBestStore.load() ?? {})[set.id]}
-              traceInProgress={!!finalStore(set.id).load()}
+              problems={extraTryItsOf(set.id).map((t) => ({ more: t.more, title: t.title, topic: conceptMap[t.problem.concept]?.title ?? '', passed: extraPassed(t.more), starred: !!progress.stars?.[starKey(t.problem.concept, conceptMap[t.problem.concept]?.lessons[0]?.subskill ?? '', t.more)]?.on }))}
+              best={(extraBestStore.load() ?? {})[set.id]}
+              traceInProgress={!!extraStore(set.id).load()}
               onTrace={() => {
                 track('final:trace', set.id);
-                openFinal(set.id, true);
+                openExtra(set.id, true);
               }}
-              onProblem={openFinalProblem}
-              onBack={() => openFinal(null)}
+              onProblem={openExtraProblem}
+              onBack={() => openExtra(null)}
               onHome={goHome}
             />
           </Reveal>
         );
       })()}
 
-      {screen === 'final' && finalSet && finalTrace && (() => {
-        const set = finalSets.find((x) => x.id === finalSet);
+      {screen === 'final' && extraSet && extraTrace && (() => {
+        const set = extraSets.find((x) => x.id === extraSet);
         if (!set || !set.short.length) return null;
-        const store = finalStore(set.id);
+        const store = extraStore(set.id);
         const resume = store.load();
         // the questions always come from the set as it is now (a fixed answer reaches a set already in progress); a
         // saved run is picked up only if it is for exactly these questions. The write-it problems are Try it
@@ -913,19 +912,19 @@ export default function App() {
         const ids = (d: { short: { id: string }[]; coding: { problem: { id: string } }[] }) => [...d.short.map((q) => q.id), '|', ...d.coding.map((c) => c.problem.id)].join(',');
         const ok = !!resume?.drill?.short && Array.isArray(resume.drill.coding) && Array.isArray(resume.codes) && ids(resume.drill) === ids(fresh);
         return (
-          <Reveal key={`final-${set.id}-${finalRun}-${visit}`}>
+          <Reveal key={`final-${set.id}-${extraRun}-${visit}`}>
             <DrillScreen
               drill={fresh}
               practice={{ title: set.title }}
               resume={ok ? { ...resume!, drill: fresh } : null}
               store={store}
               grade={(code, problem) => runner().grade(code, problem.tests, [])}
-              onExit={() => openFinal(set.id)}
-              onAgain={() => openFinal(set.id, true)}
+              onExit={() => openExtra(set.id)}
+              onAgain={() => openExtra(set.id, true)}
               onScore={(right, total) => {
-                const all = finalBestStore.load() ?? {};
+                const all = extraBestStore.load() ?? {};
                 const was = all[set.id];
-                if (!was || right >= was.right) finalBestStore.save({ ...all, [set.id]: { right, total } });
+                if (!was || right >= was.right) extraBestStore.save({ ...all, [set.id]: { right, total } });
               }}
               conceptTitle={(id) => conceptMap[id]?.title ?? id}
               tutorWhere={(concept) => ({ concept, subskill: conceptMap[concept]?.lessons[0]?.subskill ?? '' })}

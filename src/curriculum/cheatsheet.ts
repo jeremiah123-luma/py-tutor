@@ -583,7 +583,7 @@ export const cheatsheet: CheatSection[] = [
         trap: true,
       },
       {
-        code: 'email = "ana@njit.edu"\nprint(email.index("@"), email.count("n"))',
+        code: 'email = "ana@main.edu"\nprint(email.index("@"), email.count("n"))',
         out: '3 2',
         note: 'index() finds like find(), but a missing value crashes (ValueError)',
         trap: true,

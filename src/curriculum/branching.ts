@@ -1,9 +1,7 @@
+// Topic: if, else, elif, relational and logical operators, ranges, nested ifs, = vs ==, precedence.
+// Loops and def come later, so no lesson or answer uses them.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 4 (ch 5): if and if-else with == != (5.4), relational operators and multi-branch
-// if/elif/else for ranges plus operator chaining (5.5), and/or/not and Booleans (5.6), ranges with gaps (5.7),
-// independent ifs vs elif and nested ifs (5.8), comparing types and = vs == errors (5.9), precedence (5.10).
-// Loops and def come in Modules 5 and 6, so no lesson or answer uses them.
 export const branching: Concept = {
   id: 'branching',
   title: 'Branching',
@@ -15,8 +13,8 @@ export const branching: Concept = {
     'strings, lists, tuples, indexing and slicing', 'len()', 'input().split()',
   ],
   banned: [
-    'for loops and range() (Module 5)', 'while loops (Module 8)', 'def and functions (Module 6)',
-    'string methods like .lower() .upper() .find() (Module 7; input().split() is fine)', 'dictionaries (Module 10)',
+    'for loops and range()', 'while loops', 'def and functions',
+    'string methods like .lower() .upper() .find() (Module 7; input().split() is fine)', 'dictionaries',
     'list comprehension', 'lambda', 'try/except', 'match/case',
   ],
   lessons: [
@@ -93,7 +91,7 @@ export const branching: Concept = {
         'An 8 year old is not under 3, so for them under 13 really means 3 to 12. The same way, elif speed < 30 really covers 10 to 29.',
         'else at the bottom is the everyone else line. It has no question. It catches whatever is left, which here is 60 and up.',
         'The catch is the order. Put speed < 60 first and a speed of 5 would match it and print Windy, because Python stops at the first True.',
-        'Your zyBook says: elif means "else if". Python tests the branches from top to bottom and runs only the first one that is True.',
+        'Official terms: elif means "else if". Python tests the branches from top to bottom and runs only the first one that is True.',
       ].join('\n'),
       example: 'speed = 45\nif speed < 10:\n    print("Calm")\nelif speed < 30:\n    print("Breezy")\nelif speed < 60:\n    print("Windy")\nelse:\n    print("Storm warning")\nprint("Done")',
       walkthrough: [
@@ -308,7 +306,7 @@ export const branching: Concept = {
         'input() always hands you a string. The string "1" and the number 1 are not equal. Use int() first when you mean a number.',
         'Do not use == on numbers with a decimal point, called floats. 0.1 + 0.2 comes out as 0.30000000000000004, so it does not equal 0.3.',
         'Lists are equal when every item matches, in order. Strings also work with <: "apple" < "banana" is True, because a comes before b.',
-        'Your zyBook says: == is the equality operator and asks "are these equal?", while = is assignment and stores a value.',
+        'Official terms: == is the equality operator and asks "are these equal?", while = is assignment and stores a value.',
       ].join('\n'),
       example: 'answer = "Yes"\nprint(answer == "yes")\nprint(answer != "no")\nprint(0.1 + 0.2 == 0.3)\nprint([1, 2, 3] == [1, 2, 3])\nprint("apple" < "banana")\nif answer == "Yes":\n    print("Thanks for confirming")',
       walkthrough: [

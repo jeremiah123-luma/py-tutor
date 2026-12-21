@@ -10,10 +10,10 @@
     "preview": "vite preview",
     "assets": "node scripts/copy-assets.mjs",
     "predev": "node scripts/copy-assets.mjs",
-    "prebuild": "node scripts/copy-assets.mjs && node scripts/question-lines.mjs",
+    "prebuild": "node scripts/copy-assets.mjs",
     "test": "vitest run",
     "worker:dev": "wrangler dev --local --local-upstream localhost:8787",
-    "check": "node scripts/question-lines.mjs && tsc -b && vitest run",
+    "check": "tsc -b && vitest run",
     "check:live": "E2E_URL=https://pytutor.jeremiahsleman.com playwright test --project=laptop --project=phone",
     "deploy": "npm run check && npm run build && wrangler deploy && node scripts/after-deploy.mjs"
   },

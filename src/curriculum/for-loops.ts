@@ -1,9 +1,7 @@
+// Topic: for over lists and strings, range(), trackers, nested loops, changing items by index, math and random.
+// while loops come later.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 5 (ch 6): for item in container (lists, strings), range() with 1, 2 or 3 arguments,
-// trackers while iterating (count, max/min, append to a new list), nested lists and nested for loops,
-// range(len(...)) to change items, the copy [:] when removing while looping, import math, import random,
-// random.randint / randrange / seed. The instructor skips enumerate(), any(), all(); while loops come in Module 8.
 export const forLoops: Concept = {
   id: 'for-loops',
   title: 'for loops',
@@ -15,8 +13,8 @@ export const forLoops: Concept = {
     'if/elif/else', 'strings, lists, tuples, slicing, in / not in', 'f-strings with :.2f', 'int() float() str() input()', 'input().split() to get a list of words',
   ],
   banned: [
-    'while loops, break, continue (Module 8)', 'def and writing functions (Module 6)', 'other string methods like .upper() .join() (Module 7)',
-    'enumerate(), any(), all() (skipped by the instructor)', 'dictionaries (Module 10)', 'list comprehension', 'lambda',
+    'while loops, break, continue', 'def and writing functions', 'other string methods like .upper() .join()',
+    'enumerate(), any(), all()', 'dictionaries', 'list comprehension', 'lambda',
   ],
   lessons: [
     {

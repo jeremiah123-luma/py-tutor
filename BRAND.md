@@ -1,12 +1,12 @@
 # py-tutor brand identity
 
 ## What it is
-py-tutor is a Python tutor for NJIT's CS 100 final: dictionaries, file I/O, and classes. It puts the lesson, the editor, the tests, and the tutor on one screen, and the tutor coaches without ever writing your code.
+py-tutor is a Python tutor for people learning to write code, with extra depth on dictionaries, file I/O, and classes. It puts the lesson, the editor, the tests, and the tutor on one screen, and the tutor coaches without ever writing your code.
 
 **The line:** No more three tabs and two apps just to learn Python.
 
 ### The problem it solves
-Studying for CS 100 usually means zyBooks in one tab, the lecture slides in another, a chatbot in a third, and an editor on the side. Every switch costs you your place. The chatbot is the worst of it: it hands over the answer, you learn nothing, and the course counts it as cheating.
+Learning Python usually means a textbook in one tab, videos in another, a chatbot in a third, and an editor on the side. Every switch costs you your place. The chatbot is the worst of it: it hands over the answer, you learn nothing, and the skill never becomes yours.
 
 ### Why it's better
 | The usual way | py-tutor |
@@ -15,13 +15,13 @@ Studying for CS 100 usually means zyBooks in one tab, the lecture slides in anot
 | A chatbot writes the code | The tutor points at the line to fix and asks the right question. You write every line. |
 | Paste into an IDE to see if it works | Check my code runs real tests in the browser, free, as often as you want |
 | Guess what the program is doing | Visualize steps through any program and shows every variable and object |
-| Generic Python | Lined up with our zyBook chapter by chapter, plus a timed 18-question practice exam |
+| Read about it | Write it in every lesson, plus a timed 18-question practice test |
 
 ## Voice
 Talk like a classmate who already gets it, not like a textbook or a startup.
-- **Short and concrete.** Name the thing: "three tabs and two apps", "Check my code", "Dec 19".
+- **Short and concrete.** Name the thing: "three tabs and two apps", "Check my code".
 - **Plain words.** "Your code", "the line to fix", "free". No "leverage", "seamless", "empower", "unlock".
-- **A little attitude is fine.** "Chatbots hand you the answer. That's the problem." / "just like zyBooks (just better ;)"
+- **A little attitude is fine.** "Chatbots hand you the answer. That's the problem."
 - **Honest about limits.** It never says it writes code, never promises a grade.
 - **Every control names its action.** "Run", "Check my code", "Next line", "Ask the tutor about this". Errors say what went wrong and the way out.
 
@@ -30,8 +30,7 @@ Messaging, in order of weight:
 2. It coaches. You code.
 3. Check your code. Free, every time.
 4. Watch your code think.
-5. Study in the car.
-6. Built for Dec 19.
+6. Learn it by writing it.
 
 ### From one student to another
 py-tutor is made by a student for students, so it talks like one. Hype a win, keep a miss light, never lecture.
@@ -45,7 +44,7 @@ py-tutor is made by a student for students, so it talks like one. Hype a win, ke
 - After feedback is sent: "Sent. Thank you. We're working on it as soon as possible."
 - A near miss on Check my code says exactly what's off in plain words ("your output is just missing an apostrophe"), never a lecture about the wrong thing.
 
-The practice exam stays plain ("Right.", "Not quite."): it should feel like the real final.
+The practice test stays plain ("Right.", "Not quite."): it is a test.
 Bug fixes are never listed one by one in What's new: one line says "we fixed bugs".
 
 **Our emoji**
@@ -117,7 +116,7 @@ Tones:
 | Tone | Colour | When |
 |---|---|---|
 | success | green | a passing Check my code |
-| iridescent | violet → pink → lilac → sky | mastering a skill, handing in the practice exam, "Get started" at the end of the intro |
+| iridescent | violet → pink → lilac → sky | mastering a skill, handing in the practice test, "Get started" at the end of the intro |
 
 It plays only on a real success or a deliberate tap. Never on load, never on a timer, never on a failure.
 
@@ -130,9 +129,9 @@ Scenes:
 1. **The mark builds.** One bar grows on the night gradient, the `>` unfolds out of it like a fan (ghost rays spread and fold away), the `_` slides out, a lilac flash shows the mark in outline, then it goes solid, shrinks, and types `py-tutor` beside itself. Selection blocks (violet, pink, sky, lilac) sweep the letters; a caret blinks at the end.
 2. **The topic wheel.** A ring of rounded gradient bars spins and zooms out around a card that springs through `{ }` Dictionaries, `open()` Files, `class` Classes.
 3. **The old way drifts apart.** App windows float out to the corners behind "No more three tabs and two apps just to learn Python.", then gather to the centre and vanish.
-4. **Statements.** One screen. / the lesson, editor, tests, and tutor side by side / It coaches. You code. / chatbots hand you the answer / Check your code. Free. / Watch your code think. / Study in the car. / Built for Dec 19.
+4. **Statements.** One screen. / the lesson, editor, tests, and tutor side by side / It coaches. You code. / chatbots hand you the answer / Check your code. Free. / Watch your code think. / Study in the car. / Learn it by writing it.
 
-Every headline carries one short plain line under it that names the problem or says what it means (the mark: "The Python tutor for CS 100."; the tabs: "zyBooks in one tab, the slides in another..."; each topic card shows what it covers). The line fades up after the headline lands and drops away before the headline exits.
+Every headline carries one short plain line under it that names the problem or says what it means (the mark: "A Python tutor that makes you write it."; the tabs: "A textbook in one tab, videos in another..."; each topic card shows what it covers). The line fades up after the headline lands and drops away before the headline exits.
 
 The statement grammar (from Raison):
 - **Enter:** hard cuts alternate with slabs wiping up. Lines rise out of masks, top first on a cut and bottom first on a wipe.

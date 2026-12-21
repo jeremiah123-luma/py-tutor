@@ -53,12 +53,12 @@ test('every screen', async ({ page }, info) => {
   await page.getByRole('button', { name: 'Quick check', exact: true }).first().click();
   await shot('quick-check', false);
 
-  // Home > Practice questions, Practice exam, Visualize
+  // Home > Practice questions, Practice test, Visualize
   await home();
   await page.getByRole('button', { name: /Practice questions/ }).first().click();
   await shot('practice-questions', false);
   await home();
-  await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+  await page.getByRole('button', { name: 'Practice test', exact: true }).click();
   await shot('exam-start');
   await page.getByRole('button', { name: 'Start the clock' }).click();
   await shot('exam-q1', false);

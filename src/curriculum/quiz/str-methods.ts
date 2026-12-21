@@ -216,9 +216,9 @@ export const strMethodsQuiz: Record<string, DrillQuestion[]> = {
       concept: 'str-methods',
       kind: 'predict',
       prompt: 'What does this print?',
-      code: 'print("NJIT2027".isalnum())\nprint("NJIT 2027".isalnum())\nprint("NJIT2027".isalpha())\nprint("NJIT".isalpha())\nprint(" \\n ".isspace())',
+      code: 'print("NASA2027".isalnum())\nprint("NASA 2027".isalnum())\nprint("NASA2027".isalpha())\nprint("NASA".isalpha())\nprint(" \\n ".isspace())',
       answer: 'True\nFalse\nFalse\nTrue\nTrue',
-      explain: 'The space in "NJIT 2027" is not a letter or digit, so isalnum() is False. isalpha() wants letters only, so the digits make it False and "NJIT" is True. Spaces and newlines are both whitespace, so isspace() is True.',
+      explain: 'The space in "NASA 2027" is not a letter or digit, so isalnum() is False. isalpha() wants letters only, so the digits make it False and "NASA" is True. Spaces and newlines are both whitespace, so isspace() is True.',
     },
     {
       id: 'q-sm-check-methods-4',

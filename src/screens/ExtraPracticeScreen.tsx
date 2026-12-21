@@ -1,17 +1,17 @@
-// Final practice: the open-ended sets (src/curriculum/final-practice.ts). Pick a set to open its page: the trace
+// Extra practice: the open-ended sets (src/curriculum/extra-practice.ts). Pick a set to open its page: the trace
 // questions run on the practice exam screen with no clock, the write-it problems open as Try it problems. The best
 // trace score per set and the code that passed are kept on this device.
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
-import type { FinalSet } from '../curriculum/final-practice';
+import type { ExtraSet } from '../curriculum/extra-practice';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 
-export type FinalBest = Record<string, { right: number; total: number }>;
+export type ExtraBest = Record<string, { right: number; total: number }>;
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-export function FinalPracticeScreen({ sets, best, inProgress, written, onOpen, onExit }: { sets: FinalSet[]; best: FinalBest; inProgress: (id: string) => boolean; /** How many of a set's write-it problems have passed. */ written: (id: string) => number; onOpen: (id: string) => void; onExit: () => void }) {
+export function ExtraPracticeScreen({ sets, best, inProgress, written, onOpen, onExit }: { sets: ExtraSet[]; best: ExtraBest; inProgress: (id: string) => boolean; /** How many of a set's write-it problems have passed. */ written: (id: string) => number; onOpen: (id: string) => void; onExit: () => void }) {
   const reduce = useReducedMotion();
   const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 14 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.55, delay: 0.05 + i * 0.06, ease: EASE } });
   const total = sets.reduce((n, s) => n + s.short.length + s.coding.length, 0);
@@ -19,7 +19,7 @@ export function FinalPracticeScreen({ sets, best, inProgress, written, onOpen, o
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 bg-paper [transform:translateZ(0)] md:bg-paper/90 md:backdrop-blur-md">
         <TopBar
-          crumbs={['Final practice']}
+          crumbs={['Extra practice']}
           onHome={onExit}
           right={
             <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">
@@ -33,10 +33,10 @@ export function FinalPracticeScreen({ sets, best, inProgress, written, onOpen, o
           {total} questions in {sets.length} sets
         </motion.p>
         <motion.h1 {...rise(0)} className="mt-1 font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">
-          Final practice
+          Extra practice
         </motion.h1>
         <motion.p {...rise(1)} className="mt-3 max-w-[60ch] text-[0.9375rem] text-ink-2">
-          Built from her practice final and her three practice exams. The first set is her practice final’s five written questions in her exact words; the rest are new problems in the same shapes. Every answer is typed: say exactly what the code prints, or write the code and let the tests check it. Ints, floats and strings in every set.
+          Open-ended sets for when the lessons are done. Say exactly what the code prints, or write the code and let the tests check it. Ints, floats and strings come up throughout.
         </motion.p>
         <ul className="mt-8 flex flex-col gap-3" aria-label="Sets">
           {sets.map((s, i) => {
@@ -48,12 +48,9 @@ export function FinalPracticeScreen({ sets, best, inProgress, written, onOpen, o
               <motion.li key={s.id} {...rise(2 + i)}>
                 <button
                   onClick={() => onOpen(s.id)}
-                  className={`lift press group flex w-full items-center gap-4 rounded-2xl border bg-surface p-5 text-left ${s.official ? 'border-accent/50 hover:border-accent' : 'border-line hover:border-line-strong'}`}
+                  className={`lift press group flex w-full items-center gap-4 rounded-2xl border bg-surface p-5 text-left border-line hover:border-line-strong`}
                 >
                   <span className="min-w-0 flex-1">
-                    {s.official && (
-                      <span className="mb-2 inline-flex rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium tracking-wide text-accent uppercase">Her exact questions</span>
-                    )}
                     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className="text-md font-semibold tracking-[-0.02em]">{s.title}</span>
                       <span className="tnum text-sm text-ink-3">

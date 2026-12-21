@@ -1,13 +1,7 @@
+// Topic: try/except for runtime errors, several handlers and their order, except ... as e, else, finally, raise,
+// errors leaving a function, and retry loops. Custom exception classes need inheritance, which these lessons skip.
 import type { Concept } from '../types';
 
-// Matches zyBooks Module 12 (Week 14, Exceptions): try/except for errors found while the program runs (ValueError
-// from int(input()), ZeroDivisionError, KeyError, IndexError, FileNotFoundError), several handlers and their order,
-// except ... as e, else, finally, raise (in functions and in a class method that checks its input), and an exception
-// leaving a function and reaching its caller. Custom exception classes need inheritance, which CS 100 never teaches,
-// so lessons raise the built-in ValueError only. This is the last topic, so every lesson leans on earlier ones.
-// Her Module 12 slides teach the bare except: first (it catches everything), then naming the type, a tuple of types in
-// one handler, except Exception as ex: as a last catch-all, a while True retry loop with break, IndexError from
-// parts[1], syntax vs runtime ("erroneous state") errors, the default exception handler, and her list of error types.
 export const exceptions: Concept = {
   id: 'exceptions',
   title: 'Exceptions',

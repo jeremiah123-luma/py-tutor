@@ -1,0 +1,285 @@
+// Bigger write-it problems: a class, a module that uses it, dictionaries, files and error handling, several of them
+// in two parts. Same rules as the other coding problems: the reference passes every test, every wrong answer fails
+// one (tests/extra-practice.test.ts).
+// Prompt layout "indent": a line that starts with four spaces is code or output, "- " starts a bullet, the rest is text.
+import type { ExamProblem } from '../types';
+import { closes } from './extra-practice-coding';
+
+const py = (...lines: string[]) => lines.join('\n');
+
+const LIBRARY = py(
+  'class Playlist:',
+  '    """A named playlist and the artist of each of its songs."""',
+  '    def __init__(self, title):',
+  '        self.title = title',
+  '        self.songs = {}',
+  '    def add_song(self, song, artist):',
+  '        self.songs[song] = artist',
+  '    def lines(self):',
+  '        result = []',
+  '        for song in self.songs:',
+  '            result.append(song + " (" + self.songs[song] + ")")',
+  '        return result',
+);
+
+const TOTALS = py(
+  'def read_sales(filename):',
+  '    totals = {}',
+  '    source = open(filename, "r")',
+  '    for line in source:',
+  '        for sale in line.split():',
+  '            parts = sale.split("=")',
+  '            item = parts[0]',
+  '            if item in totals:',
+  '                totals[item] += int(parts[1])',
+  '            else:',
+  '                totals[item] = int(parts[1])',
+  '    source.close()',
+  '    return totals',
+);
+
+const SALES = 'tea=4 bagel=2 juice=9\nbagel=5 tea=1 soup=12\n';
+const ROAD = "['Night Drive (Vela)', 'Low Tide (Oren Park)']";
+
+export const extraWritten: ExamProblem[] = [
+  {
+    id: 'xw-playlist',
+    concept: 'classes',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'Write only the class. The tests make playlists and call your methods.',
+    prompt: py(
+      'Part A. A playlist has a title and a set of songs, each with one artist. Define a class named Playlist with a docstring and these three methods:',
+      '- __init__ takes a string, title, and stores it in the attribute title. It also creates the attribute songs, starting as an empty dictionary.',
+      '- add_song takes two strings, song and artist, and stores the artist in songs under the song’s name.',
+      '- lines returns a list with one string per song, in the order they were added, written like this:',
+      '    Night Drive (Vela)',
+    ),
+    starter: '',
+    tests: [
+      { name: 'one song', check: 'p = Playlist("Road")\np.add_song("Night Drive", "Vela")\nprint(p.title, p.songs)\nprint(p.lines())', expectStdout: "Road {'Night Drive': 'Vela'}\n['Night Drive (Vela)']", why: 'Save title as self.title and make self.songs = {}. add_song stores songs[song] = artist. lines returns strings shaped like "Song (Artist)".' },
+      { name: 'two songs, in the order added', check: 'p = Playlist("Gym")\np.add_song("Up", "Kit")\np.add_song("Run", "Mo")\nprint(p.lines())', expectStdout: "['Up (Kit)', 'Run (Mo)']", why: 'One entry per song. Return the list, don’t print it.' },
+      { name: 'an empty playlist', check: 'p = Playlist("New")\nprint(p.lines())', expectStdout: '[]', hidden: true, why: 'With no songs yet, lines returns an empty list.' },
+      { name: 'two playlists stay apart', check: 'a = Playlist("A")\nb = Playlist("B")\na.add_song("X", "Y")\nprint(a.songs, b.songs)', expectStdout: "{'X': 'Y'} {}", hidden: true, why: 'Make songs inside __init__ as self.songs. A dictionary made on the class is shared by every playlist.' },
+      { name: 'has a docstring', check: 'assert Playlist.__doc__, "Write a docstring right under the class line."', hidden: true, why: 'A docstring is a string in triple quotes right under the class line.' },
+    ],
+    rubric: [],
+    hints: [
+      'Start with class Playlist: then a docstring in triple quotes, then def __init__(self, title):.',
+      'In __init__: self.title = title and self.songs = {}. In add_song: self.songs[song] = artist.',
+      'In lines: start an empty list, loop over self.songs, append song + " (" + self.songs[song] + ")", and return the list after the loop.',
+    ],
+    reference: LIBRARY,
+    wrong: [
+      py('class Playlist:', '    """A playlist."""', '    songs = {}', '    def __init__(self, title):', '        self.title = title', '    def add_song(self, song, artist):', '        self.songs[song] = artist', '    def lines(self):', '        result = []', '        for s in self.songs:', '            result.append(s + " (" + self.songs[s] + ")")', '        return result'),
+      py('class Playlist:', '    """A playlist."""', '    def __init__(self, title):', '        self.title = title', '        self.songs = {}', '    def add_song(self, song, artist):', '        self.songs[song] = artist', '    def lines(self):', '        result = []', '        for s in self.songs:', '            result.append(s + " " + self.songs[s])', '        return result'),
+      py('class Playlist:', '    def __init__(self, title):', '        self.title = title', '        self.songs = {}', '    def add_song(self, song, artist):', '        self.songs[song] = artist', '    def lines(self):', '        result = []', '        for s in self.songs:', '            result.append(s + " (" + self.songs[s] + ")")', '        return result'),
+    ],
+  },
+  {
+    id: 'xw-playlist-use',
+    concept: 'classes',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'A correct playlist.py is already there when your code runs.',
+    prompt: py(
+      'Part B. The class Playlist from Part A is saved in a file named playlist.py. Write code that:',
+      '- imports the playlist module',
+      '- makes a playlist titled Road',
+      '- adds Night Drive by Vela, then Low Tide by Oren Park',
+      '- prints the list that lines() returns',
+    ),
+    starter: '',
+    tests: [
+      { name: 'prints both songs', files: { 'playlist.py': LIBRARY }, expectStdout: ROAD, why: 'With import playlist, the class is playlist.Playlist. Add both songs, then print what lines() returns.' },
+      {
+        name: 'uses the module and adds both songs',
+        files: { 'playlist.py': LIBRARY },
+        check: py(
+          'import playlist as _m',
+          '_found = [v for v in globals().values() if isinstance(v, _m.Playlist)]',
+          'assert _found, "Make a Playlist object and keep it in a variable."',
+          'assert _found[0].title == "Road", "The title is Road."',
+          'assert _found[0].songs == {"Night Drive": "Vela", "Low Tide": "Oren Park"}, "Add Night Drive, then Low Tide, with add_song."',
+        ),
+        hidden: true,
+        why: 'Keep the playlist in a variable, title it Road, and call add_song once for each song.',
+      },
+    ],
+    rubric: [],
+    hints: [
+      'Line 1 is import playlist. After that the class is playlist.Playlist.',
+      'road = playlist.Playlist("Road"), then call road.add_song(song, artist) twice.',
+      'Last line: print(road.lines()). lines returns the list, so it has to be printed.',
+    ],
+    reference: py('import playlist', 'road = playlist.Playlist("Road")', 'road.add_song("Night Drive", "Vela")', 'road.add_song("Low Tide", "Oren Park")', 'print(road.lines())'),
+    wrong: [
+      py('import playlist', 'road = playlist.Playlist("Road")', 'road.add_song("Night Drive", "Vela")', 'print(road.lines())'),
+      py('import playlist', 'road = playlist.Playlist("Road")', 'road.add_song("Night Drive", "Vela")', 'road.add_song("Low Tide", "Oren Park")', 'road.lines()'),
+      py('import playlist', 'road = playlist.Playlist("Road")', 'road.add_song("Vela", "Night Drive")', 'road.add_song("Oren Park", "Low Tide")', 'print(road.lines())'),
+    ],
+  },
+  {
+    id: 'xw-by-letter',
+    concept: 'dictionaries',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'Write only the function. The tests call it.',
+    prompt: py(
+      'Write a function by_first_letter(text). text is a string of words separated by spaces or new lines.',
+      'Return a dictionary. Each key is a first letter, and its value is the list of different words that start with that letter, in the order they first appear. Treat capitals and lowercase as the same word, and store words in lowercase.',
+      'For example:',
+      '    by_first_letter("Sun sets and the sea sighs")',
+      'returns',
+      "    {'s': ['sun', 'sets', 'sea', 'sighs'], 'a': ['and'], 't': ['the']}",
+    ),
+    starter: 'def by_first_letter(text):\n',
+    tests: [
+      { name: 'the example', check: "_got = by_first_letter('Sun sets and the sea sighs')\nassert _got == {'s': ['sun', 'sets', 'sea', 'sighs'], 'a': ['and'], 't': ['the']}, 'Got ' + repr(_got)", why: 'Lowercase each word, use its first letter as the key, and add the word to that list only if it is not there yet.' },
+      { name: 'no word twice', check: "_got = by_first_letter('go go gum go')\nassert _got == {'g': ['go', 'gum']}, 'Got ' + repr(_got)", why: 'Check the word is not already in the list before you append it.' },
+      { name: 'capitals count as the same word', check: "_got = by_first_letter('Cat cat CAT dog')\nassert _got == {'c': ['cat'], 'd': ['dog']}, 'Got ' + repr(_got)", hidden: true, why: 'Lowercase the word before you use it.' },
+      { name: 'empty text', check: "_got = by_first_letter('')\nassert _got == {}, 'Got ' + repr(_got)", hidden: true, why: 'With no words the dictionary stays empty.' },
+    ],
+    rubric: [],
+    hints: [
+      'Start with an empty dictionary. text.split() gives every word, across lines too.',
+      'For each word: word = word.lower(), then letter = word[0]. If letter is not a key yet, set groups[letter] = [word].',
+      'Otherwise append the word only if it is not already in groups[letter]. Return the dictionary after the loop.',
+    ],
+    reference: py('def by_first_letter(text):', '    groups = {}', '    for word in text.split():', '        word = word.lower()', '        letter = word[0]', '        if letter not in groups:', '            groups[letter] = [word]', '        elif word not in groups[letter]:', '            groups[letter].append(word)', '    return groups'),
+    wrong: [
+      py('def by_first_letter(text):', '    groups = {}', '    for word in text.split():', '        letter = word[0]', '        if letter not in groups:', '            groups[letter] = [word]', '        elif word not in groups[letter]:', '            groups[letter].append(word)', '    return groups'),
+      py('def by_first_letter(text):', '    groups = {}', '    for word in text.split():', '        word = word.lower()', '        letter = word[0]', '        if letter not in groups:', '            groups[letter] = [word]', '        else:', '            groups[letter].append(word)', '    return groups'),
+      py('def by_first_letter(text):', '    groups = {}', '    for word in text.split():', '        word = word.lower()', '        groups[word[0]] = [word]', '    return groups'),
+    ],
+  },
+  {
+    id: 'xw-shortest-per-line',
+    concept: 'files',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'Write only the function. The tests call it with their own file names.',
+    prompt: py(
+      'Write a function shortest_per_line(source_name, result_name).',
+      'For each line of the source file, write that line’s shortest word to the result file, one word per line. If several words tie, keep the first one. Every line of the source file has at least one word.',
+      'For example, if the source file holds:',
+      '    the quick brown fox',
+      '    jumps over it',
+      'the result file holds',
+      '    the',
+      '    it',
+    ),
+    starter: 'def shortest_per_line(source_name, result_name):\n',
+    tests: [
+      { name: 'the example', files: { 'in.txt': 'the quick brown fox\njumps over it\n' }, check: py('shortest_per_line("in.txt", "out.txt")', '_got = open("out.txt").read()', 'assert _got.rstrip("\\n") == "the\\nit", "The result file holds " + repr(_got)'), why: 'One word per line, each followed by "\\n". On a tie the FIRST shortest word wins: the and fox are both 3 letters, and the is written.' },
+      { name: 'ties keep the first', files: { 'w.txt': 'cat dog emu\nab cd\n' }, check: py('shortest_per_line("w.txt", "o.txt")', '_got = open("o.txt").read()', 'assert _got.rstrip("\\n") == "cat\\nab", "The result file holds " + repr(_got)'), hidden: true, why: 'Use < when you compare lengths, so a later word of the same length does not replace the first.' },
+      { name: 'starts over on every line', files: { 'a.txt': 'a bb\nhello there\n' }, check: py('shortest_per_line("a.txt", "b.txt")', '_got = open("b.txt").read()', 'assert _got.rstrip("\\n") == "a\\nhello", "The result file holds " + repr(_got)'), hidden: true, why: 'Reset the shortest word for every line.' },
+      { name: 'closes both files', files: { 'in.txt': 'a bb\n' }, check: closes('shortest_per_line("in.txt", "out.txt")'), hidden: true, why: 'Close both files before the function ends.' },
+    ],
+    rubric: [],
+    hints: [
+      'Open the source to read and the result with "w". Loop over the lines and split() each one.',
+      'For each line start with shortest = words[0], then replace it only when len(word) < len(shortest).',
+      'After the inner loop, write shortest + "\\n". Close both files at the end.',
+    ],
+    reference: py('def shortest_per_line(source_name, result_name):', '    source = open(source_name, "r")', '    result = open(result_name, "w")', '    for line in source:', '        words = line.split()', '        shortest = words[0]', '        for word in words:', '            if len(word) < len(shortest):', '                shortest = word', '        result.write(shortest + "\\n")', '    source.close()', '    result.close()'),
+    wrong: [
+      py('def shortest_per_line(source_name, result_name):', '    source = open(source_name, "r")', '    result = open(result_name, "w")', '    for line in source:', '        words = line.split()', '        shortest = words[0]', '        for word in words:', '            if len(word) <= len(shortest):', '                shortest = word', '        result.write(shortest + "\\n")', '    source.close()', '    result.close()'),
+      py('def shortest_per_line(source_name, result_name):', '    source = open(source_name, "r")', '    result = open(result_name, "w")', '    for line in source:', '        words = line.split()', '        shortest = words[0]', '        for word in words:', '            if len(word) < len(shortest):', '                shortest = word', '        result.write(shortest)', '    source.close()', '    result.close()'),
+      py('def shortest_per_line(source_name, result_name):', '    source = open(source_name, "r")', '    result = open(result_name, "w")', '    for line in source:', '        words = line.split()', '        shortest = words[0]', '        for word in words:', '            if len(word) < len(shortest):', '                shortest = word', '        result.write(shortest + "\\n")', '    source.close()'),
+    ],
+  },
+  {
+    id: 'xw-total-prices',
+    concept: 'exceptions',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'Write only the function. The tests call it and type the inputs.',
+    prompt: py(
+      'Write a function total_prices(). It asks for prices with input("Price: ") until the user types done, then returns the total.',
+      'A price can have decimals. For anything that is not a number, print the text followed by "skipped" and keep asking. With no good prices, return 0.',
+      'A sample run of print(total_prices()):',
+      '    Price: 2.5',
+      '    Price: four',
+      '    four skipped',
+      '    Price: 3',
+      '    Price: done',
+      '    5.5',
+    ),
+    starter: 'def total_prices():\n',
+    tests: [
+      { name: 'the sample run', stdin: ['2.5', 'four', '3', 'done'], check: py('_r = total_prices()', 'assert _r == 5.5, "It returned " + repr(_r) + ". The good prices are 2.5 and 3."'), why: 'Turn the text into a float inside try, and in except ValueError print the text followed by "skipped".' },
+      { name: 'says what it skipped', stdin: ['$4', 'done'], expectStdout: 'Price: $4 skipped\nPrice: 0', check: 'print(total_prices())', why: 'Print the bad text, a space, then skipped. With nothing to add, the total is 0.' },
+      { name: 'done first', stdin: ['done'], check: py('_r = total_prices()', 'assert _r == 0, "It returned " + repr(_r)'), hidden: true, why: 'Check for done before you try to turn the text into a number.' },
+    ],
+    rubric: [],
+    hints: [
+      'Keep total = 0. Loop with while True, read text = input("Price: "), and break when text == "done".',
+      'try: total += float(text). except ValueError: print(text, "skipped").',
+      'Return total after the loop, not inside it.',
+    ],
+    reference: py('def total_prices():', '    total = 0', '    while True:', '        text = input("Price: ")', '        if text == "done":', '            break', '        try:', '            total += float(text)', '        except ValueError:', '            print(text, "skipped")', '    return total'),
+    wrong: [
+      py('def total_prices():', '    total = 0', '    while True:', '        text = input("Price: ")', '        if text == "done":', '            break', '        try:', '            total += int(text)', '        except ValueError:', '            print(text, "skipped")', '    return total'),
+      py('def total_prices():', '    total = 0', '    while True:', '        text = input("Price: ")', '        try:', '            total += float(text)', '        except ValueError:', '            print(text, "skipped")', '        if text == "done":', '            break', '    return total'),
+      py('def total_prices():', '    total = 0', '    while True:', '        text = input("Price: ")', '        if text == "done":', '            break', '        try:', '            total += float(text)', '        except ValueError:', '            print(text, "skipped")', '    print(total)'),
+    ],
+  },
+  {
+    id: 'xw-sales',
+    concept: 'files',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'Write only the function. The tests call it with their own files.',
+    prompt: py(
+      'Part A. Write a function read_sales(filename). Each line of the file holds sales written as item=count, separated by spaces:',
+      '    tea=4 bagel=2 juice=9',
+      '    bagel=5 tea=1 soup=12',
+      'Return a dictionary with each item’s total count. For the file above:',
+      "    {'tea': 5, 'bagel': 7, 'juice': 9, 'soup': 12}",
+    ),
+    starter: 'def read_sales(filename):\n',
+    tests: [
+      { name: 'the example', files: { 'sales.txt': SALES }, check: "_got = read_sales('sales.txt')\nassert _got == {'tea': 5, 'bagel': 7, 'juice': 9, 'soup': 12}, 'Got ' + repr(_got)", why: 'Split each line into pieces, split each piece on "=", and add int(count) to that item’s total.' },
+      { name: 'the same item many times', files: { 'c.txt': 'a=1 a=2\na=3 b=10\n' }, check: "_got = read_sales('c.txt')\nassert _got == {'a': 6, 'b': 10}, 'Got ' + repr(_got)", hidden: true, why: 'An item can repeat on one line and across lines. Turn the count into an int, then add.' },
+      { name: 'closes the file', files: { 'sales.txt': 'a=1\n' }, check: closes("read_sales('sales.txt')"), hidden: true, why: 'Close the file before the function returns.' },
+    ],
+    rubric: [],
+    hints: [
+      'Start with an empty dictionary and open the file. Loop over its lines, then over line.split().',
+      'sale.split("=") gives [item, count]. The count is text, so use int().',
+      'Add to the total if the item is already a key, otherwise set it. Close the file, then return.',
+    ],
+    reference: TOTALS,
+    wrong: [
+      py('def read_sales(filename):', '    totals = {}', '    source = open(filename, "r")', '    for line in source:', '        for sale in line.split():', '            parts = sale.split("=")', '            totals[parts[0]] = int(parts[1])', '    source.close()', '    return totals'),
+      py('def read_sales(filename):', '    totals = {}', '    source = open(filename, "r")', '    for line in source:', '        for sale in line.split():', '            parts = sale.split("=")', '            if parts[0] in totals:', '                totals[parts[0]] += parts[1]', '            else:', '                totals[parts[0]] = parts[1]', '    source.close()', '    return totals'),
+      py('def read_sales(filename):', '    totals = {}', '    source = open(filename, "r")', '    for line in source:', '        for sale in line.split():', '            parts = sale.split("=")', '            if parts[0] in totals:', '                totals[parts[0]] += int(parts[1])', '            else:', '                totals[parts[0]] = int(parts[1])', '    return totals'),
+    ],
+  },
+  {
+    id: 'xw-sales-use',
+    concept: 'dictionaries',
+    subskill: 'extra',
+    layout: 'indent',
+    note: 'Part B calls your Part A function, so paste your read_sales() at the top first. sales.txt is already there when your code runs.',
+    prompt: py(
+      'Part B. Use read_sales() on the file sales.txt. Print a list of the items that sold at least 7 in total, in the order they first appear. For the file in Part A:',
+      "    ['bagel', 'juice', 'soup']",
+    ),
+    starter: '# Paste your read_sales() from Part A here.\n\n\n# Part B goes below it.\n',
+    tests: [
+      { name: 'the example', files: { 'sales.txt': SALES }, expectStdout: "['bagel', 'juice', 'soup']", why: 'Call read_sales("sales.txt"), collect the items whose total is >= 7, and print the list. tea has 5, so it is left out.' },
+      { name: 'exactly 7 counts', files: { 'sales.txt': 'pie=3 cake=1\npie=4 roll=20\n' }, expectStdout: "['pie', 'roll']", hidden: true, why: '"At least 7" means >= 7.' },
+      { name: 'nothing sold enough', files: { 'sales.txt': 'pie=1 cake=2\n' }, expectStdout: '[]', hidden: true, why: 'When nothing reaches 7, print the empty list.' },
+    ],
+    rubric: [],
+    hints: ['totals = read_sales("sales.txt") gives you the dictionary.', 'Start an empty list, loop over totals, and append the item when totals[item] >= 7.', 'After the loop, print the list itself.'],
+    reference: py(TOTALS, '', 'totals = read_sales("sales.txt")', 'popular = []', 'for item in totals:', '    if totals[item] >= 7:', '        popular.append(item)', 'print(popular)'),
+    wrong: [
+      py(TOTALS, '', 'totals = read_sales("sales.txt")', 'popular = []', 'for item in totals:', '    if totals[item] > 7:', '        popular.append(item)', 'print(popular)'),
+      py(TOTALS, '', 'totals = read_sales("sales.txt")', 'for item in totals:', '    if totals[item] >= 7:', '        print(item)'),
+      py("print(['bagel', 'juice', 'soup'])"),
+    ],
+  },
+];

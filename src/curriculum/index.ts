@@ -20,7 +20,7 @@ export const concepts: Partial<Record<ConceptId, Concept>> = {
   exceptions,
 };
 /**
- * The order the app walks through: the final's main topics first (as before), then the earlier course topics in
- * course order (zyBooks Modules 2 to 12). Topics without lessons yet are left out.
+ * The order the app walks through: the big three first, then the other topics in
+ * course order. Topics without lessons yet are left out.
  */
 export const conceptOrder: ConceptId[] = [...FOCUS, ...CONCEPT_IDS.filter((id) => !FOCUS.includes(id))].filter((id) => (concepts[id]?.lessons.length ?? 0) > 0);

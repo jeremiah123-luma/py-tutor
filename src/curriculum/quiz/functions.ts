@@ -467,7 +467,7 @@ export const functionsQuiz: Record<string, DrillQuestion[]> = {
       id: 'q-fn-multiple-outputs-7',
       concept: 'functions',
       kind: 'choice',
-      prompt: 'You are writing def area(w, h):. Which docstring is written the way class teaches?',
+      prompt: 'You are writing def area(w, h):. Which docstring is written the conventional way?',
       choices: [
         "'''Return the area of a w by h rectangle.''' on the line right under def",
         "# returns the area, on the line above def",

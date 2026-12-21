@@ -1,9 +1,9 @@
-// The tutor in Final practice: a button in the top bar opens a chat on the side, it knows which question he is on,
+// The tutor in Extra practice: a button in the top bar opens a chat on the side, it knows which question they are on,
 // the page makes room for it on a laptop, and it is a sheet from the bottom on a phone.
 //   npx playwright test tests/e2e/final-tutor.spec.ts
 import { expect, test } from '@playwright/test';
-import { finalSets } from '../../src/curriculum/final-practice';
-import { finalTryItsOf } from '../../src/curriculum/final-tryit';
+import { extraSets } from '../../src/curriculum/extra-practice';
+import { extraTryItsOf } from '../../src/curriculum/extra-tryit';
 import { signInApi, skipTour } from './account';
 
 const SEP = '␞';
@@ -22,8 +22,8 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await signInApi(page);
   await page.goto('/');
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
-  await page.getByRole('button', { name: 'Final practice', exact: true }).first().click();
-  const set = finalSets.find((x) => x.short.some((q) => q.kind === 'predict'))!;
+  await page.getByRole('button', { name: 'Extra practice', exact: true }).first().click();
+  const set = extraSets.find((x) => x.short.some((q) => q.kind === 'predict'))!;
   await page.getByRole('button', { name: new RegExp(set.title) }).click();
   await page.getByRole('button', { name: /What does this print\?/ }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -69,8 +69,8 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await page.keyboard.press('Escape');
   await expect(side).toHaveCount(0);
 
-  // a write-it problem is a Try it: the lesson screen's own tutor, told which Final practice problem this is
-  const first = finalTryItsOf(set.id)[0];
+  // a write-it problem is a Try it: the lesson screen's own tutor, told which Extra practice problem this is
+  const first = extraTryItsOf(set.id)[0];
   await page.getByRole('button', { name: /^Leave/ }).click(); // back to the set's page; his place in the trace questions is kept
   await expect(page.getByRole('heading', { name: set.title, level: 1 })).toBeVisible();
   await page.getByRole('button', { name: new RegExp(first.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click();

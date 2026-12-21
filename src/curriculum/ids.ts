@@ -1,5 +1,5 @@
-// Every topic, in the order the course teaches it (zyBooks Modules 2 to 12). Shared by the app and the Worker, so
-// no browser imports here. The final covers all of them but leans on the last three (FOCUS), which Home puts first.
+// Every topic, in course order. Shared by the app and the Worker, so no browser imports here. The last three before
+// exceptions (FOCUS) get extra depth and Home puts them first.
 export const CONCEPT_IDS = [
   'basics',
   'strings-lists',
@@ -16,7 +16,7 @@ export const CONCEPT_IDS = [
 
 export type ConceptId = (typeof CONCEPT_IDS)[number];
 
-/** The final's main topics: first on Home, and where Continue and the practice exam focus. */
+/** The big three: first on Home, and where Continue and the practice test focus. */
 export const FOCUS: readonly ConceptId[] = ['dictionaries', 'files', 'classes'];
 
 export const isConceptId = (v: unknown): v is ConceptId => typeof v === 'string' && (CONCEPT_IDS as readonly string[]).includes(v);

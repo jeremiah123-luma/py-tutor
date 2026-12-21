@@ -1,5 +1,5 @@
 // The intro: kinetic type and motion in Geist, on the site's own aurora gradients.
-// Each statement sets its words its own way (squeeze, scatter, flutter, heat, stickers, step, coin): see intro/slides.
+// Each statement sets its words its own way (squeeze, scatter, flutter, heat, stickers, step): see intro/slides.
 //   mark      - one bar grows, the >_ unfolds out of it like a fan, flashes to an outline, then shrinks beside the
 //               wordmark as it types itself, with selection blocks sweeping the letters and a blinking caret.
 //   wheel     - a ring of gradient bars spins around a card that flips through the topics.
@@ -18,8 +18,6 @@ import { IntroSound, rememberSound, soundWanted } from '../intro/sound';
 import { whenSplashGone } from './splash';
 import { C, INTRO_SCENES, exitMs, sceneText, type Ground, type IntroScene } from '../intro/slides';
 import { distortionWave, recentTap } from './wave';
-import { DateCoin } from './DateCoin';
-import { daysToFinal, finalIn } from './TopBar';
 
 const EASE = [0.16, 1, 0.3, 1] as const; // ease-out, entrances
 const EASE_IO = [0.77, 0, 0.175, 1] as const; // ease-in-out, things travelling on screen
@@ -572,7 +570,6 @@ function StatementScene({ scene, leaving, reduce }: { scene: Extract<IntroScene,
   const ink = scene.ink;
   const flutter = fx === 'flutter' && !reduce;
   const noMask = flutter || (fx === 'scatter' && !reduce); // these move outside their line, so the line can't clip them
-  const coinSize = typeof window === 'undefined' ? 96 : Math.round(Math.min(window.innerWidth * 0.24, window.innerHeight * 0.17, 150));
 
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-center px-5 text-center" style={{ color: ink }}>
@@ -590,7 +587,7 @@ function StatementScene({ scene, leaving, reduce }: { scene: Extract<IntroScene,
           </p>
         ) : (
         <p className={big ? 'intro-display' : 'intro-small'} style={{ fontSize: fit(scene.lines, big) }}>
-          {(fx === 'coin' ? scene.lines.slice(0, -1) : scene.lines).map((line, i) => (
+          {scene.lines.map((line, i) => (
             <span
               key={i}
               // Clipped above and below only (the mask the line rises through). A side clip stopped split exits at
@@ -608,17 +605,6 @@ function StatementScene({ scene, leaving, reduce }: { scene: Extract<IntroScene,
               </motion.span>
             </span>
           ))}
-          {fx === 'coin' && (
-            <motion.span
-              className="flex justify-center pt-[0.14em]"
-              style={{ '--coin-line': scene.ink, '--coin-ink': scene.ink, '--coin-b': `${Math.max(2, Math.round(coinSize * 0.035))}px` } as CSSProperties}
-              initial={reduce ? false : { opacity: 0, scale: 0.7 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={tr(reduce, 0.7, 0.25)}
-            >
-              <DateCoin days={daysToFinal()} size={coinSize} label={`${finalIn()}: Sat, Dec 19`} />
-            </motion.span>
-          )}
         </p>
         )}
         {scene.sub && <Sub text={scene.sub} delay={0.25 + n * 0.08} leaving={exiting} reduce={reduce} className="mt-[min(4svh,2rem)]" />}

@@ -455,10 +455,10 @@ export const classesQuiz: Record<string, DrillQuestion[]> = {
       id: "q-c-objects-together-6",
       concept: "classes",
       kind: "choice",
-      prompt: "Your class slides have a word for bundling data and the methods that use that data together in one class. Which is it?",
+      prompt: "What is the word for bundling data and the methods that use it together in one class?",
       choices: ["inheritance", "instantiation", "encapsulation", "aliasing"],
       answer: 2,
-      explain: "Encapsulation is the bundling. Instantiation is making an object with ClassName(). Aliasing is two names for one object. Inheritance is not part of CS 100.",
+      explain: "Encapsulation is the bundling. Instantiation is making an object with ClassName(). Aliasing is two names for one object.",
     },
   ],
 };

@@ -106,7 +106,7 @@ test('a reply that fails twice says it is on our side and offers to report it; o
 test('the admin sees feedback in the inbox, with a count on the profile picture', async ({ page }, info) => {
   const items = [
     { id: 'f1', at: Date.now() - 60_000, userId: 'u1', name: 'Maya Patel', username: 'maya', kind: 'bug', text: 'Check my code says a test failed but my output matches exactly.', source: 'tutor', status: 'new', where: { screen: 'lesson', concept: 'files', subskill: 'read-lines', step: 'doit' }, device: { ua: 'Mozilla/5.0 (iPhone)', screen: '393x852', lastError: '2026-12-01T20:10:00Z tutor: tutor 500' }, details: { code: 'f = open("a.txt")\nprint(f.read())', turns: [{ role: 'learner', text: 'the test is wrong' }, { role: 'tutor', text: 'That sounds like a glitch on our side.' }] }, hasShot: false },
-    { id: 'f2', at: Date.now() - 3_600_000, userId: 'u2', name: 'Chris Lee', username: 'chris', kind: 'idea', text: 'Could the practice exam show which topics I missed most?', source: 'page', status: 'seen', where: { screen: 'home' }, device: {} },
+    { id: 'f2', at: Date.now() - 3_600_000, userId: 'u2', name: 'Chris Lee', username: 'chris', kind: 'idea', text: 'Could the practice test show which topics I missed most?', source: 'page', status: 'seen', where: { screen: 'home' }, device: {} },
   ];
   await page.route('**/api/me', async (r) => {
     const res = await r.fetch();

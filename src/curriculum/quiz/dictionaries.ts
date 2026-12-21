@@ -407,7 +407,7 @@ export const dictionariesQuiz: Record<string, DrillQuestion[]> = {
       concept: 'dictionaries',
       kind: 'predict',
       prompt: 'What does this print?',
-      code: 'classes = {"Ana": ["CS 100", "MATH 111"], "Ben": ["PHYS 111"]}\nclasses["Ben"].append("CS 100")\nprint(len(classes))\nprint(len(classes["Ben"]))\nprint(classes["Ana"][-1])',
+      code: 'classes = {"Ana": ["ART 101", "MATH 111"], "Ben": ["PHYS 111"]}\nclasses["Ben"].append("ART 101")\nprint(len(classes))\nprint(len(classes["Ben"]))\nprint(classes["Ana"][-1])',
       answer: '2\n2\nMATH 111',
       explain: 'len(classes) counts pairs, and there are still 2 students. Ben’s list now has 2 classes, and [-1] is the last item in Ana’s list.',
     },

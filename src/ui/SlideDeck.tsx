@@ -12,7 +12,7 @@ import type { Term } from '../curriculum/glossary';
 /**
  * A lesson's Learn text as slides. Written as one slide per line, it is used exactly as written (each lesson is a
  * short sequence: why it exists, a picture from everyday life, the picture mapped onto the code, the catch, then the
- * zyBook's own words). Older one-paragraph text is split a sentence per slide, merging very short ones.
+ * official wording). Older one-paragraph text is split a sentence per slide, merging very short ones.
  */
 export function toSlides(text: string): string[] {
   if (text.includes('\n')) {

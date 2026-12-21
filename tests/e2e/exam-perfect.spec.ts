@@ -1,4 +1,4 @@
-// A whole practice exam answered right, in a real browser: every short question's answer counts as right, and every
+// A whole practice test answered right, in a real browser: every short question's answer counts as right, and every
 // coding problem's right answer passes in the browser's Python. Run a few times; each exam draws different questions.
 //   E2E_EXAM=1 npx playwright test tests/e2e/exam-perfect.spec.ts
 import { expect, test } from '@playwright/test';
@@ -6,11 +6,11 @@ import { examProblems } from '../../src/curriculum/exam-problems';
 import type { DrillQuestion } from '../../src/types';
 import { signInApi, skipTour } from './account';
 
-test.skip(!process.env.E2E_EXAM, 'set E2E_EXAM=1 to take full practice exams');
+test.skip(!process.env.E2E_EXAM, 'set E2E_EXAM=1 to take full practice tests');
 test.setTimeout(10 * 60_000);
 
 for (const round of [1, 2, 3]) {
-  test(`a perfect practice exam scores 18 of 18 (round ${round})`, async ({ page }) => {
+  test(`a perfect practice test scores 18 of 18 (round ${round})`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
@@ -18,7 +18,7 @@ for (const round of [1, 2, 3]) {
     await signInApi(page);
     await page.goto('/');
     await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
-    await page.getByRole('button', { name: 'Practice exam', exact: true }).click();
+    await page.getByRole('button', { name: 'Practice test', exact: true }).click();
     await page.getByRole('button', { name: 'Start the clock' }).click();
     await expect(page.getByText('1 of 18')).toBeVisible();
     // the exam saves itself on this device: read which questions it drew

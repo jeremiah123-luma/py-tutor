@@ -122,12 +122,11 @@ export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false
       <main className="mx-auto max-w-4xl px-5 pt-8 pb-24 md:px-6 md:pt-12">
         <h1 className="font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">Cheat sheet</h1>
         <p className="mt-2 max-w-[56ch] text-[0.9375rem] text-ink-2">
-          Every rule and trap from the course, on one page. Each example was run in real Python, so the output is exactly
+          Every rule and trap, on one page. Each example was run in real Python, so the output is exactly
           what you’d see. Read it the night before.
         </p>
         <p className="mt-2 max-w-[56ch] text-sm text-ink-3">
-          It’s for studying only. The final allows no notes or books, just one blank sheet of scrap paper, in LockDown
-          Browser.
+          It’s for studying: try each line yourself until you don’t need the page.
         </p>
 
         {sections.map((s) => {
