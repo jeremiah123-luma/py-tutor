@@ -319,9 +319,10 @@ export function LessonScreen(p: LessonScreenProps) {
                 data-tour="lesson-run"
                 size="sm"
                 variant={writing ? 'secondary' : 'primary'}
+                className={writing ? 'run-button' : ''}
                 onClick={p.onRun}
                 loading={session.busy === 'running'}
-                icon={<Play className="size-3.5" strokeWidth={2} />}
+                icon={<Play className="size-3.5" strokeWidth={2} fill="currentColor" />}
               >
                 Run
               </Button>

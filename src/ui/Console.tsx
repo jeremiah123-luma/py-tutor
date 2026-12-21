@@ -120,6 +120,19 @@ export interface ConsoleProps {
   onAnswerInput?: (line: string) => void;
 }
 
+/** What the program printed, one line at a time, the way a terminal fills. The text itself is unchanged. */
+function Printed({ text }: { text: string }) {
+  const lines = text.split(/(?<=\n)/);
+  return (
+    <>
+      {lines.map((l, i) => (
+        // only the first dozen are staggered, so a long loop never makes anyone wait
+        <span key={i} className="console-line" style={{ animationDelay: `${Math.min(i, 12) * 45}ms` }}>{l}</span>
+      ))}
+    </>
+  );
+}
+
 /** Where a waiting input() reads from: a line to type on, right after whatever the program printed. */
 function InputLine({ onAnswer }: { onAnswer: (line: string) => void }) {
   const [v, setV] = useState('');
@@ -176,17 +189,31 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
             {label}
           </button>
         ))}
-        {run && !running && <span className="tnum ml-auto text-xs text-ink-3">ran in {run.ms} ms</span>}
+        {run && !running && (
+          <span
+            key={`${run.ms}-${run.stdout.length}`}
+            className={`console-chip tnum ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+              run.error && !waiting ? 'bg-fix-bg text-err' : waiting ? 'bg-surface-2 text-accent' : 'bg-nail-bg text-ok'
+            }`}
+          >
+            <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
+            {waiting ? 'waiting for you' : run.error || run.timedOut ? 'stopped' : `ran in ${run.ms} ms`}
+          </span>
+        )}
       </div>
       <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0 ${showInput ? 'md:grid-cols-[minmax(0,1fr)_14rem]' : ''}`}>
         <div className="min-h-[7rem] min-w-0 overflow-auto p-3" role="tabpanel">
           {activeTab === 'tests' && grade ? (
             <TestResults grade={grade} outdated={gradeOutdated} />
           ) : running ? (
-            <p className="text-sm text-ink-3">Running…</p>
+            <p className="flex items-center gap-2 font-code text-sm text-ink-2">
+              <span className="console-dots" aria-hidden="true"><i /><i /><i /></span>
+              Running…
+            </p>
           ) : run ? (
             <pre className="font-code text-[13.5px] leading-relaxed whitespace-pre-wrap">
-              {run.stdout}
+              <span className="block pb-1.5 text-ink-3 select-none" aria-hidden="true"><span className="text-accent">›</span> python main.py</span>
+              <Printed text={run.stdout} />
               {run.stderr && <span className="text-err">{run.stderr}</span>}
               {run.timedOut && (
                 <span className="font-ui text-sm text-fix">
@@ -204,9 +231,14 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
               {!run.stdout && !run.error && !run.timedOut && !run.changedFiles && <span className="font-ui text-sm text-ink-3">The program ran but printed nothing.</span>}
             </pre>
           ) : (
-            <p className="max-w-[40ch] text-sm text-ink-3">
-              Press Run to see what your program prints. Anything it prints shows up here.
-            </p>
+            <div className="flex flex-col gap-2">
+              <p className="font-code text-sm text-ink-3" aria-hidden="true">
+                <span className="text-accent">›</span> <span className="console-cursor" />
+              </p>
+              <p className="max-w-[40ch] text-sm text-ink-3">
+                Press Run to see what your program prints. Anything it prints shows up here.
+              </p>
+            </div>
           )}
           {activeTab !== 'tests' && run && !running && run.changedFiles && (
             <div className="mt-3">

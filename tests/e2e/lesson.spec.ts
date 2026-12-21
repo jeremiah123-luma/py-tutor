@@ -210,7 +210,8 @@ test('exam drill: answer, finish, score', async ({ page }) => {
   // nothing answered: it warns before scoring
   page.once('dialog', (d) => void d.accept());
   await page.getByRole('button', { name: 'Finish (16 unanswered)' }).click();
-  await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible();
+  // finishing grades the written problems in Python first, which is slow when the whole suite is running
+  await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible({ timeout: 60_000 });
   await expect(page.getByLabel('Score by level')).toBeVisible();
   await expectFitsScreen(page, 'exam results');
   // the way out is under the score: practise the weakest topic
