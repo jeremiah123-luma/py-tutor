@@ -62,7 +62,7 @@ for (const set of extraSets) {
         }
         if (q.kind === 'predict') await expect(page.locator('[role="status"][data-correct="true"]'), `${q.id} marked wrong`).toBeVisible();
         else {
-          await expect(page.getByText('Right.', { exact: true }), `${q.id} marked wrong`).toBeVisible();
+          await expect(page.locator('[role="status"][data-correct="true"]'), `${q.id} marked wrong`).toBeVisible();
           await page.waitForTimeout(400);
         }
         if (i < total - 1) await page.getByRole('button', { name: 'Next', exact: true }).click();
@@ -83,7 +83,7 @@ for (const set of extraSets) {
     await page.waitForTimeout(900);
     for (let k = 0; k < problems.length; k++) {
       const t = problems[k];
-      await expect(page.getByText(`${set.official ? 'Official practice test' : 'Extra practice'} · ${k + 1} of ${problems.length}`)).toBeVisible();
+      await expect(page.getByText(`Extra practice · ${k + 1} of ${problems.length}`)).toBeVisible();
       // it is a Try it screen, with no lesson steps and nothing of the lesson it sits on
       await expect(page.getByRole('button', { name: 'Check my code' })).toBeVisible();
       await expect(page.locator('[data-tour="lesson-steps"]')).toHaveCount(0);
@@ -117,15 +117,14 @@ for (const set of extraSets) {
 test('a write-it Try it when things go wrong: wrong code, broken code, nothing typed, Back, a reload, a star', async ({ page }, info) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  const set = extraSets.find((s) => s.official)!;
+  const set = extraSets.find((s) => s.id === 'build')!;
   const problems = extraTryItsOf(set.id);
-  const q40 = problems.find((t) => t.problem.id === 'op-40')!;
+  const prices = problems.find((t) => t.problem.id === 'xw-total-prices')!;
   const shot = (name: string) => page.screenshot({ path: `test-results/final-${info.project.name}-errors-${name}.png`, fullPage: true });
   await openExtra(page);
   await openSet(page, set.title);
-  await expect(page.getByText('These are the real ones.')).toBeVisible();
-  await page.getByRole('button', { name: new RegExp(esc(q40.title)) }).click();
-  await expect(page.getByText('Write a function calculateAverage() that prompts the user')).toBeVisible();
+  await page.getByRole('button', { name: new RegExp(esc(prices.title)) }).click();
+  await expect(page.getByText('Write a function total_prices().')).toBeVisible();
   const passed = page.getByText('All tests pass.');
 
   // nothing but the starter line: the check fails and says so, and nothing is ticked
@@ -141,14 +140,14 @@ test('a write-it Try it when things go wrong: wrong code, broken code, nothing t
   await expect(passed).toHaveCount(0);
 
   // code that doesn't parse, run rather than checked: the error shows in the output, the page stays up
-  await write(page, 'def calculateAverage(:\n    return 0');
+  await write(page, 'def total_prices(:\n    return 0');
   await page.getByRole('button', { name: /^Run/ }).click();
   await page.getByRole('tab', { name: 'Output' }).click();
   await expect(page.getByText(/SyntaxError/).first()).toBeVisible({ timeout: 60_000 });
   await shot('syntax-error');
 
   // every wrong answer fails and never ticks the problem
-  for (const wrong of q40.problem.wrong) {
+  for (const wrong of prices.problem.wrong) {
     await write(page, wrong);
     await page.getByRole('button', { name: 'Check my code' }).click();
     await page.waitForTimeout(2500);
@@ -157,11 +156,11 @@ test('a write-it Try it when things go wrong: wrong code, broken code, nothing t
   await shot('wrong-answer');
 
   // a loop that never ends is stopped, and the page still works afterwards
-  await write(page, 'def calculateAverage():\n    while True:\n        pass');
+  await write(page, 'def total_prices():\n    while True:\n        pass');
   await page.getByRole('button', { name: 'Check my code' }).click();
   await expect(page.getByText('Timed out: a loop probably never ends.').first()).toBeVisible({ timeout: 240_000 });
   await expect(passed).toHaveCount(0);
-  await write(page, q40.problem.reference);
+  await write(page, prices.problem.reference);
   await page.getByRole('button', { name: 'Check my code' }).click();
   await expect(passed).toBeVisible({ timeout: 120_000 });
 
@@ -177,13 +176,13 @@ test('a write-it Try it when things go wrong: wrong code, broken code, nothing t
   await expect(page.getByRole('heading', { name: 'Extra practice' })).toBeVisible();
   await page.goBack();
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
-  await expect(page.getByText(q40.title).first()).toBeVisible();
+  await expect(page.getByText(prices.title).first()).toBeVisible();
 
   // reloading on a write-it problem opens Home, not the lesson it borrows the screen of
   await page.getByRole('button', { name: 'Extra practice', exact: true }).first().click();
   await openSet(page, set.title);
   await page.getByRole('button', { name: new RegExp(esc(problems[0].title)) }).click();
-  await expect(page.getByText('Official practice test · 1 of 7')).toBeVisible();
+  await expect(page.getByText('Extra practice · 1 of 7')).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await expect(page.locator('[data-tour="lesson-steps"]')).toHaveCount(0);

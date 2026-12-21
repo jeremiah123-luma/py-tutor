@@ -31,7 +31,7 @@ test('Try more opens an extra problem, grades it with its own tests, and goes ba
   await page.screenshot({ path: `test-results/try-more-offer-${info.project.name}.png` });
   await more.click();
 
-  await expect(page.getByText(`Extra practice 1 of ${extra.length}`)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Extra 1', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByText(extra[0].prompt.slice(0, 40))).toBeVisible();
   await page.screenshot({ path: `test-results/try-more-open-${info.project.name}.png` });
   // the lesson's own answer is not this problem's answer
@@ -43,7 +43,7 @@ test('Try more opens an extra problem, grades it with its own tests, and goes ba
   await expect(page.getByRole('button', { name: 'Try another' })).toBeVisible({ timeout: 60_000 });
 
   await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
-  await page.getByRole('button', { name: 'Back to the lesson’s Try it' }).click();
-  await expect(page.getByText('Extra practice')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Original', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Extra 1', exact: true })).not.toHaveAttribute('aria-current', 'page');
   await expect(page.getByText(lesson.doit.prompt.slice(0, 40))).toBeVisible();
 });

@@ -1,6 +1,6 @@
 // The tutor in Extra practice: a button in the top bar opens a chat on the side, it knows which question they are on,
 // the page makes room for it on a laptop, and it is a sheet from the bottom on a phone.
-//   npx playwright test tests/e2e/final-tutor.spec.ts
+//   npx playwright test tests/e2e/extra-tutor.spec.ts
 import { expect, test } from '@playwright/test';
 import { extraSets } from '../../src/curriculum/extra-practice';
 import { extraTryItsOf } from '../../src/curriculum/extra-tryit';

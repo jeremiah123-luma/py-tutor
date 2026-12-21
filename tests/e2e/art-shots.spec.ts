@@ -9,7 +9,7 @@ test('learn slides with lesson art', async ({ page }, info) => {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   await skipTour(page);
   await page.goto('/');
-  await page.getByRole('heading', { name: 'Ace the final.' }).waitFor();
+  await page.getByRole('heading', { name: 'Learn Python.' }).waitFor();
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `test-results/art-signin-${info.project.name}.png` });
   await signInApi(page);

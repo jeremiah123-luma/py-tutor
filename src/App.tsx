@@ -793,7 +793,7 @@ export default function App() {
             else session.next();
           }}
           onHint={() => void session.hint()}
-          more={extraNow ? undefined : { on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length }}
+          more={extraNow ? undefined : { on: state.more ?? 0, of: moreFor(conceptMap[session.concept.id]!.lessons[state.lessonIndex]!).length, ownPassed: !!passedStore(account?.id ?? '', session.concept.id, session.lesson.subskill).load() }}
           extra={
             extraNow && {
               set: extraNow.set.title,
@@ -954,7 +954,7 @@ export default function App() {
             init={viz.init}
             concepts={CONCEPTS}
             visualize={(code, stdin, files) => runner().visualize(code, stdin, files)}
-            backLabel={viz.from === 'lesson' ? 'Lesson' : 'Home'}
+            backLabel={viz.from === 'lesson' ? 'Back to lesson' : 'Home'}
             onBack={() => setScreen(viz.from === 'lesson' && session ? 'lesson' : 'home')}
           />
         </Reveal>

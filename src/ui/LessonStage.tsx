@@ -21,7 +21,7 @@ export interface LessonStageProps {
   /** Open this lesson's Quick check (only when it has questions). */
   onQuiz?: () => void;
   /** Extra Try it problems: which one is on screen (0 = the lesson's own) and how many this lesson has. */
-  more?: { on: number; of: number };
+  more?: { on: number; of: number; ownPassed?: boolean };
   onMore?: (n: number) => void;
   /** This Try it problem is starred to redo from scratch later; onStar flips it. */
   starred?: boolean;
@@ -87,18 +87,23 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       {more.on ? 'Try another' : 'Try more?'}
     </Button>
   );
-  // On an extra problem: which one, and the way back to the lesson's own.
-  const extraTag = more && more.on > 0 && (
-    <p className="flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
-      <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium tracking-wide text-accent uppercase">
-        Extra practice {more.on} of {more.of}
-      </span>
-      {onMore && (
-        <button type="button" onClick={() => onMore(0)} className="press underline decoration-line-strong underline-offset-4 hover:text-ink">
-          Back to the lesson’s Try it
+  // Move between the lesson's own Try it and its extra problems: on any extra, and on the original once it has passed.
+  const passedNow = step === 'check' || step === 'mastered';
+  const extraTag = onMore && more && more.of > 0 && (more.on > 0 || passedNow || more.ownPassed) && (
+    <div role="group" aria-label="Problems in this lesson" className="inline-flex w-fit flex-wrap rounded-full border border-line-strong p-0.5 text-xs font-medium">
+      {Array.from({ length: more.of + 1 }, (_, n) => (
+        <button
+          key={n}
+          type="button"
+          aria-current={n === more.on ? 'page' : undefined}
+          disabled={n === more.on}
+          onClick={() => onMore(n)}
+          className={`press rounded-full px-3 py-1 ${n === more.on ? 'bg-accent text-[#111]' : 'text-ink-2 hover:text-ink'}`}
+        >
+          {n === 0 ? 'Original' : `Extra ${n}`}
         </button>
-      )}
-    </p>
+      ))}
+    </div>
   );
   // Star this problem to come back and write it again from scratch (the list is on Home).
   const starBtn = onStar && (
@@ -267,7 +272,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'check':
       body = (
         <>
-          {extraSetTag}
+          {extra ? extraSetTag : extraTag}
           <Meta>
             <span className="inline-flex items-center gap-1.5 text-ok">
               {extra && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}

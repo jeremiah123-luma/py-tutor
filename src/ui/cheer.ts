@@ -1,6 +1,6 @@
-// What Quick check and topic practice say when you get one right: hype from a classmate, not a grader. Each line has
+// What Quick check and practice say when you get one right: hype from a classmate, not a grader. Each line has
 // an animated emoji (Noto Emoji animations by Google, CC BY 4.0, saved small in public/cheer; see CREDITS.txt there).
-// The practice exam doesn't use this: it stays plain, like the real thing.
+// The timed practice test doesn't use this: it stays plain. Extra practice does.
 
 export const EMOJI = {
   target: '1f3af',
@@ -52,5 +52,5 @@ export function cheerFor(questionId: string, streak: number, second: boolean): C
   return pick(questionId);
 }
 
-/** The question kind labels with a little personality (Quick check and topic practice only). */
+/** The question kind labels with a little personality (Quick check and practice only). */
 export const KIND_EMOJI = { predict: '👀', choice: '👆', 'spot-bug': '🐛' } as const;

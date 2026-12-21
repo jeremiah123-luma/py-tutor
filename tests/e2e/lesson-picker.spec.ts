@@ -19,21 +19,25 @@ test('any lesson in a topic can be opened from the top bar', async ({ page }, in
   await settled(page);
   const pick = page.getByLabel('Go to a lesson in this topic');
   await expect(pick).toBeVisible();
-  await expect(pick).toHaveValue('0');
+  await expect(pick).toContainText('1. ');
+  const choose = async (i: number) => {
+    await page.getByLabel('Go to a lesson in this topic').click();
+    await page.getByRole('menuitem').nth(i).click();
+  };
 
   // ahead: a lesson not reached yet
   const far = dictionaries.lessons.length - 1;
-  await pick.selectOption(String(far));
+  await choose(far);
   await expect(page.getByRole('heading', { name: dictionaries.lessons[far].title }).first()).toBeVisible();
   await settled(page);
-  await expect(page.getByLabel('Go to a lesson in this topic')).toHaveValue(String(far));
+  await expect(page.getByLabel('Go to a lesson in this topic')).toContainText(`${far + 1}. `);
   await page.screenshot({ path: info.outputPath('picked.png') });
 
   // and back
-  await page.getByLabel('Go to a lesson in this topic').selectOption('1');
+  await choose(1);
   await settled(page);
   await expect(page.getByRole('heading', { name: dictionaries.lessons[1].title })).toBeVisible();
-  await expect(page.getByLabel('Go to a lesson in this topic')).toHaveValue('1');
+  await expect(page.getByLabel('Go to a lesson in this topic')).toContainText('2. ');
 
   // nothing sticks out past the right edge
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

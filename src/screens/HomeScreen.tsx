@@ -476,7 +476,7 @@ export function HomeScreen(p: HomeScreenProps) {
                 <img src={uiArt('page')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
                 <span className="text-md font-semibold tracking-[-0.02em]">Cheat sheet</span>
               </span>
-              <span className="text-[0.9375rem] text-ink-2">Every rule and trap from the course on one page, each one checked by running it.</span>
+              <span className="text-[0.9375rem] text-ink-2">Every rule and trap on one page, each one checked by running it.</span>
               <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
                 Open it
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />

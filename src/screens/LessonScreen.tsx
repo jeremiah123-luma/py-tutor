@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { termsBySlide } from '../curriculum/glossary';
 import { toSlides } from '../ui/SlideDeck';
 import { distortionWave, recentTap } from '../ui/wave';
+import { LessonPicker } from '../ui/LessonPicker';
 import { sfx } from '../ui/sfx';
 import type { TraceStep } from '../types';
 import { StepPlayer } from '../ui/StepPlayer';
@@ -59,7 +60,7 @@ export interface LessonScreenProps {
   onStep: (dir: 'next' | 'back') => void;
   onHint?: () => void;
   /** Extra Try it problems: which one is on screen (0 = the lesson's own) and how many this lesson has. */
-  more?: { on: number; of: number };
+  more?: { on: number; of: number; ownPassed?: boolean };
   /** Open extra problem n (0 = back to the lesson's own Try it). */
   onMore?: (n: number) => void;
   /** This Try it problem is starred to redo later; onStar flips it. */
@@ -170,18 +171,7 @@ export function LessonScreen(p: LessonScreenProps) {
           right={
             <>
               {!p.extra && p.lessons && concept.lessons.length > 1 && (
-                <select
-                  aria-label="Go to a lesson in this topic"
-                  value={session.lessonIndex}
-                  onChange={(e) => p.lessons!.onOpen(Number(e.target.value))}
-                  className="h-9 max-w-[9.5rem] cursor-pointer truncate rounded-lg border border-line bg-surface px-2 text-sm text-ink hover:bg-surface-2 sm:max-w-[16rem]"
-                >
-                  {concept.lessons.map((l, i) => (
-                    <option key={l.subskill} value={i}>
-                      {i + 1}. {l.title}{p.lessons!.done[i] ? ' ✓' : ''}
-                    </option>
-                  ))}
-                </select>
+                <LessonPicker titles={concept.lessons.map((l) => l.title)} done={p.lessons.done} current={session.lessonIndex} onOpen={p.lessons.onOpen} />
               )}
               {p.extra ? (
                 <Button variant="ghost" size="sm" onClick={p.extra.onSet} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to the set">

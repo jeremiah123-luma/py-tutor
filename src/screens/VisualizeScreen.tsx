@@ -198,8 +198,8 @@ export function VisualizeScreen({
           crumbs={['Visualize']}
           onHome={onBack}
           right={
-            <Button variant="ghost" size="sm" onClick={onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={`Back to ${backLabel.toLowerCase()}`}>
-              <span className="hidden sm:inline">{backLabel}</span>
+            <Button variant={backLabel === 'Home' ? 'ghost' : 'primary'} size="sm" onClick={onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={backLabel === 'Home' ? 'Back to home' : backLabel}>
+              <span className={backLabel === 'Home' ? 'hidden sm:inline' : ''}>{backLabel}</span>
             </Button>
           }
         />

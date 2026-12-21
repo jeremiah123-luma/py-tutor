@@ -18,7 +18,15 @@ import { TopBar } from '../ui/TopBar';
 import { distortionWave } from '../ui/wave';
 import { rich } from '../ui/SlideDeck';
 import { SideTutor } from '../ui/SideTutor';
+import { cheerFor } from '../ui/cheer';
 import { practiceHelp, type PracticeAsk, type Turn } from '../loop/practiceHelp';
+
+/** How many in a row are right, counting back from this question. */
+function streakAt(list: { id: string }[], answers: Record<string, ShortAnswer>, id: string) {
+  let n = 0;
+  for (let k = list.findIndex((x) => x.id === id); k >= 0 && answers[list[k].id]?.correct; k--) n++;
+  return n;
+}
 
 export interface DrillScreenProps {
   drill: Drill;
@@ -467,6 +475,8 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
           <ShortQuestion
             q={q}
             answered={answers[q.id]}
+            // extra practice cheers a right answer the way Quick check does; the timed test stays plain
+            cheer={practice ? cheerFor(q.id, streakAt(drill.short, answers, q.id), false) : undefined}
             onAnswer={(given) => setAnswers((a) => ({ ...a, [q.id]: { given, correct: checkShort(q, given) } }))}
           />
         </div>
