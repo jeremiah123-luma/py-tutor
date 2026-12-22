@@ -44,6 +44,8 @@ export interface HomeScreenProps {
   /** Short questions missed or starred, and the way into them. */
   review?: number;
   onReview?: () => void;
+  /** "Things you keep mixing up" and "Test me on ___". */
+  tutorExtras?: React.ReactNode;
   onUnstar?: (key: string) => void;
 }
 
@@ -425,6 +427,11 @@ export function HomeScreen(p: HomeScreenProps) {
                   <span><span className="tnum font-semibold">{p.starred.length}</span> starred to redo</span>
                 </button>
               )}
+            </motion.li>
+          )}
+          {p.tutorExtras && (
+            <motion.li {...rise(1)} className="flex flex-col gap-3 sm:col-span-2">
+              {p.tutorExtras}
             </motion.li>
           )}
           {focus.map((c, i) => topicCard(c, i))}

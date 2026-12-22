@@ -194,3 +194,24 @@ export function withExtraBest(p: Progress, set: string, right: number, total: nu
   if (was && right < was.right) return p;
   return { ...p, extraBest: { ...p.extraBest, [set]: { right, total } }, updatedAt: Date.now() };
 }
+
+export function withSlip(p: Progress, concept: ConceptId, slip: { key: string; note: string; tip: string }): Progress {
+  const cur = p.slips?.[slip.key];
+  const at = Date.now();
+  return { ...p, slips: { ...p.slips, [slip.key]: { concept, note: slip.note, tip: slip.tip, n: (cur?.n ?? 0) + 1, off: false, at } }, updatedAt: at };
+}
+
+export function withoutSlip(p: Progress, key: string): Progress {
+  const cur = p.slips?.[key];
+  if (!cur) return p;
+  const at = Date.now();
+  return { ...p, slips: { ...p.slips, [key]: { ...cur, off: true, at } }, updatedAt: at };
+}
+
+/** The mistakes made more than once, most frequent first. */
+export function repeatSlips(p: Progress) {
+  return Object.entries(p.slips ?? {})
+    .filter(([, s]) => !s.off && s.n >= 2)
+    .sort((a, b) => b[1].n - a[1].n || b[1].at - a[1].at)
+    .map(([key, s]) => ({ key, ...s }));
+}

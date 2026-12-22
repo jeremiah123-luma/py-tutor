@@ -51,7 +51,7 @@ export function cleanProgress(v: unknown): Progress {
   if (o.stars && typeof o.stars === 'object') {
     for (const [k, sv] of Object.entries(o.stars).slice(0, 300)) {
       const st = sv as Record<string, unknown> | null;
-      const m = /^([\w-]{1,30})\/([\w-]{1,40})\/(\d{1,2})$/.exec(k);
+      const m = /^([\w-]{1,30})\/([\w-]{1,40})\/(\d{1,4})$/.exec(k);
       const at = Number(st?.at);
       if (!m || !(CONCEPTS as readonly string[]).includes(m[1]) || k in Object.prototype || typeof st?.on !== 'boolean' || !Number.isFinite(at)) continue;
       (out.stars ??= {})[k] = { on: st.on, at: Math.max(0, Math.min(at, Date.now() + 60_000)) };
@@ -70,6 +70,11 @@ export function cleanProgress(v: unknown): Progress {
     if (n >= 1 && typeof v?.fixed === 'boolean') (out.misses ??= {})[k] = { n: Math.min(n, 999), fixed: v.fixed, at: time(v.at) };
   }
   for (const [k, v] of entries(o.qstars, 500)) if (typeof v?.on === 'boolean') (out.qstars ??= {})[k] = { on: v.on, at: time(v.at) };
+  for (const [k, v] of entries(o.slips, 200)) {
+    const n = Math.floor(Number(v?.n));
+    if (n >= 1 && (CONCEPTS as readonly string[]).includes(v?.concept) && typeof v.note === 'string' && typeof v.tip === 'string')
+      (out.slips ??= {})[k] = { concept: v.concept, note: v.note.slice(0, 160), tip: v.tip.slice(0, 200), n: Math.min(n, 999), off: v.off === true, at: time(v.at) };
+  }
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -123,7 +128,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // more right answers wins; a set that has since grown keeps the newer total
     (out.extraBest ??= {})[k] = x && y ? (y.right >= x.right ? y : x) : (x ?? y)!;
   }
-  for (const f of ['misses', 'qstars'] as const) {
+  for (const f of ['misses', 'qstars', 'slips'] as const) {
     for (const k of new Set([...Object.keys(a[f] ?? {}), ...Object.keys(b[f] ?? {})])) {
       const x = own<{ at: number }>(a[f], k), y = own<{ at: number }>(b[f], k);
       const newest = x && y ? (y.at >= x.at ? y : x) : (x ?? y);
@@ -133,5 +138,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return out;
 }
 
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars'] as const;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

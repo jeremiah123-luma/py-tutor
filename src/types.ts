@@ -188,6 +188,16 @@ export interface Spot {
   at: number;
 }
 
+export interface Slip {
+  concept: ConceptId;
+  note: string;
+  tip: string;
+  n: number;
+  /** Dismissed from the list on Home; seeing the mistake again brings it back. */
+  off: boolean;
+  at: number;
+}
+
 export interface Progress {
   concepts: Record<ConceptId, Record<string, SubskillProgress>>;
   /** The stopping place in each topic, so every topic picks up where it was left (not only the last one opened). */
@@ -205,6 +215,8 @@ export interface Progress {
   misses?: Record<string, { n: number; fixed: boolean; at: number }>;
   /** Short questions starred to come back to, keyed by question id. */
   qstars?: Record<string, { on: boolean; at: number }>;
+  /** Mistakes the tutor has seen: a short name for each, how to remember the right way, and how often. */
+  slips?: Record<string, Slip>;
   updatedAt: number;
 }
 
@@ -300,4 +312,14 @@ export interface VizResult {
   timedOut?: boolean;
   /** It stopped at an input() with nothing left to read. */
   needsInput?: boolean;
+}
+
+/** A problem the model wrote for "Test me on ___", before the browser has checked it. */
+export interface MadeProblem {
+  title: string;
+  prompt: string;
+  starter: string;
+  reference: string;
+  hints: string[];
+  tests: { name: string; stdin: string[]; expectStdout: string; why: string }[];
 }

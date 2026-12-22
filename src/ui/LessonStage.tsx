@@ -38,6 +38,8 @@ export interface ExtraOnStage {
   of: number;
   /** What the button to the next problem says when that problem is the second part of this question: "On to Part B". */
   nextLabel?: string;
+  /** Written just now by "Test me on ___": there is no set, and the way out is Home. */
+  made?: boolean;
   layout?: 'indent';
   note?: string;
   /** Open problem n of the set (1 = the first). */
@@ -122,11 +124,11 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
   const extraSetTag = extra && (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-sm text-ink-2">
       <span className="rounded-full border border-line-strong px-2 py-0.5 text-xs font-medium tracking-wide text-accent uppercase">
-        Extra practice · {extra.on} of {extra.of}
+        {extra.made ? 'Test me' : `Extra practice · ${extra.on} of ${extra.of}`}
       </span>
       <button type="button" onClick={extra.onSet} className="press inline-flex items-center gap-1 underline decoration-line-strong underline-offset-4 hover:text-ink">
         <ArrowLeft className="size-3.5" strokeWidth={2} aria-hidden="true" />
-        Back to {extra.set}
+        {extra.made ? 'Home' : `Back to ${extra.set}`}
       </button>
       {extra.parts && (
         <span role="group" aria-label="Parts of this question" className="inline-flex rounded-full border border-line-strong p-0.5 text-xs font-medium">
@@ -154,7 +156,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
         </Button>
       ) : (
         <Button variant="primary" onClick={extra.onSet} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
-          Back to the set
+          {extra.made ? 'Back to Home for another' : 'Back to the set'}
         </Button>
       )}
       {extra.on < extra.of && (
@@ -281,7 +283,9 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
           </Meta>
           <Voice>
             {extra
-              ? passReason === 'sameCode'
+              ? extra.made && passReason !== 'sameCode'
+                ? 'That works. Ask for another on Home and it gets a step harder.'
+                : passReason === 'sameCode'
                 ? 'Still passing. To really test yourself, tap Start over and write it again from a blank editor.'
                 : lastClean
                   ? `Clean pass, first check and no hints. ${extra.title} is ticked on the set’s list.${extra.nextLabel ? ' Part B uses what you just wrote.' : ''}`

@@ -3,11 +3,14 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { GoogleG } from './GoogleButton';
 
 export interface ProfileInfo {
+  /** The tutor's playful voice is switched on. */
+  hype: boolean;
+  onVoice: () => void;
   name: string;
   mastered: number;
   total: number;
@@ -113,6 +116,10 @@ export function ProfileMenu() {
             </Menu.Item>
           )}
           <SoundItem />
+          {/* stays open so the change can be seen */}
+          <Menu.Item onSelect={(e) => { e.preventDefault(); p.onVoice(); }} className={item}>
+            <Laugh className="size-4" strokeWidth={1.75} aria-hidden="true" /> Tutor voice: {p.hype ? 'playful' : 'plain'}
+          </Menu.Item>
           {p.onFeedback && (
             <Menu.Item onSelect={p.onFeedback} className={item}>
               <MessageSquareHeart className="size-4" strokeWidth={1.75} aria-hidden="true" /> Send feedback

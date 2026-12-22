@@ -12,6 +12,17 @@ export interface TutorMeta {
   next: 'stay' | 'advance' | 'retry';
   /** The student told the tutor something in py-tutor itself is broken: a card opens to send it as feedback. */
   feedback?: boolean;
+  /** One mistake worth remembering from this reply, if there was one. */
+  slip?: { key: string; note: string; tip: string };
+}
+
+/** What every tutor request carries about the student, set once by the app. */
+type TutorExtras = { style?: 'hype'; slips?: { key: string; note: string; n: number }[] };
+let extras: () => TutorExtras = () => ({});
+let heard: (concept: string, slip: NonNullable<TutorMeta['slip']>) => void = () => {};
+export function setTutorMemory(read: typeof extras, save: typeof heard) {
+  extras = read;
+  heard = save;
 }
 
 export interface TutorAsk {
@@ -276,6 +287,7 @@ export function parseMeta(raw: string): TutorMeta {
       highlightLines: Array.isArray(m.highlightLines) ? m.highlightLines.filter((n: unknown) => typeof n === 'number') : [],
       next: m.next ?? 'stay',
       feedback: m.feedback === true,
+      slip: m.slip && /^[a-z0-9-]{3,40}$/.test(m.slip.key) && typeof m.slip.note === 'string' && typeof m.slip.tip === 'string' ? { key: m.slip.key, note: m.slip.note, tip: m.slip.tip } : undefined,
     };
   } catch {
     return EMPTY_META;
@@ -288,7 +300,7 @@ export async function askTutor(
   onText: (delta: string) => void,
   signal?: AbortSignal,
 ): Promise<{ text: string; meta: TutorMeta }> {
-  const body = JSON.stringify(req);
+  const body = JSON.stringify({ ...req, ...extras() });
   const send = () => fetch('/api/tutor', { method: 'POST', headers: { 'content-type': 'application/json' }, body, signal });
   // One quiet second try when the request never got through or the server stumbled (a dropped connection, a busy
   // moment, a restart during an update). Nothing has been shown or charged yet, so asking again is safe.
@@ -321,7 +333,9 @@ export async function askTutor(
   }
   const sep = all.indexOf(META_SEP);
   const text = (sep === -1 ? all : all.slice(0, sep)).trim();
-  return { text, meta: sep === -1 ? EMPTY_META : parseMeta(all.slice(sep + 1)) };
+  const meta = sep === -1 ? EMPTY_META : parseMeta(all.slice(sep + 1));
+  if (meta.slip) heard(req.concept, meta.slip);
+  return { text, meta };
 }
 
 export async function pullProgress(): Promise<Progress | null> {

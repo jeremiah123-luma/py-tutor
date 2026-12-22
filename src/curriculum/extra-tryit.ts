@@ -82,7 +82,7 @@ export const extraTryItsOf = (setId: string) => extraTryIts.filter((t) => t.set.
 const PAIRS: [string, string][] = [['fp-ex-bookshelf-class', 'fp-ex-bookshelf-use'], ['xw-playlist', 'xw-playlist-use'], ['xw-sales', 'xw-sales-use']];
 
 /** For a problem that is Part A or Part B of a question: both parts, so each can open the other. */
-export function extraParts(t: ExtraTryIt): { label: string; on: number }[] | undefined {
+export function extraParts(t: { set: { id: string }; problem: { id: string } }): { label: string; on: number }[] | undefined {
   const inSet = extraTryItsOf(t.set.id);
   const id = t.problem.id;
   const m = /^(.*\d)[ab]$/.exec(id);

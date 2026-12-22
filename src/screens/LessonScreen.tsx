@@ -166,7 +166,7 @@ export function LessonScreen(p: LessonScreenProps) {
     <div className="flex min-h-dvh flex-col md:h-dvh md:min-h-0 md:overflow-clip">
       <header>
         <TopBar
-          crumbs={p.extra ? ['Extra practice', p.extra.set, p.extra.title] : [concept.title.replace(' and objects', ''), lesson.title]}
+          crumbs={p.extra ? (p.extra.made ? ['Test me', p.extra.title] : ['Extra practice', p.extra.set, p.extra.title]) : [concept.title.replace(' and objects', ''), lesson.title]}
           onHome={p.onBack}
           right={
             <>
@@ -174,8 +174,8 @@ export function LessonScreen(p: LessonScreenProps) {
                 <LessonPicker titles={concept.lessons.map((l) => l.title)} done={p.lessons.done} current={session.lessonIndex} onOpen={p.lessons.onOpen} />
               )}
               {p.extra ? (
-                <Button variant="ghost" size="sm" onClick={p.extra.onSet} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to the set">
-                  <span className="hidden sm:inline">Back to the set</span>
+                <Button variant="ghost" size="sm" onClick={p.extra.onSet} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={p.extra.made ? 'Back to home' : 'Back to the set'}>
+                  <span className="hidden sm:inline">{p.extra.made ? 'Home' : 'Back to the set'}</span>
                 </Button>
               ) : (
                 <Button variant="ghost" size="sm" onClick={p.onBack} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label="Back to home">

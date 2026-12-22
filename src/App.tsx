@@ -10,7 +10,7 @@ import { drill as drillBank } from './curriculum/drill';
 import { Session, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
 import { tourDone, tourReset } from './loop/api';
-import { addPasskey, askTutor, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, newsSeen, signInWithGoogle, signOut, type Account, type FeedbackContext, type Usage } from './loop/api';
+import { addPasskey, askTutor, setTutorMemory, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, newsSeen, signInWithGoogle, signOut, type Account, type FeedbackContext, type Usage } from './loop/api';
 import { GoogleButton, GoogleG } from './ui/GoogleButton';
 import { Button } from './ui/primitives';
 import { distortionWave } from './ui/wave';
@@ -20,7 +20,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withQuestionStar, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
+import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -40,7 +40,10 @@ import { AdminScreen } from './screens/AdminScreen';
 import { CapDialog } from './ui/CapDialog';
 import { Tour } from './ui/Tour';
 import { quizHelp } from './loop/quizHelp';
+import type { ExamProblem } from './types';
 import { MarksContext } from './ui/marks';
+import { MixUps, TestMe } from './ui/TestMe';
+import { isMade, madeByNumber, makeProblem, nextLevel } from './loop/made';
 import { FeedbackScreen } from './screens/FeedbackScreen';
 import { WhatsNewBanner, WhatsNewDialog } from './ui/WhatsNew';
 import { NEWS, newsDue } from './news/items';
@@ -193,7 +196,11 @@ export default function App() {
   };
   const state = useSession(session);
   // a Extra practice problem on the lesson screen, in place of the lesson's own Try it
-  const extraNow = extraTryIt(state?.more);
+  // a problem written by "Test me on ___" runs on the same screen as an Extra practice one, as a set of its own
+  const madeNow = madeByNumber(account?.id ?? '', state?.more);
+  const extraNow = madeNow
+    ? { more: madeNow.more, set: { id: 'made', title: 'Test me' }, on: 1, of: 1, title: madeNow.title, problem: madeNow.problem as ExamProblem }
+    : extraTryIt(state?.more);
   usePointerParallax();
 
   const setProgress = useCallback((p: Progress) => {
@@ -274,19 +281,22 @@ export default function App() {
     // place of the lesson's own, and keeps its own code, conversation and input.
     (conceptId: ConceptId, index: number, more = 0) => {
       const base = conceptMap[conceptId]!;
-      if (!hasMore(base.lessons[index]!, more)) more = 0;
-      const concept = more ? { ...base, lessons: base.lessons.map((l, i) => (i === index ? withMore(l, more) : l)) } : base;
+      const made = madeByNumber(account?.id ?? '', more);
+      if (!made && !hasMore(base.lessons[index]!, more)) more = 0;
+      const swap = (l: (typeof base.lessons)[number]) => (made ? { ...l, doit: made.problem } : withMore(l, more));
+      const concept = more ? { ...base, lessons: base.lessons.map((l, i) => (i === index ? swap(l) : l)) } : base;
       const slot = (concept.lessons[index]?.subskill ?? '') + (more ? `~more${more}` : '');
       const work = workStore<SavedWork>(account?.id ?? '', conceptId, slot);
       const s = new Session(concept, index, {
-        tutor: askTutor,
+        // the server has never seen a problem made just now, so it travels with the question
+        tutor: made ? (req, onText, signal) => askTutor({ ...req, more: undefined, practice: made.problem.prompt }, onText, signal) : askTutor,
         run: (code, stdin, files, trace) => runner().run(code, stdin, files, trace),
         // the Exceptions topic is where try/except is taught, so it isn't flagged as ahead of the course there
         grade: (code, tests) => runner().grade(code, tests, conceptId === 'exceptions' ? ['try'] : []),
         getProgress: () => progressRef.current,
         setProgress,
         draft: draftStore(account?.id ?? '', conceptId, slot),
-        passed: isExtraMore(more)
+        passed: isExtraMore(more) && !isMade(more)
           ? (() => {
               const local = passedStore(account?.id ?? '', conceptId, slot);
               // the account remembers that it passed; the code itself stays on this device
@@ -410,6 +420,35 @@ export default function App() {
     if (p !== progressRef.current) setProgress(p);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, account?.id]);
+  const [hype, setHype] = useState(() => {
+    try {
+      return localStorage.getItem('py-tutor.voice') === 'hype';
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    setTutorMemory(
+      () => ({
+        style: hype ? 'hype' : undefined,
+        slips: Object.entries(progressRef.current.slips ?? {}).sort((a, b) => b[1].at - a[1].at).slice(0, 12).map(([key, s]) => ({ key, note: s.note, n: s.n })),
+      }),
+      (concept, slip) => setProgress(withSlip(progressRef.current, concept as ConceptId, slip)),
+    );
+  }, [hype, setProgress]);
+  const testMe = async (topic: string, concept: ConceptId) => {
+    const user = account?.id ?? '';
+    try {
+      track('made:ask', concept);
+      const level = nextLevel(user, (more) => !!passedStore(user, madeByNumber(user, more)!.problem.concept, `${conceptMap[madeByNumber(user, more)!.problem.concept]!.lessons[0]!.subskill}~more${more}`).load());
+      const made = await makeProblem(user, topic, concept, level, (code, tests) => runner().grade(code, tests, concept === 'exceptions' ? ['try'] : []));
+      stopEverything();
+      startLesson(concept, 0, made.more);
+    } catch (e) {
+      const m = (e as Error).message;
+      return m === 'cap' ? 'You’ve used today’s AI help. It resets tomorrow.' : m;
+    }
+  };
   const toReview = reviewIds(progress).filter((id) => QUESTIONS.has(id));
   const openReview = () => {
     track('final:set', 'mine');
@@ -508,7 +547,7 @@ export default function App() {
       inner.current = true;
       window.dispatchEvent(new Event('py-tutor:back'));
     } else if (screen === 'viz') setScreen(viz?.from === 'lesson' && session ? 'lesson' : 'home');
-    else if (screen === 'lesson' && session && isExtraMore(session.state.more)) {
+    else if (screen === 'lesson' && session && isExtraMore(session.state.more) && !isMade(session.state.more)) {
       // a Extra practice problem goes back to its set, not Home
       window.history.pushState({ pyInner: true }, '');
       inner.current = true;
@@ -662,6 +701,16 @@ export default function App() {
         setFeedbackNew(m.feedbackNew ?? 0);
       }),
     feedbackNew,
+    hype,
+    onVoice: () => {
+      const on = !hype;
+      setHype(on);
+      try {
+        localStorage.setItem('py-tutor.voice', on ? 'hype' : 'plain');
+      } catch {
+        /* storage blocked: it lasts until the page closes */
+      }
+    },
     onFeedback: () => {
       track('feedback:open');
       session?.interrupt();
@@ -752,6 +801,12 @@ export default function App() {
             track('drill:start');
             newDrill();
           }}
+          tutorExtras={
+            <>
+              <MixUps slips={repeatSlips(progress)} onTest={(s) => void testMe(s.note, s.concept).then((failed) => failed && toast.message(failed))} onDismiss={(key) => setProgress(withoutSlip(progressRef.current, key))} />
+              <TestMe topics={CONCEPTS.map((c) => ({ id: c.id, title: c.title }))} initial={progress.last?.concept ?? 'dictionaries'} onMake={testMe} />
+            </>
+          }
           review={toReview.length}
           onReview={openReview}
           onExtra={() => {
@@ -761,7 +816,9 @@ export default function App() {
           starred={starredKeys(progress).flatMap((s) => {
             const c = conceptMap[s.concept];
             const index = c ? c.lessons.findIndex((l) => l.subskill === s.subskill) : -1;
-            if (!c || index < 0 || (s.more && !hasMore(c.lessons[index]!, s.more))) return []; // a problem that no longer exists
+            if (!c || index < 0 || (s.more && !hasMore(c.lessons[index]!, s.more) && !madeByNumber(account?.id ?? '', s.more))) return []; // a problem that no longer exists
+            const made = madeByNumber(account?.id ?? '', s.more);
+            if (made) return [{ key: s.key, title: made.title, topic: 'Test me', extra: 0, mastered: false }];
             const fin = extraTryIt(s.more);
             if (fin) return [{ key: s.key, title: fin.title, topic: fin.set.title, extra: 0, mastered: false }];
             return [{ key: s.key, title: c.lessons[index]!.title, topic: c.title, extra: s.more, mastered: sub(progress, s.concept, s.subskill).mastered }];
@@ -830,6 +887,7 @@ export default function App() {
           draftKey={`py-tutor.msg.${account?.id ?? ''}.${session.concept.id}.${session.lesson.subskill}`}
           onStep={(dir) => {
             if (dir === 'back') session.back();
+            else if (madeNow) goHome();
             else if (extraNow) openExtra(extraNow.set.id);
             else if (state.step === 'check' || state.step === 'mastered' || state.step === 'quiz') nextSkill();
             else session.next();
@@ -839,6 +897,7 @@ export default function App() {
           extra={
             extraNow && {
               set: extraNow.set.title,
+              made: !!madeNow,
               title: extraNow.title,
               on: extraNow.on,
               of: extraNow.of,
@@ -854,7 +913,7 @@ export default function App() {
                 const next = extraTryItsOf(extraNow.set.id)[n - 1];
                 if (next) openExtraProblem(next.more);
               },
-              onSet: () => openExtra(extraNow.set.id),
+              onSet: () => (madeNow ? goHome() : openExtra(extraNow.set.id)),
               parts: extraParts(extraNow),
             }
           }

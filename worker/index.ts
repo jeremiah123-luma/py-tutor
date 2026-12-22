@@ -1,5 +1,6 @@
 // Cloudflare Worker: accounts, tutor (Claude), progress (KV).
 // All keys stay here. Every /api route except sign-in needs a signed-in account.
+import { cleanMakeRequest, makeParams, parseMade } from './make-problem';
 import { cleanUsage, summarize } from './insights';
 import Anthropic from '@anthropic-ai/sdk';
 import {
@@ -555,6 +556,31 @@ app.post('/api/tutor', async (c) => {
     },
   });
   return new Response(body, { headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' } });
+});
+
+// ---------- "Test me on ___" ----------
+
+app.post('/api/make-problem', async (c) => {
+  const req = cleanMakeRequest(await c.req.json());
+  if (!req) return c.json({ error: 'bad request' }, 400);
+  const capped = await capCheck(c);
+  if (capped) return capped;
+  const user = c.get('user');
+  const store = c.get('store');
+  const ticket = await store.beginTutor(user.id);
+  if (ticket === null) return c.json({ error: 'One thing at a time. Wait for the answer, then ask again.' }, 429);
+  try {
+    const client = new Anthropic({ apiKey: c.env.ANTHROPIC_API_KEY });
+    const res: any = await client.beta.messages.create(makeParams(req, c.env.TUTOR_MODEL) as any);
+    await store.charge(user, claudeCost(res.usage ?? {}), budget(c));
+    const made = parseMade(res.content?.map((b: any) => (b.type === 'text' ? b.text : '')).join('') ?? '');
+    return made ? c.json(made) : c.json({ error: 'The tutor couldn’t write that one. Try wording it differently.' }, 502);
+  } catch (e) {
+    console.error('make problem', e);
+    return c.json({ error: 'The tutor couldn’t be reached. Try again in a moment.' }, 502);
+  } finally {
+    await store.endTutor(user.id, ticket);
+  }
 });
 
 // ---------- "Ask for more" ----------
