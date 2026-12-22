@@ -5,7 +5,15 @@ export type Ctx = CanvasRenderingContext2D;
 /** x, y and half the body's width there */
 export type Pt = [number, number, number];
 
-export const B = '#8B5CF6', S = '#6D3FD9', SP = '#7A4BE8', H = '#B79CFB', BE = '#E9E0FF', BS = '#C6B4F5', K = '#1E1038', T = '#F472B6', TD = '#DB4C97', GO = '#FBBF24', GD = '#F59E0B', SK = '#93C5FD', W = '#fff';
+export let B = '#8B5CF6', S = '#6D3FD9', SP = '#7A4BE8', H = '#B79CFB', BE = '#E9E0FF', BS = '#C6B4F5';
+/** Draw a friend of Pip's: the same snake in another colour. */
+export function friend(f: () => void) {
+  const was = [B, S, SP, H, BE, BS];
+  [B, S, SP, H, BE, BS] = ['#38BDF8', '#0284C7', '#1EA5E3', '#A5E4FF', '#E6F7FF', '#B5DDF2'];
+  f();
+  [B, S, SP, H, BE, BS] = was;
+}
+export const K = '#1E1038', T = '#F472B6', TD = '#DB4C97', GO = '#FBBF24', GD = '#F59E0B', SK = '#93C5FD', W = '#fff';
 
 const paths = new Map<string, Path2D>();
 const P = (d: string) => paths.get(d) ?? (paths.set(d, new Path2D(d)), paths.get(d)!);
@@ -50,7 +58,7 @@ export type Ease = keyof typeof ease;
 export const go = (t: number, from: number, len: number, e: Ease = 'out') => ease[e](clamp((t - from) / len));
 
 // ---------- a bendy length of body ----------
-const N = 44;
+const N = 80;
 /** A smooth line through the points, always the same number of samples, so two bodies can be mixed. */
 export function curve(p: Pt[]): Pt[] {
   const a = p[0], b = p[1], y = p[p.length - 2], z = p[p.length - 1];
@@ -70,9 +78,13 @@ export interface TubeOpts {
   tip?: boolean;
   /** the points run from the head down */
   flip?: boolean;
+  /** marked like his coils: spots along the back, a highlight, and a thin belly band */
+  coat?: boolean;
+  /** the near end comes to a point */
+  nose?: boolean;
   w?: number;
 }
-export function tube(c: Ctx, C: Pt[], { belly, gap = 62, shade = true, tip, flip, w = 12 }: TubeOpts) {
+export function tube(c: Ctx, C: Pt[], { belly, gap = 62, shade = true, tip, flip, nose, coat, w = 12 }: TubeOpts) {
   const n = C.length, k = flip ? -1 : 1;
   const M = C.map((_, i) => {
     const a = C[Math.max(0, i - 1)], b = C[Math.min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
@@ -94,23 +106,43 @@ export function tube(c: Ctx, C: Pt[], { belly, gap = 62, shade = true, tip, flip
     return p;
   };
   const all = strip(-1, 1);
+  const cap = (q: Path2D, i: number, s0: number) => {
+    // half a circle round the end, from one side to the other
+    const [x, y, r] = C[i], a0 = Math.atan2(M[i][1] * -s0 * k, M[i][0] * -s0 * k);
+    for (let j = 1; j < 8; j++) q.lineTo(x + Math.cos(a0 + (j / 8) * Math.PI) * r, y + Math.sin(a0 + (j / 8) * Math.PI) * r);
+  };
+  if (tip || nose) (all.moveTo(...pt(tip ? n - 1 : 0, 1)), all.arc(C[tip ? n - 1 : 0][0], C[tip ? n - 1 : 0][1], Math.max(1.5, C[tip ? n - 1 : 0][2]), 0, 7));
   fill(c, all, B);
   if (shade) fill(c, strip(0.5, 1), S);
   let d = 0, next = gap * 0.5, side = 1;
+  if (coat) {
+    fill(c, strip(0.08, 1), S);
+    c.save(), c.clip(all);
+    let far = 0, at0 = 62;
+    for (let i = 1; i < n - 1; i++) {
+      far += Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]);
+      const r = C[i][2];
+      if (far < at0 || r < 15) continue;
+      const [x, y] = pt(i, -1.02);
+      oval(c, x, y, r * 0.66, r * 0.6, SP, Math.atan2(M[i][1], M[i][0]) + Math.PI / 2, 4);
+      at0 = far + 40 + r * 1.9;
+    }
+    c.restore();
+  }
   if (belly) {
     const [lo, hi] = belly;
     fill(c, strip(lo, hi), BE);
     if (shade) fill(c, strip(Math.max(lo, hi - 0.34), hi), BS);
-    if (lo > -0.79) fill(c, strip(-0.93, -0.8), H);
+    if (lo > -0.79 && !coat) fill(c, strip(-0.93, -0.8), H);
     for (let i = 1; i < n; i++) {
       d += Math.hypot(C[i][0] - C[i - 1][0], C[i][1] - C[i - 1][1]);
-      if (d < next || C[i][2] < 13) continue;
+      if (d < next || C[i][2] < (coat ? 11 : 17)) continue;
       const [ax, ay] = pt(i, lo), [bx, by] = pt(i, hi), g = C[i][2] > 40 ? -0.35 : 0, e = C[Math.max(0, i - 2)];
       const p = new Path2D();
       p.moveTo(ax, ay);
       p.quadraticCurveTo((ax + bx) / 2 + (C[i][0] - e[0]) * g, (ay + by) / 2 + (C[i][1] - e[1]) * g, bx, by);
       line(c, p, 3.5);
-      next += gap * clamp(C[i][2] / 60, 0.45, 1);
+      next += coat ? 16 + C[i][2] * 0.75 : gap * clamp(C[i][2] / 60, 0.45, 1);
     }
     for (const f of belly) {
       if (Math.abs(f) > 0.98) continue;
@@ -133,8 +165,9 @@ export function tube(c: Ctx, C: Pt[], { belly, gap = 62, shade = true, tip, flip
     fill(c, strip(-0.62, -0.48), H);
   }
   const e = new Path2D();
-  run(e, -1);
-  if (tip) run(e, 1, true, true);
+  if (nose) (e.moveTo(...pt(0, 1)), cap(e, 0, -1));
+  run(e, -1, false, nose);
+  if (tip) (cap(e, n - 1, 1), run(e, 1, true, true));
   else run(e, 1, true);
   line(c, e, w);
 }
@@ -314,10 +347,41 @@ export interface Key {
   e?: Ease;
   to: Loose;
 }
-export const TAIL: Pt[] = [[668, 812, 40], [738, 786, 38], [768, 722, 29], [748, 664, 14], [733, 650, 3]];
-export const SIT: Pose = { body: 'coil', spine: curve([[452, 690, 92], [452, 600, 88], [452, 500, 68], [452, 384, 63]]), tail: curve(TAIL), head: [451, 392, 0, 1], all: [0, 0, 0, 1, 1], eyes: 'open', mouth: 'grin', look: [0, 0], lid: 0, blush: 0 };
-/** The tail stretched out to hold or touch something. */
-export const reach = (x: number, y: number, w = 12): Pt[] => [[668, 812, 42], [764, 802, 43], [828, mix(800, y, 0.36), 37], [mix(828, x, 0.42) + 22, mix(800, y, 0.78), 27], [x, y, w]];
+/**
+ * A tail along one smooth curve, evenly spaced, from as thick as the coil down to a rounded point. Where the curve is
+ * tighter than the tail is thick it gets slimmer, so the inside of a bend never folds over itself.
+ */
+export function bend(a: number[], b: number[], c: number[], d: number[], w0 = 52, w1 = 10): Pt[] {
+  const M = 400, raw = Array.from({ length: M + 1 }, (_, i) => {
+    const t = i / M, q = 1 - t;
+    return [0, 1].map((k) => q * q * q * a[k] + 3 * q * q * t * b[k] + 3 * q * t * t * c[k] + t * t * t * d[k]);
+  });
+  const len = [0];
+  for (let i = 1; i <= M; i++) len.push(len[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  let j = 0;
+  const xy = Array.from({ length: N }, (_, i) => {
+    const want = (len[M] * i) / (N - 1);
+    while (j < M - 1 && len[j + 1] < want) j++;
+    const k = clamp((want - len[j]) / (len[j + 1] - len[j] || 1));
+    return [mix(raw[j][0], raw[j + 1][0], k), mix(raw[j][1], raw[j + 1][1], k)];
+  });
+  const step = len[M] / (N - 1);
+  let w = xy.map((_, i) => {
+    const u = i / (N - 1), lo = clamp(i, 1, N - 2), [p, q, r] = [xy[lo - 1], xy[lo], xy[lo + 1]];
+    const turn = Math.abs(Math.atan2((q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]), (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1])));
+    return Math.min(mix(w0, w1, u ** 1.15), (step / Math.max(turn, 1e-4)) * 0.72);
+  });
+  for (let n = 0; n < 8; n++) w = w.map((v, i) => Math.min(v, ((w[i - 1] ?? v) + v + (w[i + 1] ?? v)) / 3));
+  return xy.map(([x, y], i) => [x, y, w[i]] as Pt);
+}
+export const SIT: Pose = { body: 'coil', spine: curve([[452, 690, 92], [452, 600, 88], [452, 500, 68], [452, 384, 63]]), tail: bend([640, 810], [800, 826], [838, 690], [752, 634]), head: [451, 392, 0, 1], all: [0, 0, 0, 1, 1], eyes: 'open', mouth: 'grin', look: [0, 0], lid: 0, blush: 0 };
+/** The tail stretched out to hold or touch something: as thick as the coil where it leaves, down to a point. */
+export const reach = (x: number, y: number, w = 10): Pt[] => {
+  const lap = x < 760, out = lap ? 1040 : Math.max(x, 800) + 70;
+  return bend([640, 810], [out, 846], lap ? [1010, y - 70] : [out + 10, mix(810, y, 0.55)], [x, y], 52, w);
+};
+/** The tail arched up and over to the front, its tip coming down on something. */
+export const tap = (x: number, y: number): Pt[] => bend([632, 806], [1120, 800], [x + 250, y - 560], [x, y], 50, 21);
 const list = (a: number[], b: number[], k: number) => a.map((v, i) => mix(v, b[i], k));
 /** Where he is at time t, given the poses he passes through. Keys can overlap, so one move flows into the next. */
 export function act(keys: Key[], t: number, from: Pose = SIT): Pose {
@@ -367,9 +431,14 @@ export interface Extras {
   /** the tail passes in front of him */
   tailFront?: boolean;
   shadow?: boolean;
+  /** loose body only: seen from the side, purple back and pale belly underneath */
+  side?: boolean;
 }
+let sheet: HTMLCanvasElement | undefined;
+const TAILCOAT: TubeOpts = { belly: [0.44, 1], tip: true, shade: false, coat: true };
 const LIP = 'M316,612 C345,640 400,650 450,650 C510,650 560,642 590,616';
-const MASK = 'M-600,-900 H1600 V604 H594 C560,642 510,650 450,650 C400,650 345,640 312,604 H-600 Z';
+/** everything above the front lip of his coil: clip to it and a thing sits down inside */
+export const MASK = 'M-600,-900 H1600 V604 H594 C560,642 510,650 450,650 C400,650 345,640 312,604 H-600 Z';
 export function pip(c: Ctx, p: Pose, x: Extras = {}) {
   const [ax, ay, ar, sx, sy] = p.all;
   if (x.shadow !== false && p.body === 'coil') oval(c, 452 + ax, 908, 300 * sx, 17, 'rgb(0 0 0 / .18)');
@@ -377,27 +446,43 @@ export function pip(c: Ctx, p: Pose, x: Extras = {}) {
     c.translate(-452, -905);
     const e = p.body === 'coil' ? p.tail[N - 1] : p.spine[N - 1], b = p.body === 'coil' ? p.tail[N - 6] : p.spine[N - 6];
     const held = () => x.hold?.(c, e[0], e[1], Math.atan2(e[1] - b[1], e[0] - b[0]) + Math.PI / 2);
-    const tail = () => tube(c, p.tail, { belly: [0.12, 1], gap: 34, tip: true, shade: false });
+    const tail = () => tube(c, p.tail, TAILCOAT);
+    // In front of him: it is drawn behind first, then again on top from the point where it is clear of his coil.
+    const tailOver = () => {
+      const area = new Path2D(), clear = ([x, y, w]: Pt) => ((x - 450) / (266 + w + 14)) ** 2 + ((y - 772) / (131 + w + 14)) ** 2 > 1, i0 = p.tail.findIndex(clear);
+      if (i0 < 0) return;
+      for (const [x, y, w] of p.tail.slice(i0)) area.moveTo(x + w + 9, y), area.arc(x, y, w + 9, 0, 7);
+      // painted on its own sheet first, so its edge leaves no seam where it meets the part already drawn
+      const m = c.getTransform(), cv = (sheet ??= document.createElement('canvas'));
+      if (cv.width !== c.canvas.width || cv.height !== c.canvas.height) (cv.width = c.canvas.width), (cv.height = c.canvas.height);
+      const d = cv.getContext('2d')!;
+      d.setTransform(1, 0, 0, 1, 0, 0), d.clearRect(0, 0, cv.width, cv.height), d.setTransform(m);
+      tube(d, p.tail, TAILCOAT);
+      clip(c, area, () => (c.setTransform(1, 0, 0, 1, 0, 0), c.drawImage(cv, 0, 0)));
+    };
     x.behind?.(c);
     if (p.body === 'coil') {
-      if (!x.tailFront) tail(), held();
+      tail();
+      if (!x.tailFront) held();
       lower(c);
       upper(c);
       clip(c, MASK, () => tube(c, p.spine, { belly: [-0.62, 0.62] }));
       line(c, LIP, 7);
-    } else tube(c, p.spine, { belly: [-0.62, 0.62], gap: 60, tip: true, flip: true }), held();
+    } else tube(c, p.spine, x.side ? { belly: [0.3, 1], tip: true, shade: false, coat: true } : { belly: [-0.62, 0.62], gap: 60, tip: true, flip: true }), held();
     x.neck?.(c);
     at(c, p.head[0], p.head[1], p.head[2], p.head[3], () => (c.translate(-451, -392), face(c, p, x.hat)));
     x.front?.(c);
-    if (p.body === 'coil' && x.tailFront) tail(), held();
+    if (p.body === 'coil' && x.tailFront) tailOver(), held();
   });
 }
 
 // ---------- seen from above, looking up at you ----------
-const ring = (r0: number, r1: number, a0: number, a1: number, y0: number, y1: number, w: (k: number) => number): Pt[] =>
-  Array.from({ length: 64 }, (_, i) => {
-    const k = i / 63, a = mix(a0, a1, k), r = mix(r0, r1, k);
-    return [Math.cos(a) * r, Math.sin(a) * r * 0.76 + mix(y0, y1, k), w(k)];
+/** One long spiral, tail tip on the outside, head in the middle. */
+const TURN = Math.PI * 2;
+const spiral = (from: number, to: number, start: number, wag: number): Pt[] =>
+  Array.from({ length: 70 }, (_, i) => {
+    const u = mix(from, to, i / 69), a = start + u * TURN * 1.86, out = clamp(1 - u / 0.13), r = mix(236, 74, u ** 1.12) + out * out * (34 + wag);
+    return [Math.cos(a) * r, Math.sin(a) * r * 0.76 + mix(62, -14, u), 1.5 + 56 * ease.out(clamp(u / 0.34))];
   });
 export interface TopOpts extends Partial<Face> {
   hat?: (c: Ctx) => void;
@@ -406,6 +491,8 @@ export interface TopOpts extends Partial<Face> {
   over?: (c: Ctx) => void;
   tilt?: number;
   t?: number;
+  /** where the tail tip lies, as an angle */
+  from?: number;
   /** turns the coil round, for the unit that chases its tail */
   turn?: number;
 }
@@ -414,9 +501,8 @@ export function above(c: Ctx, o: TopOpts = {}) {
   const t = o.t ?? 0, b = Math.sin(t * 2), wag = Math.sin(t * 2.4) * 0.05, cyc = (t + 1) % 4.1;
   o.under?.(c);
   oval(c, 6, 78, 286, 206, 'rgb(0 0 0 / .28)');
-  const turn = o.turn ?? 0;
-  tube(c, ring(232, 205, 0.62 + wag + turn, 0.62 + Math.PI * 2 + turn, 58, 40, (k) => 5 + 53 * ease.out(clamp(k * 3.2))), { gap: 104, shade: true, tip: false, w: 12 });
-  tube(c, ring(150, 96, 0.5 + turn, 0.5 + Math.PI * 1.7 + turn, 14, -8, () => 58), { gap: 104, w: 12 });
+  const from = (o.from ?? 0.35) + (o.turn ?? 0);
+  for (const [a, z] of [[0, 0.36], [0.34, 0.68], [0.66, 1]]) tube(c, spiral(a, z, from, wag * 160), { gap: 104, w: 12, nose: a === 0 });
   oval(c, 4, 38, 150, 74, 'rgb(30 16 56 / .38)');
   const f: Face = { eyes: 'open', mouth: 'grin', look: [0, -7], lid: 0, blush: 0, ...o };
   if (cyc > 3.85 && ['open', 'wide', 'soft', 'sparkle'].includes(f.eyes)) f.lid = Math.sin(((cyc - 3.85) / 0.25) * Math.PI);

@@ -1,6 +1,6 @@
 // Pip's big moments, each one a short film on a phone-sized canvas (390 by 844). t is seconds since it opened.
-import { act, alive, at, B, both, clamp, ease, fill, GO, go, H, K, line, mix, oval, pip, reach, S, SIT, SK, star, T, TD, W, type Ctx, type Extras, type Key, type Pose, type Pt } from './rig';
-import { confetti, flame, glow, notebook, pencil, rnd, rr, spark, text } from './props';
+import { act, alive, at, B, both, clamp, ease, fill, GO, go, H, K, line, mix, oval, pip, reach, S, SIT, SK, star, T, tap, TD, W, type Ctx, type Extras, type Key, type Pose, type Pt } from './rig';
+import { confetti, flame, glow, keyAt, keyboard, poof, rnd, rr, spark, text } from './props';
 
 export const VW = 390, VH = 844, BG = '#111111';
 export interface Scene {
@@ -18,10 +18,12 @@ export const fade = (c: Ctx, a: number, f: () => void) => {
   if (a <= 0.004) return;
   c.save(), (c.globalAlpha *= clamp(a)), f(), c.restore();
 };
+/** Each button colour's own darker edge. */
+const EDGE: Record<string, string> = { [B]: S, '#16A34A': '#0F7A36', '#7C3AED': '#5521B0' };
 export function button(c: Ctx, s: string, t: number, from: number, f = B) {
   const k = go(t, from, 0.4, 'back');
   fade(c, go(t, from, 0.2), () => at(c, 195, 780 + (1 - k) * 40, 0, 1, () => {
-    fill(c, rr(-171, -24, 342, 52, 14), S);
+    fill(c, rr(-171, -24, 342, 52, 14), EDGE[f] ?? 'rgb(0 0 0 / .25)');
     fill(c, rr(-171, -28, 342, 50, 14), f);
     text(c, s, 0, 3, 17, { w: 650, f: W });
   }));
@@ -78,34 +80,77 @@ const encourage: Scene = {
   },
 };
 
-// ---------- the giant pencil ----------
+// ---------- fixing mistakes: Backspace, then type it right ----------
+/** Where his keyboard lies, in his own drawing. */
+const KB = { x: 450, y: 886, s: 0.94 };
+const onKey = (k: [number, number], up = 0): Pt[] => {
+  const [x, y] = keyAt(...k);
+  return tap(KB.x + x * KB.s, KB.y + y * KB.s - 14 - up);
+};
+/** One press: down fast, up a little slower. Returns the tail and which key is down. */
+export function typing(t: number, keys: [number, number][], from: number, each: number) {
+  const i = Math.floor((t - from) / each), u = (t - from) / each - i;
+  if (t < from || i >= keys.length) return null;
+  const near = keys[i], next = keys[Math.min(keys.length - 1, i + 1)], down = u < 0.42, k = down ? 0 : ease.io((u - 0.42) / 0.58), lift = down ? 0 : Math.sin(k * Math.PI) * 46;
+  const p = onKey(near), q = onKey(next);
+  return { tail: p.map((v, n) => [mix(v[0], q[n][0], k), mix(v[1], q[n][1], k) - lift * (n / p.length) ** 2, v[2]] as Pt), key: down ? near : null, done: i + 1, last: i === keys.length - 1 && !down };
+}
+const BACK: [number, number] = [0, 6], WORDS: [number, number][] = [[1, 5], [0, 4], [1, 6], [0, 5], [1, 4], [0, 5], [1, 6], [1, 7]];
+const WIPE = 2.7, WRITE = 4.35, FIXED = 6.15;
 const mistakes: Scene = {
   name: 'Let’s fix some mistakes',
-  len: 4.4,
+  len: 7.2,
   draw(c, t) {
     wash(c, BG);
-    glow(c, 195, 560, 300, B, 0.26);
-    const q = t < 0.7 ? 0 : (t - 0.7) % 4.2, carry = reach(700, 470, 22), wind = reach(760, 640, 22), high = reach(690, 330, 20);
-    const base = act([{ t: 0, d: 0.55, e: 'back', to: { all: [0, 0, 0, 1, 1], tail: carry } }], t, { ...SIT, all: [0, 500, 0, 1, 1] });
-    const p = act(
+    const good = go(t, FIXED, 0.4);
+    glow(c, 195, 560, 300, good ? '#22C55E' : B, 0.24);
+    // the line of code he's fixing
+    const wiped = Math.min(8, Math.max(0, Math.floor((t - WIPE) / 0.17) + 1)), wrote = Math.min(8, Math.max(0, Math.floor((t - WRITE) / 0.2) + 1));
+    const str = 'pritn("hi")'.slice(0, 11 - (t < WIPE ? 0 : wiped)) + (t < WRITE ? '' : 'nt("hi")'.slice(0, wrote));
+    const card = go(t, 0.25, 0.5, 'back');
+    fade(c, go(t, 0.25, 0.2), () => at(c, 195, 246, 0, [1, Math.max(0.05, card)], () => {
+      both(c, rr(-150, -36, 300, 72, 16), '#18181B', 2.5, good ? '#22C55E' : t < WIPE ? '#7F1D1D' : '#303035');
+      c.font = "600 24px 'Geist Mono Variable','Geist Mono',monospace", (c.textAlign = 'left'), (c.letterSpacing = '0px');
+      let x = -124;
+      const q = str.indexOf('('), parts: [string, string][] = q < 0 ? [[str, '#93C5FD']] : [[str.slice(0, q), '#93C5FD'], [str[q], '#e5e5e5'], [str.slice(q + 1).replace(')', ''), '#86EFAC'], [str.includes(')') ? ')' : '', '#e5e5e5']];
+      for (const [s, f] of parts) (c.fillStyle = f), c.fillText(s, x, 8), (x += c.measureText(s).width);
+      if (t < WIPE) for (let i = 0; i < 9; i++) line(c, `M${-124 + i * 8},${i % 2 ? 21 : 17} L${-116 + i * 8},${i % 2 ? 17 : 21}`, 2.5, '#F87171');
+      else if (!good && Math.sin(t * 9) > -0.3) (c.fillStyle = '#C4B5FD'), c.fillRect(x + 2, -14, 3, 27);
+      if (good) at(c, 122, 0, 0, go(t, FIXED, 0.5, 'spring') || 0.01, () => (oval(c, 0, 0, 14, 14, '#22C55E'), line(c, 'M-6,0 L-1.5,5 L7,-5', 3.6, W)));
+    }));
+    // his keyboard: spinning on the tip of his tail, then down in front of him
+    const drop = 1.75, land = go(t, drop, 0.42, 'in'), spin = t < drop, held = reach(836, 372, 12);
+    const press = typing(t, Array(8).fill(BACK), WIPE, 0.17) ?? typing(t, WORDS, WRITE, 0.2);
+    let p = act(
       [
-        { t: 0, d: 0.01, to: { tail: carry, mouth: 'side', brows: 6, head: [451, 392, 0.06, 1], look: [-5, 0] } },
-        { t: 1.1, d: 0.28, e: 'out', to: { tail: wind, all: [0, 0, 0, 1.06, 0.93], look: [8, 0] } },
-        { t: 1.38, d: 0.2, e: 'out', to: { tail: high, all: [0, -20, 0, 0.95, 1.07], eyes: 'wide', mouth: 'big', look: [0, -12], head: [451, 392, -0.06, 1] } },
-        { t: 2.35, d: 0.2, e: 'out', to: { tail: wind, all: [0, 0, 0, 1.07, 0.92], eyes: 'happy', mouth: 'laugh' } },
-        { t: 2.6, d: 0.5, e: 'back', to: { tail: carry, all: [0, 0, 0, 1, 1] } },
-        { t: 3.5, d: 0.3, to: { eyes: 'open', mouth: 'side', look: [-5, 0], head: [451, 392, 0.06, 1] } },
+        { t: 0.05, d: 0.6, e: 'back', to: { all: [0, 0, 0, 1, 1] } },
+        { t: 0.5, d: 0.2, to: { look: [12, -14], mouth: 'big' } },
+        { t: drop, d: 0.25, to: { eyes: 'wide', look: [0, 8], mouth: 'o' } },
+        { t: drop + 0.42, d: 0.12, e: 'out', to: { all: [0, 0, 0, 1.05, 0.94] } },
+        { t: drop + 0.5, d: 0.42, e: 'io', to: { tail: onKey(BACK, 40), all: [0, 0, 0, 1, 1], eyes: 'open', mouth: 'side', brows: 5, look: [7, 12], head: [451, 400, 0.05, 1] } },
+        { t: WRITE - 0.1, d: 0.25, to: { mouth: 'grin', look: [0, 13], head: [451, 400, -0.03, 1] } },
+        { t: FIXED, d: 0.5, e: 'spring', to: { all: [0, -26, 0, 0.98, 1.04], eyes: 'happy', mouth: 'laugh', blush: 1, tail: held, look: [0, 0], head: [451, 392, 0, 1] } },
+        { t: FIXED + 0.5, d: 0.35, to: { all: [0, 0, 0, 1, 1] } },
       ],
-      q, base,
+      t, { ...SIT, tail: held, all: [0, 620, 0, 1, 1] },
     );
-    const u = clamp((q - 1.48) / 0.9), up = u > 0 && u < 1;
-    put(c, 158, 690, 0.38, alive(p, t, 0.6), {
+    if (press) p = { ...p, tail: press.tail };
+    const turn = t * 5.2, air = spin || land < 1;
+    put(c, 176, 668, 0.37, alive(p, t, press ? 0.25 : 0.6), {
       tailFront: true,
-      hold: (d, x, y) => !up && at(d, x - 40, y - 20, -0.62 + (q > 1.1 && q < 1.5 ? (q - 1.1) * 0.5 : 0), 1, () => pencil(d, 620, 100)),
-      behind: (d) => up && at(d, mix(620, 680, u) - Math.sin(u * Math.PI) * 130, mix(310, 620, u) - 4 * u * (1 - u) * 520, -0.62 + ease.io(u) * Math.PI * 4, 1, () => pencil(d, 620, 100)),
+      front: (d) => {
+        if (!air) {
+          const jolt = Math.exp(-(t - drop - 0.42) * 9) * Math.cos((t - drop) * 40) * 0.05;
+          at(d, KB.x, KB.y, 0, [KB.s * (1 + jolt), KB.s * (1 - jolt)], () => keyboard(d, press?.key));
+        }
+      },
+      hold: (d, x, y) => {
+        // spinning flat like a basketball: it narrows and widens as it goes round
+        if (air) at(d, mix(x, KB.x, land), mix(y - 66, KB.y, land) - Math.sin(land * Math.PI) * 60, spin ? Math.sin(t * 6) * 0.05 : 0, [mix(0.62, KB.s, land) * (spin ? Math.cos(turn) || 0.02 : 1), mix(0.62, KB.s, land)], () => keyboard(d));
+      },
     });
-    bubble(c, 40, 96, 310, 'Let’s go back and fix the ones you missed.', t, 0.75, 118);
-    button(c, 'Let’s go', t, 1.4);
+    bubble(c, 40, 74, 310, 'Let’s fix the ones you missed.', t, 0.7, 118);
+    button(c, 'Let’s go', t, 1.2);
   },
 };
 
@@ -171,7 +216,7 @@ const ignite: Scene = {
   holds: [[0, 1.9635, 2.3]],
   draw(c, t) {
     wash(c, '#0B0912');
-    const u = t - LIT, lit = u > 0, form = go(u, 0.12, 0.8, 'spring'), aside = go(u, 1.5, 0.5, 'io'), fx = mix(195, 122, aside), fs = mix(2.3, 1.45, aside), fy = mix(480, 440, aside);
+    const u = t - LIT, lit = u > 0, form = go(u, 0.12, 0.8, 'spring'), aside = go(u, 1.5, 0.5, 'io'), fx = mix(195, 108, aside), fs = mix(2.3, 1.45, aside), fy = mix(480, 440, aside);
     if (!lit) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 3.2), tug = clamp((t - 2.3) / 0.9);
       glow(c, 195, 440, 150 + pulse * 40 + tug * 90, '#F97316', 0.25 + pulse * 0.2 + tug * 0.35);
@@ -194,25 +239,22 @@ const ignite: Scene = {
     fade(c, 1 - go(u, 0.12, 0.55, 'io'), () => wash(c, '#FFF7E0'));
     const pop = LIT + 1.75;
     if (t > pop) {
-      const p = act(
+      let p = act(
         [
           { t: 0, d: 0.7, e: 'spring', to: { all: [0, 0, 0, 1, 1], eyes: 'happy', mouth: 'big' } },
-          { t: 0.8, d: 0.4, to: { eyes: 'open', mouth: 'grin', look: [6, 12], head: [451, 396, 0.08, 1], tail: reach(640, 640, 16) } },
-          { t: 2.4, d: 0.35, to: { eyes: 'sparkle', mouth: 'smile', look: [0, 0], blush: 0.8, head: [451, 392, -0.05, 1] } },
+          { t: 0.8, d: 0.4, e: 'io', to: { eyes: 'open', mouth: 'grin', look: [0, 13], head: [451, 398, 0.04, 1], tail: onKey([1, 5], 30) } },
+          { t: 2.9, d: 0.35, to: { eyes: 'sparkle', mouth: 'smile', look: [0, 0], blush: 0.8, head: [451, 392, -0.05, 1] } },
         ],
         t - pop, { ...SIT, all: [0, 120, 0, 0.2, 0.2] },
       );
-      const w = t - pop > 1.1 && t - pop < 2.3 ? Math.sin(t * 24) * 7 : 0;
-      put(c, 268, 446, 0.27, alive(p, t, 0.6), {
+      const press = typing(t - pop, [...WORDS, ...WORDS.slice(0, 3).reverse()], 1.2, 0.15);
+      if (press) p = { ...p, tail: press.tail };
+      put(c, 270, 446, 0.255, alive(p, t, press ? 0.25 : 0.6), {
         tailFront: true,
-        front: (d) => t - pop > 0.8 && at(d, 470, 660, -0.06, 1.15 * go(t - pop, 0.8, 0.35, 'back'), () => notebook(d)),
-        hold: (d, x, y) => t - pop > 0.8 && at(d, x - 16 + w, y - 10, 2.2, 0.42, () => pencil(d, 300, 60)),
+        front: (d) => t - pop > 0.55 && at(d, KB.x, KB.y, 0, KB.s * go(t - pop, 0.55, 0.4, 'back'), () => keyboard(d, press?.key)),
       });
     }
-    for (let i = 0; i < 9; i++) {
-      const k = clamp((t - pop + 0.05) / 0.7), a = (i / 9) * 6.28;
-      if (t > pop - 0.05 && k < 1) fade(c, 1 - k, () => oval(c, 268 + Math.cos(a) * (30 + k * 70), 400 + Math.sin(a) * (24 + k * 50), 26 * (1 - k * 0.4), 24 * (1 - k * 0.4), '#CFC6E8'));
-    }
+    poof(c, 268, 392, 96, (t - pop + 0.12) / 0.75);
     const flip = go(u, 0.55, 0.45, 'back');
     fade(c, go(u, 0.35, 0.2), () => {
       at(c, 195, 530, 0, [1, Math.max(0.05, Math.abs(flip * 2 - 1))], () => text(c, flip > 0.5 ? '1' : '0', 0, 26, 84, { w: 800, f: GO }));

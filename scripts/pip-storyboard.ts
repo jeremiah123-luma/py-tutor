@@ -1,10 +1,12 @@
 // The playable storyboard of Pip's moments. Built into one HTML file by scripts/pip-storyboard.mjs.
 import { at } from '../src/pip/rig';
 import { grey } from '../src/pip/path';
+import { loadChest } from '../src/pip/props';
 import { VH, VW } from '../src/pip/scenes';
 import { ALL } from '../src/pip/scenes2';
 import { stars, stone, TOP } from '../src/pip/top';
 
+loadChest();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const seen = new Set<Element>();
 const io = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))), { threshold: 0.25 });

@@ -1,6 +1,6 @@
 // The rest of Pip's big moments: goals, chests, the score, the daily quest, the week's pictures, the snow event, streaks.
-import { act, alive, at, B, BE, both, clamp, ease, fill, GO, go, H, K, line, mix, oval, reach, S, SIT, SK, T, TD, W, type Ctx, type Extras, type Key, type Pose } from './rig';
-import { antlers, beanie, bow, chest, coin, cloud, confetti, crown, flame, FLAMES, glow, goggles, gradcap, heart, lights, marshmallows, nightcap, notebook, phones, rnd, rr, scarf, shades, snow, spark, text, tile } from './props';
+import { act, alive, at, B, BE, bend, both, clamp, curve, ease, face, fill, friend, GO, go, H, K, line, MASK, mix, oval, pip, reach, S, SIT, SK, T, TD, W, type Ctx, type Extras, type Key, type Pose, type Pt } from './rig';
+import { antlers, beanie, bow, chest, coin, cloud, cloudFront, confetti, crown, drink, flame, FLAMES, glow, goggles, gradcap, heart, lights, mic, nightcap, propeller, rnd, rr, scarf, shades, snow, spark, text, tile } from './props';
 import { path } from './path';
 import { BG, bubble, button, fade, put, SCENES, VH, VW, wash, type Scene } from './scenes';
 
@@ -33,14 +33,21 @@ const goal: Scene = {
       const d = k - pos, s = mix(1.6, 0.8, clamp(Math.abs(d)));
       fade(c, 1 - clamp(Math.abs(d) - 0.2) * 0.6, () => {
         flame(c, 195 + d * 150, 340, s * (1 + (d === 0 || Math.abs(d) < 0.1 ? cheer * 0.12 * Math.max(0, Math.cos((t - 3.6) * 6)) : 0)), t + k, k, 0.5);
-        text(c, String(n), 195 + d * 150, 340 - 22 * s, 32 * s, { w: 800, f: K });
+        text(c, String(n), 197 + d * 150, 340 - 21 * s, (n > 9 ? 27 : 33) * s, { w: 800, f: K });
       });
     });
     text(c, `${GOALS[i][0]} days`, 195, 420, 34, { w: 750 });
     text(c, GOALS[i][1], 195, 450, 18, { w: 500, f: mute });
     GOALS.forEach((_, k) => oval(c, 171 + k * 16, 478, k === i ? 5 : 3.5, k === i ? 5 : 3.5, k === i ? FLAMES[i][0] : '#4a4a50'));
-    const p = act([{ t: 0, d: 0.5, to: { look: [0, -12] } }, { t: 1.3, d: 0.3, to: { eyes: 'wide', mouth: 'o' } }, { t: 2.1, d: 0.3, to: { eyes: 'open', mouth: 'grin' } }, { t: 2.5, d: 0.3, to: { eyes: 'wide', mouth: 'big' } }, { t: 3.6, d: 0.4, e: 'spring', to: { eyes: 'happy', mouth: 'laugh', all: [0, -30, 0, 1, 1.03], blush: 1 } }], t);
-    put(c, 195, 712, 0.23, alive(p, t));
+    // his tail does the swiping: up and across for each new flame
+    const rest = reach(860, 470, 16), up = reach(900, 330, 16), across = reach(790, 330, 16);
+    const flick = (q: number): Key[] => [
+      { t: q - 0.35, d: 0.3, to: { tail: up, look: [10, -13], head: [451, 392, 0.05, 1] } },
+      { t: q, d: 0.22, e: 'out', to: { tail: across, look: [-8, -13], head: [451, 392, -0.06, 1], mouth: 'big' } },
+      { t: q + 0.4, d: 0.4, to: { tail: rest, look: [0, -13], head: [451, 392, 0, 1], mouth: 'grin' } },
+    ];
+    const p = act([{ t: 0, d: 0.5, to: { look: [0, -13], tail: rest } }, ...flick(1.3), ...flick(2.5), { t: 3.6, d: 0.3, e: 'out', to: { eyes: 'happy', mouth: 'laugh', all: [0, -52, 0, 0.96, 1.06], blush: 1, tail: up } }, { t: 3.9, d: 0.25, e: 'in', to: { all: [0, 0, 0, 1.05, 0.94] } }, { t: 4.15, d: 0.4, e: 'spring', to: { all: [0, 0, 0, 1, 1] } }], t);
+    put(c, 188, 728, 0.265, alive(p, t));
     button(c, picked ? 'See you tomorrow' : `Go for ${GOALS[i][0]} days`, t, 0.4, picked ? '#16A34A' : B);
   },
 };
@@ -64,11 +71,11 @@ const chestScene: Scene = {
     glow(c, 195, 420, 260, [W, SK, H, GO][lv], 0.16 + lv * 0.06 + o * 0.3);
     const sq = hit ? ease.out(u / 0.28) * 0.2 : last ? (1 - pop) * -0.22 : 0, shake = t > OPEN - 0.7 && t < OPEN ? Math.sin(t * 60) * 5 : 0;
     oval(c, 195, 504, 150, 14, 'rgb(0 0 0 / .3)');
-    at(c, 195 + shake, 502, 0, [1.12 * (1 + sq + idle), 1.12 * (1 - sq - idle)], () => chest(c, lv, o));
+    at(c, 195 + shake, 502, 0, [1 + sq + idle, 1 - sq - idle], () => chest(c, lv, o, 380));
     if (t > OPEN) {
       for (let i = 0; i < 22; i++) {
         const q = t - OPEN - rnd(i) * 0.35, a = -Math.PI / 2 + (rnd(i + 3) - 0.5) * 1.5, v = 420 + rnd(i + 8) * 330;
-        if (q > 0 && q < 2) coin(c, 195 + Math.cos(a) * v * q * 0.7, 370 + Math.sin(a) * v * q + 620 * q * q, 13 + rnd(i) * 8, q * 9 + i);
+        if (q > 0 && 370 + Math.sin(a) * v * q + 620 * q * q < 730) coin(c, 195 + Math.cos(a) * v * q * 0.7, 370 + Math.sin(a) * v * q + 620 * q * q, (13 + rnd(i) * 8) * clamp((2 - q) * 3), q * 9 + i);
       }
       fade(c, 0.85 - go(t, OPEN, 0.5), () => wash(c, W));
     }
@@ -77,7 +84,7 @@ const chestScene: Scene = {
       if (k > 0 && k < 1) spark(c, 195 + Math.cos(a) * (90 + k * 130), 430 + Math.sin(a) * (80 + k * 120), 16 * (1 - k), i % 2 ? W : GO, a);
     }
     const n = Math.round(REWARD[lv] * go(t, OPEN + 0.35, 0.9));
-    if (o > 0.3) at(c, 195, 200, 0, go(t, OPEN + 0.25, 0.5, 'back') || 0.01, () => (text(c, `+${n}`, 0, 0, 78, { w: 800, f: GO }), text(c, 'points', 0, 34, 22, { w: 600 })));
+    if (o > 0.3) at(c, 195, 104, 0, go(t, OPEN + 0.25, 0.5, 'back') || 0.01, () => (text(c, `+${n}`, 0, 0, 78, { w: 800, f: GO }), text(c, 'points', 0, 34, 22, { w: 600 })));
     else {
       at(c, 195, 190, 0, last ? mix(1.4, 1, go(t, last + 0.28, 0.35)) : 1, () => text(c, RANK[lv], 0, 0, 44, { w: 800 }));
       text(c, lv < 3 ? 'Tap to make it better' : 'Tap to open it', 195, 226, 18, { w: 500, f: 'rgb(255 255 255 / .75)' });
@@ -85,13 +92,12 @@ const chestScene: Scene = {
     }
     if (hit) (c.beginPath(), c.arc(195, 430, 20 + u * 260, 0, 7), (c.lineWidth = 5), (c.strokeStyle = `rgb(255 255 255 / ${0.7 - u * 2.4})`), c.stroke());
     const peek = act([{ t: 0.2, d: 0.5, e: 'back', to: { all: [0, 0, 0, 1, 1] } }, { t: OPEN, d: 0.3, e: 'back', to: { eyes: 'star', mouth: 'laugh', all: [0, -40, 0, 0.97, 1.05] } }], t, { ...SIT, all: [0, 460, 0, 1, 1], look: [-12, -8] });
-    put(c, 312, 728, 0.2, alive(peek, t));
+    put(c, 300, 728, 0.2, alive(peek, t));
     if (t > OPEN) button(c, 'Take them', t, OPEN + 1.2, 'rgb(255 255 255 / .2)');
   },
 };
 
 // ---------- up through the clouds ----------
-const HERO = (c: Ctx, f = 0) => scarf(452, 372, T, 78 + Math.sin(f * 7) * 16)(c);
 const score: Scene = {
   name: 'Your Python score',
   len: 7,
@@ -100,7 +106,7 @@ const score: Scene = {
     const rush = 1 - go(t, 2.1, 0.8, 'io');
     for (let i = 0; i < 9; i++) {
       const sp = 260 + rnd(i) * 420, y = ((rnd(i + 5) * 1100 + t * (sp * rush + 14)) % 1100) - 120;
-      cloud(c, rnd(i + 11) * 440 - 20, y, 0.45 + rnd(i + 2) * 0.55, `rgb(255 255 255 / ${(0.14 + rnd(i) * 0.3) * (0.3 + 0.7 * rush)})`);
+      fade(c, (0.2 + rnd(i) * 0.35) * (0.35 + 0.65 * rush), () => cloud(c, rnd(i + 11) * 440 - 20, y, 0.4 + rnd(i + 2) * 0.5, { light: '#F3EBFF', dark: '#C9B5F2' }));
     }
     if (t < 2.4) for (let i = 0; i < 12; i++) coin(c, 30 + rnd(i) * 330, 900 - ((t * (420 + rnd(i + 4) * 380) + rnd(i + 1) * 700) % 1000), 10 + rnd(i) * 9, t * 8 + i);
     const keys: Key[] = [
@@ -112,8 +118,10 @@ const score: Scene = {
     const p = act(keys, t, { ...SIT, all: [0, 1500, 0, 0.85, 1.25] });
     if (t > 2.4) p.all = [0, p.all[1] + Math.sin(t * 2) * 22, Math.sin(t * 1.4) * 0.03, p.all[3], p.all[4]];
     if (t > 2.6) p.tail = reach(780 + Math.sin(t * 7) * 50, 420, 16).length ? act([{ t: 0, d: 0.01, to: { tail: reach(780 + Math.sin(t * 7) * 50, 420, 16) } }], 1).tail : p.tail;
-    if (t > 2.1) cloud(c, 195, 462, 1.05 * go(t, 2.4, 0.5, 'back') || 0.01, 'rgb(255 255 255 / .92)');
-    put(c, 195, 440, 0.33, alive(p, t, 0.4), { neck: (d) => HERO(d, t), shadow: false });
+    const land = p.all[1] * 0.33, cs = Math.max(0.01, 0.86 * go(t, 2.4, 0.5, 'back'));
+    if (t > 2.4) cloud(c, 195, 452 + land * 0.6, cs, { ink: true });
+    put(c, 195, 440, 0.33, alive(p, t, 0.4), { shadow: false, hat: propeller(t) });
+    if (t > 2.4) cloudFront(c, 195, 440 + land * 0.6, cs);
     if (t > 2.9) {
       const v = Math.round(12 * go(t, 3.1, 0.8));
       at(c, 195, 0, 0, 1, () => {
@@ -160,19 +168,18 @@ const quest: Scene = {
     wash(c, BG);
     const k = go(t, 0.8, 0.8, 'io'), done = go(t, 1.65, 0.5, 'spring');
     glow(c, 195, 330, 300, GO, 0.3 * done);
-    const p = act([{ t: 0, d: 0.5, to: { look: [0, 14] } }, { t: 1.6, d: 0.2, e: 'out', to: { all: [0, 0, 0, 1.1, 0.86] } }, { t: 1.8, d: 0.6, e: 'spring', to: { all: [0, -26, 0, 1, 1.02], eyes: 'star', mouth: 'laugh', blush: 1 } }], t);
+    const p = act([{ t: 0, d: 0.5, to: { look: [0, 14] } }, { t: 1.6, d: 0.2, e: 'out', to: { all: [0, 0, 0, 1.1, 0.86] } }, { t: 1.8, d: 0.28, e: 'out', to: { all: [0, -110, 0, 0.95, 1.07], eyes: 'star', mouth: 'laugh', blush: 1 } }, { t: 2.08, d: 0.24, e: 'in', to: { all: [0, 0, 0, 1.06, 0.93] } }, { t: 2.32, d: 0.45, e: 'spring', to: { all: [0, 0, 0, 1, 1] } }], t);
     confetti(c, 195, 300, t - 1.7, 60, 420);
     put(c, 195, 396, 0.3, alive(p, t));
     text(c, done > 0.3 ? 'Quest complete!' : 'Daily quest', 195, 462, 30, { w: 750 });
     panel(c, 24, 500, 342, 128, done > 0.3 ? '#2A2110' : card, done > 0.3 ? GO : edge);
     text(c, 'Get 5 in a row right', 46, 540, 18, { a: 'left', w: 600 });
-    fill(c, rr(46, 562, 226, 22, 11), '#38383D');
-    fill(c, rr(46, 562, Math.max(22, 226 * mix(0.8, 1, k)), 22, 11), GO);
-    fill(c, rr(54, 566, Math.max(8, 226 * mix(0.8, 1, k) - 18), 5, 3), 'rgb(255 255 255 / .45)');
-    text(c, k >= 1 ? '5 / 5' : '4 / 5', 159, 608, 14, { w: 600, f: mute });
+    fill(c, rr(46, 562, 212, 22, 11), '#38383D');
+    fill(c, rr(46, 562, Math.max(22, 212 * mix(0.8, 1, k)), 22, 11), GO);
+    fill(c, rr(54, 566, Math.max(8, 212 * mix(0.8, 1, k) - 18), 5, 3), 'rgb(255 255 255 / .45)');
+    text(c, k >= 1 ? '5 / 5' : '4 / 5', 152, 608, 14, { w: 600, f: mute });
     const wig = t > 2.1 ? Math.sin(t * 22) * 0.09 * Math.max(0, Math.sin(t * 2.6)) : 0;
-    glow(c, 320, 562, 60, GO, 0.5 * done);
-    at(c, 320, 596, wig, 0.27 * (1 + 0.15 * done), () => chest(c, 3, 0));
+    at(c, 318, 602, wig, 1 + 0.06 * done, () => chest(c, 3, 0, 96));
     button(c, 'Open the chest', t, 2.1);
   },
 };
@@ -181,15 +188,112 @@ const quest: Scene = {
 type Pic = { f: [string, string]; name: string; draw: (c: Ctx, t: number) => void };
 const P = (o: Partial<Pose>): Pose => ({ ...SIT, ...o });
 const small = (c: Ctx, p: Pose, e?: Extras, x = 0, y = 78, s = 0.165) => put(c, x, y, s, p, e);
+const ground = (c: Ctx, f: string, y = 66) => fill(c, `M-110,${y} C-60,${y - 12} 40,${y - 10} 110,${y + 2} V110 H-110 Z`, f);
+/** Riding: low along the board, head up at the front, tail out behind for balance. */
+const RIDE: Pt[] = curve([[600, 392, 60], [606, 500, 63], [560, 640, 68], [440, 752, 74], [270, 780, 66], [120, 700, 46], [66, 560, 26], [110, 470, 10]]);
 export const DAYS: Pic[] = [
-  { name: 'The spark', f: ['#7C3AED', '#C084FC'], draw: (c, t) => (small(c, alive(P({ eyes: 'sparkle', mouth: 'smile', look: [10, 6], blush: 1 }), t), {}, -22), flame(c, 56, 70, 0.62, t, 0, 0.6)) },
-  { name: 'Marshmallows', f: ['#0F766E', '#5EEAD4'], draw: (c, t) => { flame(c, -52, 72, 0.7, t, 0, 0.6); small(c, alive(P({ eyes: 'happy', mouth: 'smile', tail: act([{ t: 0, d: 0.01, to: { tail: reach(760, 470, 14) } }], 1).tail }), t, 0.5), { hat: marshmallows }, 26); } },
-  { name: 'Off the rails', f: ['#BE185D', '#FDA4AF'], draw: (c, t) => at(c, Math.sin(t * 5) * 4, Math.abs(Math.sin(t * 9)) * -4, -0.13, 1, () => { flame(c, -74, 66, 0.5, t, 0, 0.6); small(c, alive(P({ eyes: 'wide', mouth: 'laugh' }), t), { neck: (d) => scarf(452, 372, SK, 70 + Math.sin(t * 8) * 14)(d) }, 8); both(c, rr(-52, 74, 124, 11, 5), GO, 3); for (const x of [-32, 52]) oval(c, x, 90, 8, 8, W, 0, 3); }) },
-  { name: 'Too cool', f: ['#1D4ED8', '#7DD3FC'], draw: (c, t) => (oval(c, 46, -46, 26, 26, '#FDE68A'), small(c, alive(P({ mouth: 'side', head: [451, 392, 0.09, 1] }), t), { hat: shades }), flame(c, -68, 74, 0.4, t, 0, 0.6)) },
-  { name: 'Sleepover', f: ['#1E1B4B', '#6366F1'], draw: (c, t) => { for (let i = 0; i < 9; i++) oval(c, rnd(i) * 180 - 90, rnd(i + 3) * 100 - 92, 1.6, 1.6, W); small(c, alive(P({ eyes: 'shut', mouth: 'sleep', head: [451, 392, 0.16, 1] }), t, 0.6), { hat: nightcap }, -16); flame(c, 62, 74, 0.45 + Math.sin(t * 1.6) * 0.02, t * 0.4, 3, 0.6); } },
-  { name: 'On the mic', f: ['#A21CAF', '#F0ABFC'], draw: (c, t) => { fill(c, 'M-30,-110 L30,-110 L96,96 L-96,96 Z', 'rgb(255 255 255 / .16)'); small(c, alive(P({ eyes: 'shut', mouth: 'laugh', head: [451, 392, Math.sin(t * 5) * 0.12, 1] }), t), { hat: phones }, -6); line(c, 'M52,82 V8', 6, K); oval(c, 52, 0, 10, 13, '#D4D4D8', 0, 3); } },
-  { name: 'King of the week', f: ['#B45309', '#FDE68A'], draw: (c, t) => { rays(c, 0, 0, t, W, 0.13); small(c, alive(P({ eyes: 'happy', mouth: 'big', blush: 1 }), t), { hat: crown }); for (const [x, h] of [[-66, 0], [66, 2]]) flame(c, x, 78, 0.45, t + x, h, 0.6); } },
+  {
+    // he's curled round it, keeping it safe
+    name: 'Handle with care', f: ['#5B21B6', '#A78BFA'], draw: (c, t) => {
+      glow(c, 0, 20, 110, GO, 0.55 + Math.sin(t * 3) * 0.08);
+      ground(c, '#7C5CE0');
+      small(c, alive(P({ eyes: 'sparkle', mouth: 'grin', look: [0, 13], blush: 1, head: [451, 402, 0.1, 1], }), t, 0.5), { front: (d) => { d.save(), d.clip(new Path2D(MASK)), glow(d, 452, 560, 190, GO, 0.5), flame(d, 452, 660, 1.95, t, 0, 0.75), d.restore(), line(d, 'M316,612 C345,640 400,650 450,650 C510,650 560,642 590,616', 7); } }, -8, 82, 0.185);
+    },
+  },
+  {
+    name: 'Campfire', f: ['#0F2E4D', '#1F7A6B'], draw: (c, t) => {
+      for (let i = 0; i < 12; i++) oval(c, rnd(i) * 200 - 100, rnd(i + 3) * 90 - 96, 1.4, 1.4, W);
+      for (const [x, h] of [[-84, 74], [-60, 54], [92, 66]]) for (const k of [0, 1, 2]) fill(c, `M${x},${44 - h + k * 14} L${x - 14 - k * 5},${70 - h + k * 18} H${x + 14 + k * 5} Z`, '#0E4A4A');
+      ground(c, '#175F55', 58);
+      glow(c, -50, 50, 84, '#F97316', 0.6);
+      for (const r of [0.3, -0.3]) at(c, -52, 80, r, 1, () => both(c, rr(-28, -5, 56, 11, 5), '#8A5A2B', 2));
+      flame(c, -52, 76, 0.5, t, 0, 0.6);
+      const toast = 0.5 + 0.5 * Math.sin(t * 0.9);
+      at(c, 42, 0, 0, [-1, 1], () => small(c, alive(P({ eyes: 'happy', mouth: 'smile', blush: 1, tail: bend([640, 810], [860, 830], [880, 720], [820, 600], 52, 16) }), t, 0.4), {
+        hold: (d, x, y) => {
+          line(d, `M${x - 34},${y + 34} L${x + 214},${y - 138}`, 17), line(d, `M${x - 34},${y + 34} L${x + 214},${y - 138}`, 7, '#C98B4B');
+          at(d, x + 176, y - 112, 0.96, 1, () => (both(d, rr(-34, -42, 68, 84, 24), '#FFF9F2', 10), fill(d, rr(-28, 2, 56, 34, 16), `rgb(193 122 60 / ${0.25 + toast * 0.6})`)));
+        },
+      }, 0, 82, 0.165));
+    },
+  },
+  {
+    name: 'Downhill', f: ['#BE185D', '#FDA4AF'], draw: (c, t) => {
+      const run = (t * 170) % 60;
+      at(c, 9, 3, 0.1, 0.92, () => {
+        fill(c, rr(-190, 80, 380, 120, 0), '#9D174D');
+        for (let i = -3; i < 4; i++) fill(c, rr(i * 60 - run, 88, 30, 4, 2), '#F9A8D4');
+        for (const [y, w, k] of [[-44, 40, 1], [-14, 58, 1.5], [18, 34, 1.2]]) line(c, `M${-46 - ((t * 60 * k) % 50)},${y} h${-w}`, 3.5, 'rgb(255 255 255 / .55)');
+        const bob = Math.abs(Math.sin(t * 9)) * -1.6;
+        at(c, -70, 66 + bob, -1.5, 0.38, () => flame(c, 0, 0, 1, t * 1.6, 0, 1.1));
+        at(c, 0, bob, 0, 1, () => {
+          both(c, 'M-76,60 C-66,68 -60,69 -52,69 H52 C60,69 66,66 76,56 L80,61 C70,75 62,78 52,78 H-52 C-62,78 -70,76 -80,66 Z', GO, 2.4);
+          for (const x of [-44, 44]) (both(c, rr(x - 9, 76, 18, 6, 2), '#A1A1AA', 2), oval(c, x - 0, 85, 8, 8, W, 0, 2.6), at(c, x, 85, t * 14, 1, () => (oval(c, 0, 0, 3, 3, TD), line(c, 'M0,-6 V-4', 2, H))));
+          const p = alive({ ...P({ eyes: 'wide', mouth: 'laugh', head: [600, 404, 0.12, 1] }), body: 'free', spine: RIDE }, t, 0.4);
+          at(c, -66, -68, 0, 0.165, () => pip(c, p, { neck: scarf(604, 428, SK, -86 + Math.sin(t * 10) * 9), shadow: false, side: true }));
+        });
+      });
+    },
+  },
+  {
+    name: 'Pool day', f: ['#38BDF8', '#BAE6FD'], draw: (c, t) => {
+      glow(c, -58, -60, 60, '#FEF9C3', 0.9), oval(c, -58, -60, 19, 19, '#FDE047');
+      fill(c, 'M-110,30 H110 V110 H-110 Z', '#0EA5E9');
+      const bob = Math.sin(t * 1.8) * 2.4, ring = (from: number, to: number) => {
+        for (const [w, f] of [[104, K], [82, T]] as const) (c.beginPath(), c.ellipse(452, 800, 300, 96, 0, from, to), (c.lineCap = 'butt'), (c.lineWidth = w), (c.strokeStyle = f), c.stroke());
+        for (let i = 0; i < 10; i++) if ((i / 10) * 6.28 + 0.2 > from && (i / 10) * 6.28 + 0.44 < to) (c.beginPath(), c.ellipse(452, 800, 300, 96, 0, (i / 10) * 6.28 + 0.2, (i / 10) * 6.28 + 0.44), (c.lineWidth = 82), (c.strokeStyle = '#FFF1F7'), c.stroke());
+      };
+      at(c, 0, bob, Math.sin(t * 1.3) * 0.035, 1, () => at(c, -78, -84, 0, 0.17, () => {
+        ring(Math.PI, 6.283);
+        pip(c, alive(P({ mouth: 'side', head: [451, 392, 0.07, 1], tail: bend([640, 800], [880, 790], [890, 640], [800, 560], 50, 18) }), t, 0.6), { hat: shades, shadow: false, hold: (d, x, y) => at(d, x + 4, y - 16, 0.08, 1.15, () => drink(d)) });
+        ring(0, Math.PI);
+      }));
+      for (const [y, f, k] of [[66, '#0284C7', 1], [82, '#0369A1', -1.3]] as const) {
+        const q = new Path2D();
+        q.moveTo(-110, 110);
+        for (let x = -110; x <= 110; x += 4) q.lineTo(x, y + bob * 0.5 + Math.sin(x * 0.075 + t * 1.7 * k) * 4);
+        q.lineTo(110, 110), fill(c, q, f);
+      }
+    },
+  },
+  {
+    name: 'Sleepover', f: ['#1E1B4B', '#4338CA'], draw: (c, t) => {
+      for (let i = 0; i < 11; i++) oval(c, rnd(i + 1) * 200 - 100, rnd(i + 5) * 74 - 96, 1.5, 1.5, '#C7D2FE');
+      const br = Math.sin(t * 1.5) * 1.6;
+      both(c, rr(-90, -30, 180, 116, 18), '#8A5A2B', 2.4);
+      both(c, rr(-80, -4, 78, 46, 17), '#F5F0FF', 2.2), both(c, rr(4, -4, 72, 46, 17), '#F5F0FF', 2.2);
+      flame(c, 40, 42, 0.5, t * 0.5, 0, 0.8);
+      for (const x of [31, 45]) line(c, `M${x},20 q4,4 8,0`, 2.2);
+      at(c, -39, 36, -0.16, 0.185, () => (c.translate(-451, -392), face(c, { eyes: 'shut', mouth: 'sleep', look: [0, 0], lid: 0, blush: 1 }, nightcap)));
+      both(c, `M-86,48 C-70,${32 - br} -14,${32 - br} 0,42 C14,34 66,34 86,46 V100 H-86 Z`, '#7C3AED', 2.6);
+      fill(c, `M-84,48 C-70,${33 - br} -14,${33 - br} 0,43 C14,35 66,35 84,47 V60 C66,48 14,48 0,56 C-14,46 -70,46 -84,60 Z`, '#C4B5FD');
+      for (const [x, y] of [[-56, 76], [-18, 84], [22, 74], [60, 82]]) fill2(c, x, y);
+      for (let i = 0; i < 2; i++) {
+        const k = (t * 0.3 + i / 2) % 1;
+        fade(c, Math.sin(k * Math.PI), () => at(c, -4 + k * 14, -34 - k * 40, 0.12, 0.13 + k * 0.1, () => line(c, 'M-26,-28 H26 L-26,28 H26', 13, '#E0E7FF')));
+      }
+    },
+  },
+  {
+    name: 'On the mic', f: ['#701A75', '#E879F9'], draw: (c, t) => {
+      for (const [x, r] of [[-74, 0.42], [74, -0.42]]) at(c, x, -106, r + Math.sin(t * 1.6 + x) * 0.1, 1, () => fill(c, 'M-7,0 L-46,230 H46 L7,0 Z', 'rgb(255 255 255 / .17)'));
+      oval(c, 0, 80, 84, 17, '#4A044E'), oval(c, 0, 76, 84, 17, '#A21CAF');
+      small(c, alive(P({ eyes: 'shut', mouth: 'laugh', blush: 1, head: [448, 392, -0.1 + Math.sin(t * 5) * 0.06, 1], tail: bend([640, 806], [990, 830], [950, 500], [640, 452], 52, 18) }), t, 0.4), { tailFront: true, hold: (d, x, y) => at(d, x - 22, y - 18, -0.75, 1.15, () => mic(d)) }, -10, 80, 0.165);
+      for (const [x, y, i] of [[-70, -34, 0], [62, -58, 1], [-52, -72, 2]]) at(c, x, y + Math.sin(t * 3 + i) * 5, Math.sin(t * 2 + i) * 0.2, 0.9, () => (line(c, 'M0,10 V-12 L14,-16 V6', 3.4, W), oval(c, -4, 10, 5, 4, W, -0.3), oval(c, 10, 6, 5, 4, W, -0.3)));
+      for (const [x, h] of [[-78, 0], [-48, 2], [52, 1], [82, 3]]) flame(c, x, 104, 0.3 + Math.max(0, Math.sin(t * 5 + x)) * 0.03, t + x, h, 0.8);
+    },
+  },
+  {
+    name: 'A whole week', f: ['#B45309', '#FDE68A'], draw: (c, t) => {
+      rays(c, 0, -6, t, W, 0.16);
+      both(c, rr(-50, 44, 100, 70, 8), '#7C3AED', 2.6), fill(c, rr(-48.5, 46, 97, 9, 4), '#A78BFA');
+      text(c, '7', 0, 92, 36, { w: 800, f: GO });
+      small(c, alive(P({ eyes: 'happy', mouth: 'laugh', blush: 1, tail: reach(850, 470, 20) }), t, 0.6), { hat: crown, tailFront: true, hold: (d, x, y) => { both(d, `M${x - 20},${y - 44} H${x + 24} L${x + 12},${y + 66} H${x - 8} Z`, GO, 10); flame(d, x + 2, y - 44, 1.6, t, 0, 1); } }, -6, 47, 0.145);
+      for (let i = 0; i < 14; i++) at(c, rnd(i) * 200 - 100, ((rnd(i + 2) * 200 + t * (16 + rnd(i) * 18)) % 200) - 100, t * 2 + i, 1, () => fill(c, rr(-3, -2, 6, 4, 1), [T, SK, W, '#8B5CF6'][i % 4]));
+    },
+  },
 ];
+const fill2 = (c: Ctx, x: number, y: number) => at(c, x, y, 0, 0.5, () => line(c, 'M-7,-7 L0,0 L-7,7 M3,8 H12', 5, '#A78BFA'));
 export function day(c: Ctx, i: number, t: number, size: number) {
   const { f, draw } = DAYS[i];
   c.save(), c.beginPath(), c.roundRect(-size / 2, -size / 2, size, size, size * 0.18), c.clip();
@@ -219,8 +323,8 @@ const week: Scene = {
 // ---------- the snow event ----------
 export const COSTUMES: [string, Pose, Extras][] = [
   ['Bows', P({ eyes: 'happy', mouth: 'smile', blush: 1 }), { hat: bow }],
-  ['Snowboarder', P({ mouth: 'big' }), { hat: goggles, neck: scarf(452, 372, SK) }],
-  ['Cosy', P({ mouth: 'grin', blush: 0.8 }), { hat: beanie(), neck: scarf(452, 372) }],
+  ['Snowboarder', P({ mouth: 'big' }), { hat: goggles, neck: scarf(452, 416, SK) }],
+  ['Cozy', P({ mouth: 'grin', blush: 0.8 }), { hat: beanie(), neck: scarf(452, 416) }],
   ['Reindeer', P({ eyes: 'wide', mouth: 'grin' }), { hat: antlers }],
   ['Graduate', P({ mouth: 'side' }), { hat: gradcap }],
   ['All lit up', P({ eyes: 'sparkle', mouth: 'smile' }), {}],
@@ -231,30 +335,32 @@ const winter: Scene = {
   len: 4.6,
   draw(c, t) {
     sky(c, '#1E1B4B', '#4C1D95');
-    fill(c, 'M0,330 C90,286 160,300 230,322 C290,340 340,316 390,300 V844 H0 Z', '#E9E0FF');
-    fill(c, 'M0,366 C120,326 250,372 390,340 V844 H0 Z', '#fff');
+    fill(c, 'M0,330 C90,286 160,300 230,322 C290,340 340,316 390,300 V440 H0 Z', '#E9E0FF');
+    fill(c, 'M0,366 C120,326 250,372 390,340 V440 H0 Z', '#fff');
+    // no flakes behind the words
+    const sky2 = new Path2D('M0,0 H390 V400 H0 Z M80,52 H310 V130 H80 Z');
+    c.save(), c.clip(sky2, 'evenodd'), snow(c, VW, 400, t), c.restore();
     text(c, 'Snow days', 195, 92, 36, { w: 800 });
     text(c, 'Finish lessons to find pieces', 195, 120, 16, { w: 500, f: 'rgb(255 255 255 / .8)' });
-    const lit: Extras = { front: (d) => lights(d, 'M210,626 C330,690 560,690 690,620 M196,790 C330,866 560,866 706,776', t, LIGHTS) };
+    const lit: Extras = { front: (d) => lights(d, 'M246,634 C340,684 560,684 658,628 M222,796 C340,858 560,858 682,784', t, LIGHTS) };
     [[2, 80, 372, 0.19], [5, 195, 384, 0.24], [3, 312, 372, 0.19]].forEach(([k, x, y, s], i) => {
       const [, p, e] = COSTUMES[k], hop = act([{ t: 0.15 + i * 0.16, d: 0.7, e: 'spring', to: { all: [0, 0, 0, 1, 1] } }], t, { ...p, all: [0, 200, 0, 0.3, 0.3] });
-      if (t > 0.15 + i * 0.16) put(c, x, y, s, alive(hop, t + i), k === 5 ? lit : e);
+      if (t > 0.15 + i * 0.16) at(c, x, 0, 0, [i ? 1 : -1, 1], () => put(c, 0, y, s, alive(hop, t + i), k === 5 ? lit : e));
     });
-    fill(c, rr(16, 404, 358, 344, 24), BG);
+    fill(c, rr(0, 400, VW, VH, 26), BG);
     COSTUMES.forEach(([name, p, e], k) => {
       const x = 75 + (k % 3) * 120, y = 478 + Math.floor(k / 3) * 162, got = k < 3, a = go(t, 0.9 + k * 0.09, 0.4, 'back');
       if (a <= 0) return;
       at(c, x, y, 0, a, () => {
         both(c, rr(-52, -58, 104, 104, 18), got ? ['#BE185D', '#1D4ED8', '#7C3AED'][k] : card, 2, got ? 'rgb(255 255 255 / .2)' : edge);
         c.save(), c.beginPath(), c.roundRect(-51, -57, 102, 102, 17), c.clip();
-        if (!got) c.globalAlpha *= 0.28;
-        put(c, 0, 44, 0.095, alive(p, t + k), k === 5 ? lit : e), c.restore();
+        if (!got) c.globalAlpha *= 0.36;
+        put(c, 0, [84, 84, 84, 90, 86, 44][k], [0.158, 0.158, 0.158, 0.14, 0.15, 0.108][k], alive(p, t + k), k === 5 ? lit : e), c.restore();
         text(c, name, 0, 65, 14, { w: 600, f: got ? W : mute });
         const n = got ? 4 : k === 3 ? 2 : 0;
         for (let q = 0; q < 4; q++) fill(c, rr(-34 + q * 18, 74, 14, 5, 2.5), q < n ? GO : '#38383D');
       });
     });
-    snow(c, VW, VH, t);
     button(c, 'Find a piece', t, 1.8);
   },
 };
@@ -265,28 +371,33 @@ const streak: Scene = {
   len: 3,
   draw(c, t) {
     wash(c, BG);
+    glow(c, 284, 170, 190, '#F97316', 0.3);
     text(c, 'Streak', 195, 58, 18, { w: 650 });
-    glow(c, 300, 140, 150, '#F97316', 0.3);
-    text(c, String(Math.round(6 * go(t, 0.1, 0.7))), 30, 160, 84, { a: 'left', w: 800, f: GO });
-    text(c, 'day streak', 32, 192, 21, { a: 'left', w: 650, f: GO });
-    put(c, 262, 206, 0.145, alive(act([{ t: 0.3, d: 0.5, e: 'back', to: { eyes: 'happy', mouth: 'smile', blush: 1 } }], t), t));
-    flame(c, 344, 204, 0.72, t, 0, 0.5);
-    [['6', 'days practised'], ['1', 'freeze ready']].forEach(([n, s], i) => (panel(c, 24 + i * 174, 228, 168, 62), text(c, n, 42 + i * 174, 268, 26, { a: 'left', w: 750, f: i ? SK : GO }), text(c, s, 66 + i * 174, 266, 14.5, { a: 'left', w: 500, f: mute })));
-    text(c, 'December', 26, 330, 19, { a: 'left', w: 650 });
-    panel(c, 24, 346, 342, 262);
-    'SMTWTFS'.split('').forEach((d, i) => text(c, d, 57 + i * 46, 374, 13, { w: 600, f: '#7a7a82' }));
-    const k = go(t, 0.5, 0.8, 'io');
-    fill(c, rr(57 - 17, 498, 17 * 2 + 46 * 2 * k, 34, 17), 'rgb(251 191 36 / .25)');
-    fill(c, rr(57 + 46 * 3 - 17, 460, (46 * 3 + 34) * clamp(k * 1.4), 34, 17), 'rgb(251 191 36 / .25)');
+    text(c, String(Math.round(6 * go(t, 0.1, 0.7))), 28, 188, 104, { a: 'left', w: 800, f: GO });
+    text(c, 'day streak', 32, 224, 22, { a: 'left', w: 650, f: GO });
+    // he keeps the flame safe inside his coil
+    const p = act([{ t: 0.3, d: 0.5, e: 'back', to: { eyes: 'happy', mouth: 'grin', blush: 1, head: [451, 392, 0.06, 1] } }], t, { ...SIT, look: [0, 13] });
+    put(c, 276, 252, 0.2, alive(p, t), { front: (d) => { d.save(), d.clip(new Path2D(MASK)), glow(d, 452, 560, 190, GO, 0.5), flame(d, 452, 660, 1.9, t, 0, 0.75), d.restore(), line(d, 'M316,612 C345,640 400,650 450,650 C510,650 560,642 590,616', 7); } });
+    [['9', 'days practiced'], ['1', 'freeze ready']].forEach(([n, s], i) => (panel(c, 24 + i * 174, 272, 168, 60), text(c, n, 42 + i * 174, 311, 26, { a: 'left', w: 750, f: i ? SK : GO }), text(c, s, 66 + i * 174, 309, 14.5, { a: 'left', w: 500, f: mute })));
+    text(c, 'December', 26, 372, 19, { a: 'left', w: 650 });
+    panel(c, 24, 386, 342, 250);
+    'SMTWTFS'.split('').forEach((d, i) => text(c, d, 57 + i * 46, 413, 13, { w: 600, f: '#7a7a82' }));
+    // six days running: Thursday the 17th to today, the 22nd
+    const spot = (d: number): [number, number] => [57 + ((d + 1) % 7) * 46, 440 + Math.floor((d + 1) / 7) * 38], k = go(t, 0.5, 0.8, 'io') * 6;
+    const run = (from: number, to: number, a: number) => a > 0 && fill(c, rr(spot(from)[0] - 17, spot(from)[1] - 17, 34 + 46 * (to - from) * Math.min(1, a), 34, 17), 'rgb(251 191 36 / .25)');
+    run(17, 19, k / 3), run(20, 22, (k - 3) / 3);
     for (let d = 1; d <= 31; d++) {
-      const p = d + 1, x = 57 + (p % 7) * 46, y = 401 + Math.floor(p / 7) * 38, on = d === 22;
-      if (on) oval(c, x, y + 38 - 38, 17, 17, GO);
-      if (d === 28) flame(c, x, y + 15, 0.27, t, 1, 0);
-      text(c, String(d), x, y + 5, 14.5, { w: on ? 750 : 500, f: on ? K : d < 23 ? '#d4d4d4' : '#6b6b72' });
+      const [x, y] = spot(d), on = d === 22, goalDay = d === 23, once = [8, 9, 12].includes(d);
+      if (on) oval(c, x, y, 17, 17, GO);
+      if (once) oval(c, x, y, 17, 17, 'rgb(251 191 36 / .16)');
+      if (goalDay) (c.beginPath(), c.arc(x, y, 16, 0, 7), c.setLineDash([4, 5]), (c.lineCap = 'round'), (c.lineWidth = 2), (c.strokeStyle = GO), c.stroke(), c.setLineDash([]));
+      text(c, String(d), x, y + 5, 14.5, { w: on ? 750 : 500, f: on ? K : goalDay ? GO : d < 23 ? '#d4d4d4' : '#6b6b72' });
+      if (goalDay) flame(c, x + 14, y - 5, 0.13, t, 0, 0.3);
     }
-    text(c, 'Next goal', 26, 646, 19, { a: 'left', w: 650 });
-    fill(c, rr(70, 678, 250, 16, 8), '#2B2B2E'), fill(c, rr(70, 678, 250 * 0.83 * go(t, 0.7, 0.8), 16, 8), GO);
-    at(c, 46, 686, 0, 0.42, () => tile(c, '3', 90, card, W)), at(c, 344, 686, Math.sin(t * 3) * 0.05, 0.42, () => tile(c, '7', 90, GO));
+    text(c, 'One more day to 7', 26, 684, 19, { a: 'left', w: 650 });
+    fill(c, rr(82, 716, 226, 18, 9), '#2B2B2E'), fill(c, rr(82, 716, Math.max(18, 226 * 0.86 * go(t, 0.7, 0.8)), 18, 9), GO);
+    at(c, 50, 725, 0, 0.48, () => tile(c, '3', 90, '#4C3A82', W)), at(c, 340, 725, Math.sin(t * 3) * 0.05, 0.48, () => tile(c, '7', 90, GO));
+    text(c, 'Tomorrow you’ll have a whole week.', 26, 786, 15.5, { a: 'left', w: 500, f: mute });
   },
 };
 const friends: Scene = {
@@ -295,10 +406,14 @@ const friends: Scene = {
   draw(c, t) {
     wash(c, BG);
     glow(c, 195, 360, 300, TD, 0.25);
-    const u = t % 3.4, hit = clamp((u - 0.9) / 0.18), back = go(u, 1.25, 0.5, 'back'), x = 100 - ease.in(hit) * 8 + back * 8, face: Partial<Pose> = u > 0.9 && u < 2.6 ? { eyes: 'happy', mouth: 'laugh', blush: 1 } : { eyes: 'open', mouth: 'grin' };
-    const tail = act([{ t: 0.35, d: 0.4, e: 'back', to: { tail: reach(850, 600, 18) } }, { t: 0.9, d: 0.12, e: 'in', to: { tail: reach(806, 440, 18) } }, { t: 1.25, d: 0.6, to: { tail: SIT.tail } }], u).tail;
-    for (const s of [1, -1]) at(c, 195, 0, 0, [s, 1], () => at(c, -x - 6, 0, 0, 1, () => put(c, 0, 470, 0.27, alive(P({ ...face, tail, head: [451, 392, 0.05, 1], look: [9, 0] }), t + (s < 0 ? 1.3 : 0), 0.7), s < 0 ? { hat: beanie(SK, BE), tailFront: true } : { tailFront: true })));
-    if (hit === 1 && u < 1.5) for (let i = 0; i < 9; i++) spark(c, 195 + Math.cos(i * 0.7) * (u - 1) * 190, 336 + Math.sin(i * 0.7) * (u - 1) * 190, 15 * (1.5 - u) * 2, i % 2 ? GO : W);
+    const u = t % 3.4, hit = clamp((u - 0.9) / 0.18), back = go(u, 1.25, 0.5, 'back'), x = 113 - ease.in(hit) * 8 + back * 8, face0: Partial<Pose> = u > 0.9 && u < 2.6 ? { eyes: 'happy', mouth: 'laugh', blush: 1 } : { eyes: 'open', mouth: 'grin' };
+    const tail = act([{ t: 0.35, d: 0.4, e: 'back', to: { tail: bend([640, 810], [800, 836], [856, 720], [796, 610], 52, 18) } }, { t: 0.9, d: 0.12, e: 'in', to: { tail: bend([640, 810], [776, 830], [770, 640], [860, 500], 52, 18) } }, { t: 1.25, d: 0.6, to: { tail: SIT.tail } }], u).tail;
+    for (const s of [1, -1]) {
+      const one = () => at(c, 195, 0, 0, [s, 1], () => put(c, -x - 2, 470, 0.255, alive(P({ ...face0, tail, head: [451, 392, 0.05, 1], look: [9, 0] }), t + (s < 0 ? 1.3 : 0), 0.5), { tailFront: true, ...(s < 0 ? { hat: beanie(TD, BE) } : {}) }));
+      if (s < 0) friend(one);
+      else one();
+    }
+    if (hit === 1 && u < 1.5) for (let i = 0; i < 9; i++) spark(c, 195 + Math.cos(i * 0.7) * (u - 1) * 190, 366 + Math.sin(i * 0.7) * (u - 1) * 190, 15 * (1.5 - u) * 2, i % 2 ? GO : W);
     at(c, 195, 250 - go(u, 1.05, 0.5, 'back') * 20, 0, 1 + 0.18 * go(u, 1.05, 0.4, 'spring') * (1 - go(u, 2.4, 0.4)), () => flame(c, 0, 0, 0.85, t, 1, 0.5));
     text(c, 'Keep a streak together', 195, 558, 28, { w: 750 });
     text(c, 'Pick a friend. If you both do a little', 195, 594, 17, { w: 450, f: mute });
@@ -307,4 +422,4 @@ const friends: Scene = {
   },
 };
 export const ALL: Record<string, Scene> = { path, ...SCENES, goal, chest: chestScene, score, ladder, quest, week, winter, streak, friends };
-export { bubble, heart, notebook, tick, SIT };
+export { bubble, heart, tick, SIT };

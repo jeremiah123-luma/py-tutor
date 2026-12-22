@@ -53,13 +53,14 @@ export const path: Scene = {
   len: 1,
   draw(c, t) {
     wash(c, BG);
+    snow(c, VW, VH, t, 34, 0.5);
     text(c, '>>>', 38, 62, 22, { mono: true, w: 700, f: '#C4B5FD', ls: 0 });
     flame(c, 300, 66, 0.2, t, 0, 0), text(c, '6', 322, 63, 17, { w: 700, f: GO });
     banner(c, 90, 'Unit 4', 'for loops', '#7C3AED', '#5B21B6', true);
     step(c, 195, 208, 'done', t), step(c, 232, 274, 'done', t), step(c, 268, 400, 'now', t, 'star'), step(c, 236, 488, 'later', t, 'star');
     tag(c, 268, 356, 'Start', t, '#F5F5F5', K);
     at(c, 92, 326, 0, 0.225, () => (stone(c), TOP['for-loops'](c, t), stars(c, 1, t)));
-    at(c, 160, 556, 0, 0.27, () => grey(c, -130, -190, 260, 200, (d) => chest(d, 1, 0)));
+    at(c, 160, 560, 0, 1, () => grey(c, -46, -86, 92, 92, (d) => chest(d, 1, 0, 88)));
     banner(c, 588, 'Unit 5', 'Functions', '#2B2B2E', '#1D1D20');
     step(c, 172, 742, 'later', t, 'skip'), step(c, 128, 816, 'later', t, 'star');
     tag(c, 172, 710, 'Jump here?', t + 1, '#1E1E20', '#C4B5FD');
@@ -69,6 +70,5 @@ export const path: Scene = {
       at(c, 0, -6, 0, 0.062, () => TOP.basics(c, t));
       text(c, '9 days', 0, 26, 11.5, { w: 700, f: W });
     });
-    snow(c, VW, VH, t, 34, 0.5);
   },
 };

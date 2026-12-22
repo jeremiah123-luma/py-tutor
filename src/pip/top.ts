@@ -1,5 +1,5 @@
 // Pip on the path, seen from above on his round stone: one little act per unit, saying what the unit teaches.
-import { above, at, B, BE, both, clamp, ease, face, fill, GD, GO, H, K, line, oval, S, SK, star, T, TD, W, type Ctx } from './rig';
+import { above, at, BE, both, clamp, ease, fill, friend, GD, GO, H, K, line, oval, S, SK, star, T, TD, W, type Ctx } from './rig';
 import { chef, coin, glasses, hardhat, phones, rr, text, tile } from './props';
 
 type Act = (c: Ctx, t: number) => void;
@@ -43,12 +43,12 @@ const strings: Act = (c, t) => {
 const branching: Act = (c, t) => {
   const k = Math.sin(t * 1.5), left = k < 0;
   above(c, {
-    t, look: [k * 14, 0], tilt: k * 0.13, mouth: 'side', brows: 6,
-    over: () => at(c, 0, 288, 0, 1, () => {
-      both(c, rr(-13, -110, 26, 130, 9), '#8A5A2B', 10);
-      for (const s of [-1, 1]) at(c, 0, s < 0 ? -84 : -30, 0, [s * (left === s < 0 ? 1.08 : 1), left === s < 0 ? 1.08 : 1], () => both(c, 'M-12,-26 H112 L146,0 L112,26 H-12 Z', left === s < 0 ? GO : BE, 10));
-      text(c, 'if', -66, -72, 36, { mono: true, w: 700, f: K, ls: 0 });
-      text(c, 'else', 62, -18, 34, { mono: true, w: 700, f: K, ls: -0.04 });
+    t, look: [k * 14, 4], tilt: k * 0.13, mouth: 'side', brows: 6,
+    over: () => at(c, 0, 318, 0, 1.3, () => {
+      both(c, rr(-13, -124, 26, 134, 9), '#8A5A2B', 10);
+      for (const s of [-1, 1]) at(c, 0, s < 0 ? -90 : -36, 0, [s * (left === s < 0 ? 1.08 : 1), left === s < 0 ? 1.08 : 1], () => both(c, 'M-20,-25 H112 L144,0 L112,25 H-20 Z', left === s < 0 ? GO : BE, 9));
+      text(c, 'if', -62, -78, 36, { mono: true, w: 700, f: K, ls: 0 });
+      text(c, 'else', 56, -25, 33, { mono: true, w: 700, f: K, ls: -0.04 });
     }),
   });
 };
@@ -98,8 +98,17 @@ const methods: Act = (c, t) => {
 };
 const whiles: Act = (c, t) => {
   const a = t * 2.1;
-  above(c, { t, turn: a, look: [Math.cos(a + 0.5) * 15, Math.sin(a + 0.5) * 12], mouth: 'o', eyes: 'wide', tilt: Math.cos(a) * 0.12 });
-  for (let i = 0; i < 3; i++) (c.beginPath(), c.ellipse(0, 86, 312, 226, 0, a + 0.75 + i * 2.09, a + 1.2 + i * 2.09), (c.lineWidth = 9), (c.strokeStyle = 'rgb(255 255 255 / .35)'), c.stroke());
+  above(c, {
+    t, turn: a, look: [Math.cos(a + 0.35) * 15, Math.sin(a + 0.35) * 12], mouth: 'o', eyes: 'wide', tilt: Math.cos(a + 0.35) * 0.12,
+    under: () => {
+      // two arrows chasing each other round the stone: the loop itself
+      for (const o of [0, Math.PI]) {
+        const e = a + o, x = Math.cos(e) * 312, y = 80 + Math.sin(e) * 224, dir = Math.atan2(Math.cos(e) * 224, -Math.sin(e) * 312);
+        for (const [w, f] of [[40, K], [20, SK]] as const) (c.beginPath(), c.ellipse(0, 80, 312, 224, 0, e - 2.35, e - 0.06), (c.lineCap = 'round'), (c.lineWidth = w), (c.strokeStyle = f), c.stroke());
+        at(c, x, y, dir, 1, () => both(c, 'M-24,-40 L42,0 L-24,40 Z', SK, 12));
+      }
+    },
+  });
 };
 const files: Act = (c, t) => {
   const k = loop(t, 3), f = clamp((k - 0.6) / 0.3);
@@ -115,23 +124,24 @@ const files: Act = (c, t) => {
 };
 const dicts: Act = (c, t) => {
   above(c, {
-    t, look: [0, 9], mouth: 'smile',
-    over: () => {
-      (c.beginPath(), c.ellipse(0, 142, 128, 82, 0, 0.12, 3.02), (c.lineWidth = 24), (c.strokeStyle = K), c.stroke(), (c.lineWidth = 9), (c.strokeStyle = '#CBD5E1'), c.stroke());
-      [[-92, 0.5, T], [0, 0, GO], [92, -0.5, SK]].forEach(([x, r, f], i) =>
-        at(c, x as number, 224 - Math.abs(x as number) * 0.22, (r as number) + Math.sin(t * 3 + i * 1.3) * 0.16, 1, () => {
-          both(c, 'M-13,20 H13 V122 H-13 Z', f as string, 10);
-          both(c, 'M13,76 H38 V94 H13 M13,104 H32 V122 H13', f as string, 9);
-          oval(c, 0, 0, 38, 38, f as string, 0, 11);
-          oval(c, 0, 0, 13, 13, K);
-        }),
-      );
-    },
+    t, look: [0, 10], mouth: 'smile', from: 0.9,
+    over: () => at(c, 0, 138, Math.sin(t * 1.9) * 0.06, 0.8, () => {
+      [[-1.02, T, 1.3], [1.02, SK, 2.6], [0, GO, 0]].forEach(([a, f, o]) => {
+        const x = Math.sin(a as number) * 84, y = 20 + Math.cos(a as number) * 84;
+        at(c, x, y, -(a as number) * 0.8 + Math.sin(t * 3 + (o as number)) * 0.1, 1.18, () => {
+          both(c, 'M-14,28 H14 V128 H-14 Z', f as string, 10);
+          both(c, 'M14,74 H42 V94 H14 M14,106 H36 V126 H14', f as string, 9);
+          c.beginPath(), c.arc(0, 12, 38, 0, 7), c.arc(0, 0, 15, 0, 7, true);
+          (c.fillStyle = f as string), c.fill('evenodd'), (c.lineWidth = 10), (c.strokeStyle = K), c.stroke();
+        });
+      });
+      for (const [w, f] of [[30, K], [13, '#DDE3EC']] as const) (c.beginPath(), c.arc(0, 20, 84, -0.35, Math.PI + 0.35), (c.lineCap = 'round'), (c.lineWidth = w), (c.strokeStyle = f), c.stroke());
+    }),
   });
 };
 const classes: Act = (c, t) => {
   above(c, {
-    t, look: [Math.sin(t * 1.3) * 13, 10], mouth: 'big', blush: 0.7,
+    t, look: [Math.sin(t * 1.3) * 13, 10], mouth: 'big', blush: 0.7, from: -0.9,
     under: () => at(c, 0, 92, 0, 1, () => {
       c.save(), c.beginPath(), c.ellipse(0, 0, 316, 226, 0, 0, 7), c.clip();
       (c.fillStyle = '#1D4ED8'), c.fillRect(-330, -240, 660, 480);
@@ -139,27 +149,33 @@ const classes: Act = (c, t) => {
       c.restore();
     }),
     over: () => {
-      for (const s of [-1, 1]) at(c, s * 186, 268 - Math.abs(Math.sin(t * 3.4 + s)) * 20, 0, 0.42, () => {
-        both(c, 'M-120,30 C-120,-44 120,-44 120,30 C120,94 -120,94 -120,30 Z', B, 24);
-        fill(c, 'M-108,48 C-60,84 60,84 108,48 C100,86 -100,86 -108,48 Z', BE);
-        at(c, 0, 10, s * 0.08, 0.98, () => (c.translate(-451, -392), face(c, { eyes: s < 0 ? 'happy' : 'open', mouth: 'grin', look: [0, 0], lid: 0, blush: 0.8 })));
+      // two made from the same plan: whole little snakes, not cut-off heads
+      for (const s of [-1, 1]) at(c, s * 206, 214 - Math.abs(Math.sin(t * 3.4 + s)) * 16, 0, 0.4, () => {
+        const kid = () => above(c, { t: t + s, eyes: s < 0 ? 'happy' : 'open', mouth: 'grin', blush: 0.8 });
+        if (s < 0) friend(kid);
+        else kid();
       });
     },
   });
 };
 const errors: Act = (c, t) => {
-  const k = loop(t, 2.8), fall = ease.in(clamp(k / 0.4)), hold = k > 0.4, sag = hold ? Math.exp(-(k - 0.4) * 12) * 34 * Math.cos((k - 0.4) * 42) : 0;
+  const k = loop(t, 2.8), fall = clamp(k / 0.4), hold = k > 0.4, sag = hold ? Math.exp(-(k - 0.4) * 12) * 30 * Math.cos((k - 0.4) * 42) : 0;
   above(c, {
-    t, look: [0, hold ? 12 : -16 + fall * 24], mouth: hold ? 'big' : 'o', eyes: hold ? 'open' : 'wide', hat: hardhat,
-    over: () => at(c, 0, 226, 0, 1.1, () => {
-      const net = `M-150,-10 C-110,${76 + sag} 110,${76 + sag} 150,-10 Z`;
-      if (k < 0.92) at(c, 0, hold ? 18 + sag * 0.7 : -430 + fall * 448, hold ? -0.12 : k * 9, 1 - clamp((k - 0.82) / 0.1), () => tile(c, '!', 90, '#F87171'));
-      c.save(), c.clip(new Path2D(net));
-      for (let i = -7; i < 8; i++) line(c, `M${i * 34 - 90},-20 L${i * 34 + 90},120 M${i * 34 + 90},-20 L${i * 34 - 90},120`, 5, 'rgb(233 224 255 / .85)');
-      c.restore();
-      line(c, net, 9);
-      line(c, 'M-158,-10 H158', 24), line(c, 'M-158,-10 H158', 10, GD);
-    }),
+    t, look: [hold ? 0 : 14 - fall * 14, hold ? 12 : -14 + fall * 26], mouth: hold ? 'big' : 'o', eyes: hold ? 'open' : 'wide', hat: hardhat,
+    over: () => {
+      at(c, 0, 226, 0, 1, () => {
+        // a hoop with a bag of net under it; the error drops in from the side, past his face
+        const bag = `M-138,0 C-128,${116 + sag} 128,${116 + sag} 138,0 Z`;
+        oval(c, 0, 0, 138, 34, 'rgb(30 16 56 / .55)');
+        if (k < 0.93) at(c, hold ? 0 : 250 * (1 - fall) ** 0.8, hold ? 30 + sag * 0.6 : 26 - (1 - fall) * 300 - Math.sin(fall * Math.PI) * 60, hold ? -0.14 : 3 - k * 7.8, 1 - clamp((k - 0.83) / 0.1), () => tile(c, '!', 96, '#F87171'));
+        fill(c, bag, 'rgb(233 224 255 / .16)');
+        c.save(), c.clip(new Path2D(bag));
+        for (let i = -9; i < 10; i++) line(c, `M${i * 32 - 70},-10 L${i * 32 + 70},130 M${i * 32 + 70},-10 L${i * 32 - 70},130`, 5, '#E9E0FF');
+        c.restore();
+        line(c, bag, 9);
+        for (const [w, f] of [[25, K], [11, GD]] as const) (c.beginPath(), c.ellipse(0, 0, 138, 34, 0, 0, 7), (c.lineWidth = w), (c.strokeStyle = f), c.stroke());
+      });
+    },
   });
 };
 const asleep: Act = (c, t) => {
