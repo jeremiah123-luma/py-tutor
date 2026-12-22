@@ -38,6 +38,9 @@ export function useScreenReveal<T extends HTMLElement>() {
       Object.assign(old.style, { position: 'fixed', top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, zIndex: '0', pointerEvents: 'none' });
       old.setAttribute('aria-hidden', 'true');
       old.setAttribute('inert', '');
+      // two dark screens have no edge between them, so half of each reads as broken text: the old one dims away
+      // (its inner layer: the screen itself already has an exit animation on opacity, which would win)
+      if (!reduceMotion()) old.querySelector(':scope > [data-screen-inner]')?.animate([{ opacity: 1 }, { opacity: 0.08 }], { duration: 140, easing: 'ease-out', fill: 'forwards' });
     }
     window.scrollTo(0, 0); // every screen starts at the top
     // The button he pressed is in the old screen, which just went inert: start keyboard/screen-reader focus on the new one.
