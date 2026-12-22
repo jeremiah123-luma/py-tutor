@@ -1,5 +1,5 @@
 import type { Concept, ConceptId } from '../types';
-import { CONCEPT_IDS, FOCUS } from './ids';
+import { CONCEPT_IDS } from './ids';
 import { basics } from './basics';
 import { stringsLists } from './strings-lists';
 import { branching } from './branching';
@@ -20,7 +20,7 @@ export const concepts: Partial<Record<ConceptId, Concept>> = {
   exceptions,
 };
 /**
- * The order the app walks through: the big three first, then the other topics in
- * course order. Topics without lessons yet are left out.
+ * The order the app walks through: course order, from variables to exceptions. Topics without lessons yet are
+ * left out.
  */
-export const conceptOrder: ConceptId[] = [...FOCUS, ...CONCEPT_IDS.filter((id) => !FOCUS.includes(id))].filter((id) => (concepts[id]?.lessons.length ?? 0) > 0);
+export const conceptOrder: ConceptId[] = CONCEPT_IDS.filter((id) => (concepts[id]?.lessons.length ?? 0) > 0);

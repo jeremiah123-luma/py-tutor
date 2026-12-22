@@ -5,6 +5,7 @@ import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { cheatsheet, type CheatRow } from '../curriculum/cheatsheet';
+import { CONCEPT_IDS } from '../curriculum/ids';
 import { topicArt } from '../curriculum/art';
 import type { Concept, ConceptId } from '../types';
 import { Button } from '../ui/primitives';
@@ -19,7 +20,7 @@ let lastAt: ConceptId | null = null;
 export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false }: { concepts: Concept[]; onBack: () => void; onPractice: (id: ConceptId) => void; restore?: boolean }) {
   const reduce = useReducedMotion();
   const byId = new Map(concepts.map((c) => [c.id, c]));
-  const sections = cheatsheet.filter((s) => byId.has(s.concept));
+  const sections = cheatsheet.filter((s) => byId.has(s.concept)).sort((a, b) => CONCEPT_IDS.indexOf(a.concept) - CONCEPT_IDS.indexOf(b.concept));
   const [active, setActive] = useState<ConceptId | undefined>(sections[0]?.concept);
   const chips = useRef<HTMLDivElement>(null);
   const jumping = useRef(false);

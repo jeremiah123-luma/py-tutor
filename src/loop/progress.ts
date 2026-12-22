@@ -5,6 +5,7 @@ import { pullProgress, pushProgress } from './api';
 import { cleanProgress, mergeProgress, sameProgress } from './mergeProgress';
 import { betterQuiz } from './quizScore';
 import { emptyConcepts } from '../curriculum/ids';
+import { dayKey } from './daily';
 export { betterQuiz, isPerfect } from './quizScore';
 
 const KEY = 'progress-v1';
@@ -43,7 +44,8 @@ export function record(
     attempts: cur.attempts + 1,
     mastered: cur.mastered || (streak >= 2 && typedPass),
   };
-  return { ...p, concepts: { ...p.concepts, [c]: { ...p.concepts[c], [s]: next } }, updatedAt: Date.now() };
+  const out = { ...p, concepts: { ...p.concepts, [c]: { ...p.concepts[c], [s]: next } }, updatedAt: Date.now() };
+  return r.passed ? withToday(out) : out;
 }
 
 export function quizScore(p: Progress, c: ConceptId, s: string): QuizScore | undefined {
@@ -54,7 +56,7 @@ export function quizScore(p: Progress, c: ConceptId, s: string): QuizScore | und
 /** Save one finished Quick check, keeping the best. */
 export function recordQuiz(p: Progress, c: ConceptId, s: string, right: number, of: number): Progress {
   const best = betterQuiz(quizScore(p, c, s), { best: right, of });
-  return { ...p, quiz: { ...p.quiz, [c]: { ...p.quiz?.[c], [s]: best! } }, updatedAt: Date.now() };
+  return withToday({ ...p, quiz: { ...p.quiz, [c]: { ...p.quiz?.[c], [s]: best! } }, updatedAt: Date.now() });
 }
 
 export function withLast(p: Progress, concept: ConceptId, subskill: string, step: LoopStep, line = 0): Progress {
@@ -170,6 +172,11 @@ export function withAnswer(p: Progress, id: string, correct: boolean): Progress 
   if (correct && (!cur || cur.fixed)) return p;
   const at = Date.now();
   return { ...p, misses: { ...p.misses, [id]: { n: (cur?.n ?? 0) + (correct ? 0 : 1), fixed: correct, at } }, updatedAt: at };
+}
+
+/** Something was finished today (a passed check, a quiz, a practice set): the day counts toward the streak. */
+export function withToday(p: Progress, day: string = dayKey()): Progress {
+  return p.days?.[day] ? p : { ...p, days: { ...p.days, [day]: true }, updatedAt: Date.now() };
 }
 
 export function withDay(p: Progress, day: string, lesson: string): Progress {

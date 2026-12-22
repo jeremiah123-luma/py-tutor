@@ -50,7 +50,7 @@ export const INTRO_SCENES: IntroScene[] = [
     ground: 'aurora',
     ink: C.black,
     ms: 3800,
-    sub: 'From your first variable to classes and exceptions, with extra depth on the big three.',
+    sub: 'From your first variable to classes and exceptions.',
     cards: [
       { code: 'x = 5', label: 'The basics', detail: 'variables, strings, lists, if', bg: C.sky },
       { code: 'for', label: 'Loops and functions', detail: 'for, while, range, def, return', bg: C.pink },

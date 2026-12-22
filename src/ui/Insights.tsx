@@ -116,8 +116,10 @@ export function Insights({ refresh = 0 }: { refresh?: number }) {
 
       {data && !empty && (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <Tile label="Students active" value={`${data.students}`} note={`of ${data.accounts} ${data.accounts === 1 ? "account" : "accounts"}`} />
+            <Tile label="Back the next day" value={data.returns?.nextDay[1] ? pct(data.returns.nextDay[0] / data.returns.nextDay[1]) : '–'} note={data.returns?.nextDay[1] ? `${data.returns.nextDay[0]} of ${data.returns.nextDay[1]} student-days` : 'not enough days yet'} />
+            <Tile label="Back within a week" value={data.returns?.week[1] ? pct(data.returns.week[0] / data.returns.week[1]) : '–'} note={data.returns?.week[1] ? `${data.returns.week[0]} of ${data.returns.week[1]} student-days` : 'needs 8 days or more'} />
             <Tile label="Lessons mastered" value={`${mastered}`} note="all time, everyone" />
             <Tile label="Practice tests" value={`${n('drill:finish')}`} note={`finished, ${n('drill:start')} started`} />
             <Tile label="Things that broke" value={`${brokeTimes}`} note={brokeTimes ? 'see below' : 'nothing'} tone={brokeTimes ? 'text-fix' : undefined} />

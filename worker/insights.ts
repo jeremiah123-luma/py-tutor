@@ -56,6 +56,23 @@ export function forget(day: DayUse, userId: string): DayUse {
   return day;
 }
 
+/** Each day's students, oldest day first: how many of them were back the next day, and at all in the next seven. */
+export function comeBack(days: Set<string>[]): Insights['returns'] {
+  const nextDay: [number, number] = [0, 0], week: [number, number] = [0, 0];
+  days.forEach((today, i) => {
+    if (i + 1 < days.length) {
+      nextDay[1] += today.size;
+      for (const u of today) if (days[i + 1].has(u)) nextDay[0]++;
+    }
+    // only days with a full week after them, so a recent day can't look worse than it is
+    if (i + 7 < days.length) {
+      week[1] += today.size;
+      for (const u of today) if (days.slice(i + 1, i + 8).some((d) => d.has(u))) week[0]++;
+    }
+  });
+  return { nextDay, week };
+}
+
 // The order a lesson goes in, for "where students stop".
 export const STEPS = ['lesson:open', 'step:example', 'step:walkthrough', 'step:talkthrough', 'step:doit', 'step:mastered', 'step:quiz'] as const;
 
@@ -69,6 +86,8 @@ export interface Insights {
   students: number;
   accounts: number;
   daily: { date: string; students: number; actions: number }[];
+  /** Of the students active on a day, how many were back the next day, and within the next seven: [back, of]. */
+  returns: { nextDay: [number, number]; week: [number, number] };
   features: { name: string; n: number; students: number }[];
   steps: { name: string; students: number }[];
   lessons: { key: string; opened: number; runs: number; checks: number; fails: number; hints: number; aiHints: number; started: number; mastered: number; quizTaken: number; quizAvg: number | null }[];
@@ -88,6 +107,7 @@ export function summarize(range: { date: string; day?: DayUse }[], progress: Pro
   const errs = new Map<string, { n: number; u: Set<string> }>();
   const per = new Map<string, Record<string, number>>();
   const daily: Insights['daily'] = [];
+  const who: Set<string>[] = [];
   for (const { date, day } of range) {
     const today = new Set<string>();
     let actions = 0;
@@ -110,6 +130,7 @@ export function summarize(range: { date: string; day?: DayUse }[], progress: Pro
       per.set(lesson, t);
     }
     daily.push({ date, students: today.size, actions });
+    who.push(today);
   }
 
   // lessons: what happened in the range, and where everyone stands now
@@ -154,6 +175,7 @@ export function summarize(range: { date: string; day?: DayUse }[], progress: Pro
   });
 
   return {
+    returns: comeBack(who),
     days: range.length,
     dates: range.map((r) => r.date),
     students: all.size,

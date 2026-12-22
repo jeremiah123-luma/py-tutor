@@ -70,3 +70,15 @@ describe('error messages', () => {
     expect(safeMsg('Cannot read properties of undefined @ index.js:10\nmore')).toBe('Cannot read properties of undefined @ index.js:10');
   });
 });
+
+describe('coming back', () => {
+  it('counts who was back the next day, and within a week', async () => {
+    const { comeBack } = await import('../worker/insights');
+    const d = (...u: string[]) => new Set(u);
+    // a is there every day; b comes once and returns on day 5; c never returns
+    const days = [d('a', 'b', 'c'), d('a'), d('a'), d('a'), d('a', 'b'), d('a'), d('a'), d('a')];
+    const r = comeBack(days);
+    expect(r.nextDay).toEqual([7, 10]);
+    expect(r.week).toEqual([2, 3]); // only day 0 has a full week after it
+  });
+});
