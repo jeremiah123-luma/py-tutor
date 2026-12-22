@@ -1,33 +1,36 @@
-// Pip, for now: a plain orb in our violet, pink and blue. It has no face on purpose. The moods stay, so whatever Pip
-// becomes later only has to replace this file.
-export type PipMood =
-  /** resting */
-  | 'idle'
-  /** explaining something */
-  | 'talk'
-  /** working something out with you: the colours turn faster */
-  | 'think'
-  /** a miss: a small shake */
-  | 'oops'
-  /** a right answer or a finished part: two hops */
+// Pip, the snake who coaches. Each pose is one drawing with its own small movement inside (scripts/art/pip.py makes them).
+// He is for moments, not decoration: saying hello, one spot per unit on the path, a good run of answers, a finished
+// part, an empty chat. Not in menus, not on buttons, not on every question.
+export type PipPose =
+  | 'hello'
+  /** a jump: a good run, a finished part */
   | 'cheer'
-  /** hello */
-  | 'wave'
-  | 'sleep';
+  | 'think'
+  /** peeking over his own coil: a second look at something missed */
+  | 'oops'
+  | 'love'
+  | 'music'
+  /** a torch in his tail */
+  | 'proud'
+  | 'sad'
+  /** away for a while */
+  | 'sleep'
+  /** at his laptop */
+  | 'code'
+  /** the cup: a finished lesson */
+  | 'win'
+  | 'look';
 
-export function Pip({ mood = 'idle', size = 96, className = '', label }: { mood?: PipMood; size?: number; className?: string; /** read out to screen readers; without it the orb is decoration */ label?: string }) {
-  return (
-    <span className={`orb orb-${mood} ${className}`} style={{ width: size, height: size, fontSize: size }} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <span />
-    </span>
-  );
+/** size: how tall he is. Keep it at 72 or more, or the drawing turns to mush: use PipFace for anything smaller. */
+export function Pip({ pose = 'hello', size = 120, still, className = '' }: { pose?: PipPose; size?: number; still?: boolean; className?: string }) {
+  return <img src={`/pip/${pose}${still ? '-still' : ''}.svg`} alt="" aria-hidden="true" draggable={false} width={Math.round((size * 860) / 930)} height={size} className={`pip ${className}`} />;
 }
 
-/** The small one beside a name or a message. It holds still. */
+/** Just his face, beside what he says in a chat. It holds still. */
 export function PipFace({ size = 28 }: { size?: number }) {
   return (
-    <span className="orb orb-chip" style={{ width: size, height: size, fontSize: size }} aria-hidden="true">
-      <span />
+    <span className="pip-face" style={{ width: size, height: size }} aria-hidden="true">
+      <img src="/pip/face.svg" alt="" draggable={false} />
     </span>
   );
 }

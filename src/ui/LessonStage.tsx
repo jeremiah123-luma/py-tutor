@@ -4,7 +4,7 @@ import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
 import { PracticePrompt } from './PracticePrompt';
-import { Pip, type PipMood } from './Pip';
+import { Pip } from './Pip';
 import { PARTS } from '../loop/bites';
 
 export interface LessonStageProps {
@@ -66,11 +66,11 @@ function Voice({ children }: { children: React.ReactNode }) {
   return <p className="max-w-[46ch] font-voice text-lg leading-[1.4] whitespace-pre-line tracking-[-0.01em] text-ink">{children}</p>;
 }
 
-/** Pip beside a short line, at the top of the Write it part. */
-function PipSays({ mood, children }: { mood: PipMood; children: React.ReactNode }) {
+/** A short line at the top of the Write it part. Pip jumps in when it works. */
+function PipSays({ cheer, children }: { cheer?: boolean; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      <Pip mood={mood} size={36} />
+      {cheer && <Pip pose="cheer" size={88} />}
       <p className="text-lg leading-snug font-medium tracking-[-0.02em]">{children}</p>
     </div>
   );
@@ -296,7 +296,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       body = (
         <>
           {extra ? extraSetTag : extraTag}
-          {nextPart && <PipSays mood="cheer">It works!</PipSays>}
+          {nextPart && <PipSays cheer>It works!</PipSays>}
           <Meta>
             <span className="inline-flex items-center gap-1.5 text-ok">
               {(extra || nextPart) && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
@@ -336,7 +336,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
           ) : (
             <>
               {nextPart ? (
-                <PipSays mood="think">Your turn! Press Check when you think it works.</PipSays>
+                <PipSays>Your turn! Press Check when you think it works.</PipSays>
               ) : (
                 <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
               )}

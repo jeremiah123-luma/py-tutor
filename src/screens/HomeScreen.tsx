@@ -6,7 +6,6 @@ import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
 import type { TodayInfo } from '../ui/Today';
-import { Pip } from '../ui/Pip';
 import { PART_MINUTES, PART_NAMES, PARTS, partsDone } from '../loop/bites';
 import { PathView } from './PathView';
 import { topicArt, uiArt } from '../curriculum/art';
@@ -211,16 +210,6 @@ function useGreeting(name: string, returning: boolean) {
 }
 
 /** What Pip says when tapped. All true. */
-const FACTS = [
-  'Python is named after Monty Python, the comedy group. No snakes involved.',
-  'Type “import this” into Python and it prints a poem.',
-  'Python counts from 0, so the first item in a list is number 0.',
-  '"ha" * 3 gives you "hahaha". That’s real Python.',
-  'my_list[-1] is the last item. Counting backwards starts at -1.',
-  '“pip” is also the command that installs Python packages. Great name.',
-  'Everybody gets error messages. Read the last line first, it’s the useful one.',
-];
-
 /** The line under the headline: where they stand today. */
 function pipLine(d: TodayInfo | undefined, fresh: boolean): string {
   if (!d || fresh) return 'Read a little, then write a lot.';
@@ -244,7 +233,6 @@ function savedView(): HomeView {
 export function HomeScreen(p: HomeScreenProps) {
   const [ask, setAsk] = useState('');
   // tap Pip for something true about Python, a different one each time
-  const [fact, setFact] = useState(-1);
   const [view, setView] = useState<HomeView>(() => (p.onLesson ? savedView() : 'overview'));
   const show = (v: HomeView, then?: () => void) => {
     setView(v);
@@ -378,9 +366,6 @@ export function HomeScreen(p: HomeScreenProps) {
       </header>
 
       <Aurora className="px-5 pt-9 pb-28 text-center md:pt-14 md:pb-32">
-        <button type="button" aria-label="Tap Pip for a fact" onClick={() => setFact((n) => n + 1)} className="pip-tap mb-4 rounded-full">
-          <Pip key={fact} mood={fact >= 0 ? 'cheer' : (p.today?.away ?? 0) >= 2 && !p.today?.doneToday ? 'sleep' : 'idle'} size={52} />
-        </button>
         <motion.p
           className="mb-2.5 text-[0.9375rem] font-medium text-[#3a3340] md:text-base"
           initial={reduce ? false : { opacity: 0, y: 8, filter: 'blur(6px)' }}
@@ -411,7 +396,7 @@ export function HomeScreen(p: HomeScreenProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
         >
-          {fact >= 0 ? FACTS[fact % FACTS.length] : pipLine(p.today, !p.progress.updatedAt)}
+          {pipLine(p.today, !p.progress.updatedAt)}
         </motion.p>
       </Aurora>
 

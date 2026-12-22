@@ -10,7 +10,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: 'home-welcome',
     screen: 'home',
-    pip: 'wave',
+    pip: 'hello',
     title: 'Hi, I’m Pip',
     body: 'I’ll teach you Python a few minutes at a time. You write every line. I coach, and I never write it for you, so what you learn is yours.',
   },
@@ -37,7 +37,6 @@ export const TOUR_STEPS: TourStep[] = [
     screen: 'lesson',
     target: 'lesson-stage',
     placement: 'right',
-    pip: 'think',
     title: 'Your turn',
     body: 'This is what your code has to do. Read it closely: the tests check exactly what it asks for.',
   },

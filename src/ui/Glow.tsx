@@ -5,7 +5,7 @@ import { Pip, PipFace } from './Pip';
 export function ChatHello({ children }: { children: ReactNode }) {
   return (
     <div className="chat-hello">
-      <Pip mood="idle" size={64} />
+      <Pip pose="code" size={112} />
       <p className="max-w-[30ch] text-center text-[0.9375rem] leading-snug text-balance text-ink-2">{children}</p>
     </div>
   );

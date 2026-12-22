@@ -6,6 +6,8 @@ import { ArrowUp, Check, ChevronDown, ListChecks, Play, Star } from 'lucide-reac
 import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { lessonArt, topicArt, uiArt } from '../curriculum/art';
+import { toast } from 'sonner';
+import { Pip, type PipPose } from '../ui/Pip';
 import { Today, type TodayInfo } from '../ui/Today';
 import { PTS } from '../loop/points';
 import { PART_MINUTES, PART_NAMES, PARTS, partsDone } from '../loop/bites';
@@ -29,6 +31,32 @@ export interface PathViewProps {
   starred?: number;
   onStarred?: () => void;
 }
+
+// Where Pip stands: beside the third stone of every unit, on the side the stones leave free. A different pose each.
+const PIP_AT = 2;
+const POSES: Partial<Record<ConceptId, PipPose>> = {
+  basics: 'hello',
+  'strings-lists': 'love',
+  branching: 'think',
+  'for-loops': 'music',
+  functions: 'code',
+  'str-methods': 'proud',
+  'while-loops': 'cheer',
+  files: 'sleep',
+  dictionaries: 'look',
+  classes: 'win',
+  exceptions: 'oops',
+};
+const FACTS = [
+  'Python is named after Monty Python, the comedy group, not the snake. I’m fine with it.',
+  'Type “import this” into Python and it prints a poem.',
+  'Python counts from 0, so the first item in a list is number 0.',
+  '"ha" * 3 gives you "hahaha". That’s real Python.',
+  'my_list[-1] is the last item. Counting backwards starts at -1.',
+  '“pip” is also the command that installs Python packages. Great name.',
+  'Everybody gets error messages. Read the last line first, it’s the useful one.',
+];
+
 
 // How far each stone sits off the centre line, in rem: one slow S per unit.
 const SWAY = [0, 2.6, 4.2, 2.6, 0, -2.6, -4.2, -2.6];
@@ -73,6 +101,8 @@ export function PathView(p: PathViewProps) {
   // The path opens on the unit they are in. The units before it fold to a line each, and open when tapped.
   const at = Math.max(0, p.concepts.findIndex((c) => c.id === p.next?.concept));
   const [unfolded, setUnfolded] = useState<ConceptId[]>([]);
+  const fact = useRef(0);
+  const asleep = (p.today?.away ?? 0) >= 2 && !p.today?.doneToday;
 
   useEffect(() => {
     const el = currentRef.current;
@@ -137,15 +167,6 @@ export function PathView(p: PathViewProps) {
               </div>
 
               <ol className="relative flex flex-col items-center gap-5 pt-5 pb-10" aria-label={`${short(c)}: lessons`}>
-                {art && (
-                  <img
-                    src={art}
-                    alt=""
-                    aria-hidden="true"
-                    draggable={false}
-                    className={`path-art pointer-events-none absolute bottom-10 w-24 object-contain sm:w-32 ${flip > 0 ? 'right-1 sm:right-6' : 'left-1 sm:left-6'}`}
-                  />
-                )}
                 {c.lessons.map((l, i) => {
                   const key = `${c.id}/${i}`;
                   const st = state(c, l.subskill);
@@ -157,7 +178,15 @@ export function PathView(p: PathViewProps) {
                   const parts = partsDone(progress, c.id, l.subskill);
                   const label = `${current ? (st === 'open' ? 'Start' : 'Continue') : st === 'done' ? 'Review' : st === 'started' ? 'Continue' : 'Jump to'} this lesson: ${l.title}`;
                   return (
-                    <li key={l.subskill} ref={current ? currentRef : undefined} className="flex w-full flex-col items-center">
+                    <li key={l.subskill} ref={current ? currentRef : undefined} className="relative flex w-full flex-col items-center">
+                      {i === PIP_AT &&
+                        (u > at ? (
+                          <Pip pose={POSES[c.id]} still size={132} className={`path-pip path-pip-later ${flip > 0 ? 'left-0 sm:left-4' : 'right-0 sm:right-4'}`} />
+                        ) : (
+                          <button type="button" aria-label="Tap Pip for a fact" onClick={() => toast(FACTS[fact.current++ % FACTS.length])} className={`path-pip press ${flip > 0 ? 'left-0 sm:left-4' : 'right-0 sm:right-4'}`}>
+                            <Pip pose={u === at && asleep ? 'sleep' : POSES[c.id]} size={132} />
+                          </button>
+                        ))}
                       <div style={{ transform: `translateX(${x}rem)` }} className="relative">
                         <button
                           type="button"

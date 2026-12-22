@@ -5,7 +5,7 @@ import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowLeft, ArrowRight, ArrowUp, Check, Eye, Minus, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUp, Check, Eye, MessageCircle, Minus, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
 import { checkShort } from '../loop/drill';
@@ -324,7 +324,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         ]
   ).filter((c) => !said.has(c.label));
   const tutorBtn = help && !open && (
-    <Button variant="ghost" size={answered ? undefined : 'sm'} onClick={() => openChat(q)} icon={<PipFace size={22} />}>
+    <Button variant="ghost" size={answered ? undefined : 'sm'} onClick={() => openChat(q)} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
       Ask Pip
     </Button>
   );

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { codeSpans } from './codeSpans';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, MessageCircle, X } from 'lucide-react';
 import { Button } from './primitives';
 import { LessonArt } from './LessonArt';
 import { Halo } from './Halo';
@@ -214,7 +214,7 @@ export function SlideDeck({
           )}
         </div>
         {/* the button keeps its place while the tutor is open, so nothing under the slide jumps */}
-        <Button variant="ghost" className={`mt-5 self-center transition-opacity duration-150 ${tutor ? 'pointer-events-none opacity-0 max-lg:hidden' : ''}`} tabIndex={tutor ? -1 : undefined} aria-hidden={tutor ? true : undefined} onClick={onAsk} icon={<PipFace size={22} />}>
+        <Button variant="ghost" className={`mt-5 self-center transition-opacity duration-150 ${tutor ? 'pointer-events-none opacity-0 max-lg:hidden' : ''}`} tabIndex={tutor ? -1 : undefined} aria-hidden={tutor ? true : undefined} onClick={onAsk} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
           Ask Pip
         </Button>
       </div>

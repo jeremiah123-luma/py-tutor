@@ -113,6 +113,7 @@ test('a lesson in three parts: the idea, code, questions, and the day counts', a
   await doPart(page, one.slice(2), (n) => shot(`1-${n}`));
   await expect(page.getByRole('heading', { name: /^You get it/ })).toBeVisible();
   await expect(page.getByText('day streak')).toBeVisible();
+  await expect(page.locator('.bite-done-pip')).toBeInViewport({ ratio: 1 }); // all of Pip, not his tail
   await page.waitForTimeout(900);
   await shot('1-done');
 
@@ -139,6 +140,7 @@ test('a lesson in three parts: the idea, code, questions, and the day counts', a
   await page.waitForTimeout(1200);
   await doPart(page, three, (n) => shot(`3-${n}`), missed.q.id);
   await expect(page.getByText('One more look')).toBeVisible();
+  await shot('3-again');
   await answer(page, missed.q, true);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Lesson done/ })).toBeVisible();

@@ -13,7 +13,7 @@ import { runFilesFor } from '../loop/engine';
 import { dayKey, week } from '../loop/daily';
 import { loadGuest, saveGuest, type Guest } from '../loop/guest';
 import type { Concept, ConceptId, RunResult } from '../types';
-import { Pip, type PipMood } from '../ui/Pip';
+import { Pip } from '../ui/Pip';
 import { BiteScreen } from './BiteScreen';
 
 type Step = 'name' | 'level' | 'unit' | 'lesson';
@@ -140,7 +140,6 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
     setStep('lesson');
     window.scrollTo(0, 0);
   };
-  const pose: Record<Exclude<Step, 'lesson'>, PipMood> = { name: 'wave', level: 'think', unit: 'idle' };
 
   return (
     <Aurora className="welcome flex min-h-dvh flex-col px-5 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
@@ -160,7 +159,7 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 py-6 lg:max-w-xl">
         <div className="self-center">
-          <Pip mood={pose[step]} size={step === 'unit' ? 72 : 112} />
+          {step !== 'unit' && <Pip pose={step === 'name' ? 'hello' : 'think'} size={168} />}
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -12 }} transition={{ duration: 0.24, ease: EASE }} className="flex flex-col gap-5">

@@ -3,7 +3,7 @@ import { HaloCard } from '../ui/Halo';
 import { CountUp } from '../ui/CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
-import { ArrowLeft, ArrowRight, Check, Home, Lightbulb, ListChecks, Play, RotateCw, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Home, Lightbulb, ListChecks, MessageCircle, Play, RotateCw, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { ConceptId, GradeResult, Problem } from '../types';
@@ -20,7 +20,6 @@ import { rich } from '../ui/SlideDeck';
 import { SideTutor } from '../ui/SideTutor';
 import { cheerFor } from '../ui/cheer';
 import { practiceHelp, type PracticeAsk, type Turn } from '../loop/practiceHelp';
-import { PipFace } from '../ui/Pip';
 import { Masthead } from '../ui/Masthead';
 
 /** How many in a row are right, counting back from this question. */
@@ -588,7 +587,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
 
 function TutorButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" onClick={onClick} icon={<PipFace size={22} />}>
+    <Button variant="ghost" size="sm" onClick={onClick} icon={<MessageCircle className="size-4" strokeWidth={1.75} />}>
       <span className="max-sm:sr-only">Ask Pip</span>
     </Button>
   );

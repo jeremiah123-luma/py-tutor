@@ -18,6 +18,12 @@ test('the path starts at the start of the course, lets you jump, and keeps the O
   await expect(page.locator('[data-tour="home-continue"]')).toHaveAccessibleName(new RegExp(`^Start: ${basics.lessons[0].title}`, 'i'));
   await expect(page.getByRole('heading', { name: basics.title })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Unit review:/ })).toHaveCount(conceptOrder.length);
+  // Pip stands in one spot per unit, in grey until they get there, and nowhere else on Home
+  await expect(page.locator('.path-pip')).toHaveCount(conceptOrder.length);
+  await expect(page.locator('.path-pip-later')).toHaveCount(conceptOrder.length - 1);
+  await expect(page.locator('img.pip')).toHaveCount(conceptOrder.length);
+  await page.getByRole('button', { name: 'Tap Pip for a fact' }).click();
+  await expect(page.getByText(/named after Monty Python/)).toBeVisible();
   // a chest stays shut until its unit is finished
   await expect(page.getByRole('button', { name: /chest: finish all/ }).first()).toBeDisabled();
 

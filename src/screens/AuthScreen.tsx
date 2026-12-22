@@ -155,7 +155,7 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
             <img key={name} src={`/art/o-${name}.webp`} alt="" draggable={false} />
           ))}
         </div>
-        <Pip mood={guest?.done ? 'cheer' : 'wave'} size={64} className="mx-auto mb-4" />
+        <Pip pose={guest?.done ? 'proud' : 'hello'} size={112} className="mx-auto mb-3" />
         <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">{guest?.done ? `Keep it going${guest.name ? `, ${guest.name.split(/\s+/)[0]}` : ''}!` : 'Learn Python.'}</h1>
         <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : friend ? `${friend} wants to keep a streak with you. Try a lesson or make an account to start it.` : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
         <button type="button" onClick={() => setTrying(true)} className="sun-go mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-xl px-7 text-base font-semibold">
@@ -222,7 +222,6 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
                       Step 2 of 2 · <span className="text-ink-2">@{f.username.trim().toLowerCase()}</span>
                     </p>
                     <div className="mt-2 flex items-center gap-3">
-                      <Pip mood="wave" size={40} />
                       <h2 className="text-xl leading-tight font-semibold tracking-[-0.02em]">Hi, I’m Pip. What should I call you?</h2>
                     </div>
                   </div>
@@ -369,7 +368,6 @@ function Ready({ user, code, again, onDone }: { user: Account; code: string; /**
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <Pip mood="cheer" size={44} />
         <div>
           <p className="text-lg font-semibold">{again ? `You’re back in, ${first}.` : `You’re in, ${first}.`}</p>
           <p className="text-sm text-ink-2">{again ? 'Your new password is saved, and there’s a new recovery code.' : 'Your account is ready. One thing to save first.'}</p>

@@ -3,7 +3,7 @@
 // never red, costs nothing, and comes back once at the end of the part.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, Play, RotateCw, Snowflake, Star, Target, X } from 'lucide-react';
+import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Snowflake, Star, Target, X } from 'lucide-react';
 import type { Concept, DrillQuestion, Lesson, RunResult, WalkNote } from '../types';
 import { checkShort, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartKept, type PartScore } from '../loop/bites';
 import { askTutor, CapError } from '../loop/api';
@@ -16,7 +16,7 @@ import { Halo } from '../ui/Halo';
 import { LessonArt } from '../ui/LessonArt';
 import { Button, Spinner } from '../ui/primitives';
 import { useMarks } from '../ui/marks';
-import { Pip, PipFace, type PipMood } from '../ui/Pip';
+import { Pip, type PipPose } from '../ui/Pip';
 import { SideTutor } from '../ui/SideTutor';
 import { rich } from '../ui/SlideDeck';
 import { Week } from '../ui/Week';
@@ -195,7 +195,7 @@ export function BiteScreen(p: BiteProps) {
         </div>
         {!p.guest && (
           <button type="button" onClick={() => setTutorOpen((o) => !o)} aria-label="Ask Pip" aria-expanded={tutorOpen} className="press flex h-10 shrink-0 items-center gap-2 rounded-lg px-2 text-[0.9375rem] text-ink-2 hover:bg-surface-2 hover:text-ink">
-            <PipFace size={22} />
+            <MessageCircle className="size-[1.125rem]" strokeWidth={1.75} aria-hidden="true" />
             <span className="max-lg:hidden">Ask Pip</span>
           </button>
         )}
@@ -273,7 +273,7 @@ export function BiteScreen(p: BiteProps) {
           >
             <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-4 lg:max-w-none lg:flex-row lg:items-center lg:gap-6">
               <div className="flex min-w-0 flex-1 items-start gap-4">
-                <Pip mood={verdict.right ? 'cheer' : verdict.guess ? 'talk' : 'oops'} size={44} className="mt-0.5" />
+                {verdict.right && streakRun >= 3 && streakRun % 2 === 1 && <Pip pose={streakRun % 4 === 3 ? 'cheer' : 'proud'} size={92} className="-my-1 shrink-0" />}
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className={`text-xl leading-tight font-semibold tracking-[-0.02em] ${verdict.right ? 'text-ok' : 'text-fix'}`}>{verdict.title}</span>
@@ -360,10 +360,10 @@ function Split({ head, stage, answers, bare }: { head: ReactNode; stage: ReactNo
   );
 }
 
-function Title({ mood, over, children, sub }: { mood: PipMood; over?: ReactNode; children: ReactNode; sub?: ReactNode }) {
+function Title({ pose, over, children, sub }: { /** only where he has something to do: a guess, a second look */ pose?: PipPose; over?: ReactNode; children: ReactNode; sub?: ReactNode }) {
   return (
     <div className="flex items-start gap-4">
-      <Pip mood={mood} size={44} className="mt-1 max-lg:mt-0.5" />
+      {pose && <Pip pose={pose} size={96} className="-mt-1 shrink-0 max-lg:size-[4.75rem] max-lg:object-contain" />}
       <div className="min-w-0">
         {over && <p className="mb-1 text-sm font-medium text-accent">{over}</p>}
         <h1 className="font-voice text-[1.5rem] leading-[1.15] lg:text-[2.125rem]">{children}</h1>
@@ -415,7 +415,7 @@ function TakeGuess({ item, lesson, name, locked, onCheck }: { item: Extract<Bite
   return (
     <Split
       head={
-        <Title mood="think" over={lesson.title} sub="You haven’t learned it yet, so nothing counts here.">
+        <Title pose="think" over={lesson.title} sub="You haven’t learned it yet, so nothing counts here.">
           Take a guess{name ? `, ${name}` : ''}. What does this print?
         </Title>
       }
@@ -523,7 +523,7 @@ function Read({ lesson, notes, files, onNext }: { lesson: Lesson; notes: WalkNot
     <>
       <Split
         head={
-          <Title mood="talk" over={lesson.title}>
+          <Title over={lesson.title}>
             Read it a line at a time
           </Title>
         }
@@ -601,7 +601,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
       <Split
         bare={!q.code && !Object.keys(q.files ?? {}).length}
         head={
-          <Title mood="think" over={item.again ? 'One more look' : item.warmup ? 'From before' : undefined}>
+          <Title pose={item.again ? 'oops' : undefined} over={item.again ? 'One more look' : item.warmup ? 'From before' : undefined}>
             {q.prompt.trim() || KIND[q.kind]}
           </Title>
         }
@@ -793,7 +793,7 @@ function OrderIt({
     <>
       <Split
         head={
-          <Title mood="think" over={lesson.title} sub={out ? undefined : want ? 'It should run with no error, the way the example did.' : 'Getting Python ready…'}>
+          <Title over={lesson.title} sub={out ? undefined : want ? 'It should run with no error, the way the example did.' : 'Getting Python ready…'}>
             Put the lines back in order
           </Title>
         }
@@ -860,6 +860,12 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
   const who = p.name ? `, ${p.name}` : '';
   const big = grew && isMilestone(p.streak);
   const nextBig = nextMilestone(p.streak);
+  // Enter goes on, but the page stays at the top: a plain autoFocus scrolled Pip off a phone's screen
+  const go = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    go.current?.focus({ preventScroll: true });
+  }, []);
   const q = p.earned.quest;
   // a day that just counted: the streak shows yesterday's number for a beat, then ticks up
   const [ticked, setTicked] = useState(!grew || !!reduce);
@@ -879,7 +885,7 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
               <span className="tnum milestone-n">{p.streak}</span>
             </div>
           ) : (
-            <Pip mood="cheer" size={80} />
+            <Pip pose={finished ? 'win' : p.part === 1 ? 'cheer' : 'proud'} size={168} className="bite-done-pip" />
           )}
         </motion.div>
         <div>
@@ -937,7 +943,7 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
           grew && !big && <p className="text-[0.9375rem] text-[#3a3340]">{p.streak <= 2 || !nextBig ? 'One part a day keeps it going. One missed day a week is forgiven.' : `${nextBig - p.streak === 1 ? '1 more day' : `${nextBig - p.streak} more days`} to a ${nextBig}-day streak.`}</p>
         )}
         <motion.div {...pop(1)} className="flex w-full flex-col gap-2">
-          <button type="button" autoFocus onClick={p.onNext} className="sun-go flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl text-base font-semibold">
+          <button ref={go} type="button" onClick={p.onNext} className="sun-go flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl text-base font-semibold">
             <Play className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" />
             {p.guest ? 'Save my streak' : finished ? 'Next lesson' : p.part + 1 === WRITE_PART ? 'Now write it yourself' : `Next part: ${PART_NAMES[p.part]}`}
           </button>

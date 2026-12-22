@@ -156,6 +156,14 @@ They follow the iPhone silent switch, like the phone's own UI sounds (only the i
 - Headlines rise in word by word with a blur clearing.
 - The glow ring: a slow conic gradient around the sign-in card and the ask box, brighter on focus.
 
+## Pip
+Pip is the snake who coaches: plain purple, dark outline, pale belly, sitting in his coil. `scripts/art/pip.py` draws every pose into `public/pip`, and `src/ui/Pip.tsx` shows them.
+- **One feeling, one pose.** The whole body changes, not only the face: hello, cheer, think, oops, love, music, proud, sad, sleep, code, win, look.
+- **Always friendly.** Never angry eyes or slanted brows. A miss gets a sheepish peek over his coil, never a telling-off.
+- **Both eyes blink together, the same way.** With reduced motion on, he holds still.
+- **One Pip per screen, and only for a moment:** meeting someone, a first guess, a second look at a miss, a run of right answers, a finished part, an empty chat. On the path he stands once per unit, in grey until they get there.
+- **Not** at the top of Home, in menus, on buttons, or on every question. In a chat it is only his face, small and still.
+
 ## Texture
 - **Halftone:** dots cut out of the aurora gradient, drifting a few pixels with the cursor. Used as a ramp under heroes and a corner patch on topic cards.
 - **Grain:** fractal noise at 16% soft-light over every gradient so it never bands.
