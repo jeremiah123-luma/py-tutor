@@ -118,7 +118,14 @@ export function PathView(p: PathViewProps) {
       // it took: stop here, or someone who goes straight back to the top would be pulled down again
       if (window.scrollY > 40) clearInterval(t);
     }, 250);
-    return () => clearInterval(t);
+    // and never pull the page away from someone who has already started moving it
+    const stop = () => clearInterval(t);
+    const moves = ['wheel', 'touchmove', 'keydown'] as const;
+    moves.forEach((m) => window.addEventListener(m, stop, { passive: true, once: true }));
+    return () => {
+      stop();
+      moves.forEach((m) => window.removeEventListener(m, stop));
+    };
   }, [currentKey]);
 
   useEffect(() => {

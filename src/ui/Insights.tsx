@@ -6,15 +6,34 @@ import { concepts } from '../curriculum';
 
 const LABEL: Record<string, string> = {
   run: 'Ran code',
+  'bite:start': 'Started a lesson part',
+  'bite:done': 'Finished a lesson part',
   'check:pass': 'Check my code: passed',
   'check:fail': 'Check my code: failed',
   'hint:written': 'Written hints',
   'hint:ai': 'AI hints',
   'explain-check': 'Asked why a check failed',
   'ask:selection': 'Asked about selected code',
-  'ask:screenshot': 'Sent the tutor a screenshot',
-  'tutor:typed': 'Typed to the tutor',
-  'home:ask': 'Asked the tutor from Home',
+  'ask:screenshot': 'Sent Pip a screenshot',
+  'tutor:typed': 'Typed to Pip',
+  'chat:clear': 'Cleared the chat',
+  'home:ask': 'Asked Pip from Home',
+  'made:ask': 'Asked Pip to write a problem',
+  'more:open': 'Opened a lesson’s extra problems',
+  'lesson:pick': 'Jumped to a lesson from the menu',
+  'cheat:open': 'Opened the cheat sheet',
+  'star:on': 'Starred something to redo',
+  'star:off': 'Removed a star',
+  'star:redo': 'Redid something starred',
+  'final:open': 'Opened Extra practice',
+  'final:set': 'Opened an extra practice set',
+  'final:begin': 'Started an extra practice set',
+  'final:finish': 'Finished an extra practice set',
+  'final:trace': 'Extra practice: reading questions',
+  'final:write': 'Extra practice: write-it problems',
+  'final:hint': 'Extra practice: asked for a hint',
+  'final:tutor': 'Extra practice: asked Pip',
+  'drill:clock': 'Started the practice test clock',
   'drill:start': 'Started a practice test',
   'drill:finish': 'Finished a practice test',
   'practice:start': 'Started topic practice',
@@ -23,10 +42,12 @@ const LABEL: Record<string, string> = {
   'quiz:nudge': 'Quick check: asked for a nudge',
   'quiz:ask': 'Quick check: asked a question',
   'quiz:explain': 'Quick check: asked for an explanation',
+  'quiz:tutor': 'Quick check: opened the chat with Pip',
   'visualize:home': 'Visualize, from Home',
   'visualize:lesson': 'Visualize, from a lesson',
   'whatsnew:banner': 'Opened What’s new from the banner',
   'whatsnew:menu': 'Opened What’s new from the menu',
+  'news:go': 'Followed a What’s new link',
   'feedback:open': 'Opened Feedback',
   'tour:replay': 'Replayed the tutorial',
 };
@@ -39,7 +60,7 @@ const STEP: Record<string, string> = {
   'step:mastered': 'Mastered it',
   'step:quiz': 'Quick check',
 };
-const ERR: Record<string, string> = { tutor: 'Tutor replies', page: 'Page errors (the app itself)' };
+const ERR: Record<string, string> = { tutor: 'Pip’s replies', page: 'Page errors (the app itself)' };
 
 function lessonName(key: string) {
   const [c, s] = key.split('/');

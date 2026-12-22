@@ -19,7 +19,7 @@ test('Learn: Ask Pip opens in the stage in place of the art, and closes back to 
   const tutor = stage.getByRole('complementary', { name: 'Ask Pip' });
   await expect(tutor).toBeVisible();
   await expect(stage.getByRole('figure', { name: 'The idea, acted out' })).toHaveCount(0);
-  await expect(tutor.getByText('Stuck, or curious?')).toBeVisible();
+  await expect(tutor.getByText(/^Stuck, or just curious/)).toBeVisible();
   if (laptop) await expect(tutor.getByRole('textbox')).toBeFocused();
   // inside the stage, not over the page
   const s = (await stage.boundingBox())!, t = (await tutor.boundingBox())!;

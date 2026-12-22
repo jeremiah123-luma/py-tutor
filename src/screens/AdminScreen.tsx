@@ -66,6 +66,11 @@ export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; on
         )}
         <Insights refresh={tick} />
         <FeedbackInbox onCount={onFeedbackRead} />
+        {!data && !error && (
+          <p role="status" className="text-[0.9375rem] text-ink-2">
+            Loading requests and accounts…
+          </p>
+        )}
         {data && (
           <>
             <section className="grid gap-3 sm:grid-cols-3">

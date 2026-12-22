@@ -245,7 +245,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
             <p className="reveal-late max-w-[46ch] text-md text-ink-2">
               {perfect
                 ? practice || retry
-                  ? 'Perfect score! Every question right. Ur tuff 💪'
+                  ? 'Perfect score! You got every question right 💪'
                   : 'Perfect score! It shows as a check on Home 🎉'
                 : close
                   ? 'So close 😮‍💨 Read the one you missed again, then go for the perfect score.'

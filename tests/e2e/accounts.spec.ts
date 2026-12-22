@@ -1,5 +1,5 @@
 // Onboarding end to end: sign up (no class code), add a passkey, sign back in with only the passkey,
-// the first-run tour, and the "You hit your cap" pop-up through to the admin approving more.
+// the first-run tour, and the used-up-help pop-up through to the admin approving more.
 import { expect, test } from '@playwright/test';
 import { E2E, openWhole } from './account';
 
@@ -125,7 +125,7 @@ test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, bro
   await page.locator('#composer').press('ControlOrMeta+Enter');
 
   const pop = page.getByRole('dialog');
-  await expect(pop.getByText('You hit your cap')).toBeVisible();
+  await expect(pop.getByText('That’s all my help for today')).toBeVisible();
   await page.waitForTimeout(300);
   await page.screenshot({ path: shot('6-cap') });
   await pop.getByRole('button', { name: 'Ask for more' }).click();
@@ -141,7 +141,7 @@ test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, bro
   await ap.goto('/');
   await ap.getByRole('button', { name: /^Account:/ }).click();
   await ap.getByRole('menuitem', { name: /Admin: how it’s going/ }).click();
-  await expect(ap.getByText(name).first()).toBeVisible();
+  await expect(ap.getByText(name).first()).toBeVisible({ timeout: 20_000 }); // reads every account, slow on a busy machine
   await ap.screenshot({ path: shot('7-admin'), fullPage: true });
   const row = ap.locator('div', { hasText: `@${username}` }).filter({ has: ap.getByRole('button', { name: '+$0.50' }) }).last();
   await row.getByRole('button', { name: '+$0.50' }).click();

@@ -151,7 +151,7 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
     }).observe(document.body, { childList: true, subtree: true });
   });
   await page.getByRole('button', { name: 'Check my code' }).click();
-  await expect(page.getByText(/All \d+ tests pass\. Nice work\./).first()).toBeVisible();
+  await expect(page.getByText(/(All \d+|Both) tests pass\. Nice work\./).first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!(window as unknown as { __wave?: boolean }).__wave)).toBe(true);
   await page.screenshot({ path: `test-results/wave-pass-${test.info().project.name}.png` });
   await expect(page.locator('canvas[data-wave]')).toHaveCount(0, { timeout: 10_000 }); // the wave clears itself (slower on a busy machine)
@@ -212,7 +212,7 @@ test('exam drill: answer, finish, score', async ({ page }) => {
   await expectFitsScreen(page, 'exam results');
   // the way out is under the score: practise the weakest topic
   await page.getByRole('button', { name: /^Practice / }).first().click();
-  await expect(page.getByText(/questions from this topic, mixed up/)).toBeVisible();
+  await expect(page.getByText(/questions from this unit, mixed up/)).toBeVisible();
 });
 
 test('cheat sheet: every topic, chips jump to a section', async ({ page }) => {
@@ -224,7 +224,7 @@ test('cheat sheet: every topic, chips jump to a section', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Exceptions', level: 2 })).toBeInViewport({ timeout: 5000 });
   // a topic's practice, then Back: the same section of the cheat sheet, not Home
   await page.getByRole('button', { name: 'Practice exceptions' }).click();
-  await expect(page.getByText(/questions from this topic, mixed up/)).toBeVisible();
+  await expect(page.getByText(/questions from this unit, mixed up/)).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Exceptions', level: 2 })).toBeInViewport({ timeout: 5000 });
   await page.getByRole('button', { name: 'Back to home' }).click();
@@ -272,7 +272,7 @@ test('the tutor chat can be cleared, and Undo brings it back', async ({ page }) 
   await expect(page.getByText('Good question. Keys are labels.')).toBeVisible();
   await page.getByRole('button', { name: 'Clear chat' }).click();
   await expect(page.getByText('Good question. Keys are labels.')).toHaveCount(0);
-  await expect(page.getByText('Stuck, or curious? Ask about anything in this lesson.')).toBeVisible();
+  await expect(page.getByText('Stuck, or just curious? Ask me anything about this lesson.')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Good question. Keys are labels.')).toBeVisible();
   // cleared stays cleared after a reload

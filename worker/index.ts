@@ -1,5 +1,6 @@
 // Cloudflare Worker: accounts, tutor (Claude), progress (KV).
 // All keys stay here. Every /api route except sign-in needs a signed-in account.
+import { serveVideo } from './range';
 import { cleanMakeRequest, makeParams, parseMade } from './make-problem';
 import { cleanUsage, summarize } from './insights';
 import Anthropic from '@anthropic-ai/sdk';
@@ -721,6 +722,7 @@ app.put('/api/progress', async (c) => {
   return c.json({ ok: true });
 });
 
+app.on(['GET', 'HEAD'], '/pip/clips/*', (c) => (c.env.ASSETS ? serveVideo(c.env.ASSETS, c.req.raw) : c.notFound()));
 app.all('*', (c) => (c.env.ASSETS ? c.env.ASSETS.fetch(c.req.raw) : c.notFound()));
 
 export { Ledger };
