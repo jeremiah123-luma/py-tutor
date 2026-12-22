@@ -1,6 +1,6 @@
 // Pip's big moments, each one a short film on a phone-sized canvas (390 by 844). t is seconds since it opened.
 import { act, alive, at, B, both, clamp, ease, fill, GO, go, H, K, line, mix, oval, pip, reach, S, SIT, SK, star, T, tap, TD, W, type Ctx, type Extras, type Key, type Pose, type Pt } from './rig';
-import { confetti, flame, glow, keyAt, keyboard, poof, rnd, rr, spark, text } from './props';
+import { confetti, flame, glow, keyAt, keyboard, rnd, rr, spark, text } from './props';
 
 export const VW = 390, VH = 844, BG = '#111111';
 export interface Scene {
@@ -212,7 +212,7 @@ const complete: Scene = {
 export const LIT = 3.2;
 const ignite: Scene = {
   name: 'Light your streak',
-  len: 7.6,
+  len: 9.2,
   holds: [[0, 1.9635, 2.3]],
   draw(c, t) {
     wash(c, '#0B0912');
@@ -231,46 +231,53 @@ const ignite: Scene = {
       return;
     }
     glow(c, fx, fy - 90, 330, '#F97316', 0.5 * form);
+    // he has been behind the flame all along: he peeks out, ducks, then hops down beside it and gets typing
+    const pop = LIT + 1.9, v = t - pop, HOP = 1.12, SAT = HOP + 0.46;
+    const him = () => {
+      let p = act(
+        [
+          { t: 0, d: 0.34, e: 'back', to: { all: [-520, 0, 0.36, 0.8, 0.86], look: [9, 2] } },
+          { t: 0.55, d: 0.2, to: { mouth: 'grin', look: [0, 0] } },
+          { t: HOP - 0.16, d: 0.16, e: 'out', to: { all: [-540, 0, 0.16, 0.92, 0.6], eyes: 'happy', mouth: 'big' } },
+          { t: HOP, d: 0.26, e: 'out', to: { all: [-220, -300, 0.1, 0.94, 1.12] } },
+          { t: HOP + 0.26, d: 0.2, e: 'in', to: { all: [0, 0, 0, 1.1, 0.88] } },
+          { t: SAT, d: 0.4, e: 'spring', to: { all: [0, 0, 0, 1, 1] } },
+          { t: SAT + 0.4, d: 0.4, e: 'io', to: { eyes: 'open', mouth: 'grin', look: [0, 13], head: [451, 398, 0.04, 1], tail: onKey([1, 5], 30) } },
+          { t: SAT + 2.45, d: 0.35, to: { eyes: 'sparkle', mouth: 'smile', look: [0, 0], blush: 0.8, head: [451, 392, -0.05, 1] } },
+        ],
+        v, { ...SIT, eyes: 'wide', mouth: 'o', all: [-635, 0, 0, 0.6, 0.3] },
+      );
+      const press = typing(v, [...WORDS, ...WORDS.slice(0, 3).reverse()], SAT + 0.8, 0.15);
+      if (press) p = { ...p, tail: press.tail };
+      put(c, 262, 446, 0.255, alive(p, t, press ? 0.25 : 0.6), {
+        tailFront: v > SAT, shadow: v > HOP,
+        front: (d) => v > SAT + 0.1 && at(d, KB.x, KB.y, 0, KB.s * go(v, SAT + 0.1, 0.4, 'back'), () => keyboard(d, press?.key)),
+      });
+    };
+    if (v > 0 && v < HOP) him();
     flame(c, fx, fy, Math.max(0.01, fs * form), t, 0, 0.55);
     for (let i = 0; i < 46; i++) {
       const a = rnd(i) * 6.28, v = 160 + rnd(i + 9) * 420, k = clamp(u / (0.6 + rnd(i + 5) * 0.7));
       if (k < 1) spark(c, 195 + Math.cos(a) * v * ease.out(k), 400 + Math.sin(a) * v * ease.out(k) + k * k * 60, (1 - k) * (6 + rnd(i + 2) * 12), [GO, '#F97316', W, T][i % 4], a);
     }
     fade(c, 1 - go(u, 0.12, 0.55, 'io'), () => wash(c, '#FFF7E0'));
-    const pop = LIT + 1.75;
-    if (t > pop) {
-      let p = act(
-        [
-          { t: 0, d: 0.7, e: 'spring', to: { all: [0, 0, 0, 1, 1], eyes: 'happy', mouth: 'big' } },
-          { t: 0.8, d: 0.4, e: 'io', to: { eyes: 'open', mouth: 'grin', look: [0, 13], head: [451, 398, 0.04, 1], tail: onKey([1, 5], 30) } },
-          { t: 2.9, d: 0.35, to: { eyes: 'sparkle', mouth: 'smile', look: [0, 0], blush: 0.8, head: [451, 392, -0.05, 1] } },
-        ],
-        t - pop, { ...SIT, all: [0, 120, 0, 0.2, 0.2] },
-      );
-      const press = typing(t - pop, [...WORDS, ...WORDS.slice(0, 3).reverse()], 1.2, 0.15);
-      if (press) p = { ...p, tail: press.tail };
-      put(c, 270, 446, 0.255, alive(p, t, press ? 0.25 : 0.6), {
-        tailFront: true,
-        front: (d) => t - pop > 0.55 && at(d, KB.x, KB.y, 0, KB.s * go(t - pop, 0.55, 0.4, 'back'), () => keyboard(d, press?.key)),
-      });
-    }
-    poof(c, 268, 366, 92, (t - pop + 0.14) / 0.8);
+    if (v >= HOP) him();
     const flip = go(u, 0.55, 0.45, 'back');
     fade(c, go(u, 0.35, 0.2), () => {
       at(c, 195, 530, 0, [1, Math.max(0.05, Math.abs(flip * 2 - 1))], () => text(c, flip > 0.5 ? '1' : '0', 0, 26, 84, { w: 800, f: GO }));
       text(c, 'day streak', 195, 588, 22, { w: 650, f: GO });
     });
-    bubble(c, 36, 96, 318, 'A streak is born! A little Python every day keeps it lit.', t, pop + 0.55, 228);
-    fade(c, go(u, 2.6, 0.3), () => {
+    bubble(c, 36, 96, 318, 'A streak is born! A little Python every day keeps it lit.', t, pop + SAT + 0.1, 228);
+    fade(c, go(u, 3.9, 0.3), () => {
       fill(c, rr(24, 622, 342, 92, 18), '#1A1626');
       'TWTFSSM'.split('').forEach((d, i) => {
-        const x = 56 + i * 46.4, k = i === 0 ? go(u, 3, 0.5, 'spring') : 0;
+        const x = 56 + i * 46.4, k = i === 0 ? go(u, 4.3, 0.5, 'spring') : 0;
         text(c, d, x, 650, 13, { w: 650, f: i ? '#7D7596' : GO });
         oval(c, x, 682, 15, 15, '#2E2842');
         if (k) at(c, x, 682, 0, Math.max(0.01, k), () => (oval(c, 0, 0, 15, 15, GO), line(c, 'M-6,0 L-1.5,5 L7,-5', 3.6, K)));
       });
     });
-    button(c, 'I’m in', t, LIT + 3.5);
+    button(c, 'I’m in', t, LIT + 4.8);
   },
 };
 export const SCENES: Record<string, Scene> = { encourage, mistakes, complete, ignite };
