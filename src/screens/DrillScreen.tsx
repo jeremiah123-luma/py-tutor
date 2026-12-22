@@ -45,6 +45,8 @@ export interface DrillScreenProps {
   practice?: { title: string };
   /** Called once, when it is scored. */
   onScore?: (right: number, total: number) => void;
+  /** Extra practice: go again with only the questions just missed. */
+  onRetry?: (ids: string[]) => void;
   /** Extra practice: the tutor, as a chat on the side. Says which topic and lesson a question belongs to. */
   tutorWhere?: (concept: ConceptId) => { concept: ConceptId; subskill: string };
 }
@@ -175,7 +177,7 @@ function useClock(minutes: number, running: boolean, endAt?: number) {
   return { left, end: end.current, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
 }
 
-function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, practice, onScore, tutorWhere }: DrillScreenProps) {
+function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, practice, onScore, onRetry, tutorWhere }: DrillScreenProps) {
   const onExit = () => {
     store?.clear(); // left or finished: nothing to come back to
     exit();
@@ -297,8 +299,13 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     // what to do next sits under the score and again under the answers, so no one scrolls back up for it
     const nextSteps = (
       <div className="mt-7 flex flex-wrap items-center gap-3">
+        {practice && onRetry && shortRight < drill.short.length && (
+          <Button variant="primary" size="lg" icon={<RotateCw className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onRetry(drill.short.filter((x) => !answers[x.id]?.correct).map((x) => x.id)); }}>
+            Retry the {drill.short.length - shortRight} you missed
+          </Button>
+        )}
         {practice && onAgain ? (
-          <Button variant="primary" size="lg" icon={<RotateCw className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onAgain(); }}>
+          <Button variant={onRetry && shortRight < drill.short.length ? 'secondary' : 'primary'} size="lg" icon={<RotateCw className="size-4" strokeWidth={2} />} onClick={() => { store?.clear(); onAgain(); }}>
             Do this set again
           </Button>
         ) : weakest && onPractice ? (

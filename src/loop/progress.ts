@@ -163,3 +163,34 @@ export function starredKeys(p: Progress): { concept: ConceptId; subskill: string
       return { concept: concept as ConceptId, subskill: subskill!, more: Number(more) || 0, key };
     });
 }
+
+/** Remember a short question's answer: wrong ones are kept for review until a later answer is right. */
+export function withAnswer(p: Progress, id: string, correct: boolean): Progress {
+  const cur = p.misses?.[id];
+  if (correct && (!cur || cur.fixed)) return p;
+  const at = Date.now();
+  return { ...p, misses: { ...p.misses, [id]: { n: (cur?.n ?? 0) + (correct ? 0 : 1), fixed: correct, at } }, updatedAt: at };
+}
+
+export function withQuestionStar(p: Progress, id: string, on: boolean): Progress {
+  const at = Date.now();
+  return { ...p, qstars: { ...p.qstars, [id]: { on, at } }, updatedAt: at };
+}
+
+/** The questions to go over again: still wrong (most often missed first), then starred. */
+export function reviewIds(p: Progress): string[] {
+  const missed = Object.entries(p.misses ?? {}).filter(([, m]) => !m.fixed).sort((a, b) => b[1].n - a[1].n || b[1].at - a[1].at).map(([id]) => id);
+  const starred = Object.entries(p.qstars ?? {}).filter(([, s]) => s.on).sort((a, b) => b[1].at - a[1].at).map(([id]) => id);
+  return [...new Set([...missed, ...starred])];
+}
+
+export function withExtraPassed(p: Progress, more: number): Progress {
+  if (p.extraPassed?.[more]) return p;
+  return { ...p, extraPassed: { ...p.extraPassed, [more]: true }, updatedAt: Date.now() };
+}
+
+export function withExtraBest(p: Progress, set: string, right: number, total: number): Progress {
+  const was = p.extraBest?.[set];
+  if (was && right < was.right) return p;
+  return { ...p, extraBest: { ...p.extraBest, [set]: { right, total } }, updatedAt: Date.now() };
+}

@@ -57,6 +57,19 @@ export function cleanProgress(v: unknown): Progress {
       (out.stars ??= {})[k] = { on: st.on, at: Math.max(0, Math.min(at, Date.now() + 60_000)) };
     }
   }
+  const id = (k: string) => /^[\w-]{1,60}$/.test(k) && !(k in Object.prototype);
+  const time = (x: unknown) => Math.max(0, Math.min(Number(x) || 0, Date.now() + 60_000));
+  const entries = (x: unknown, max: number) => (x && typeof x === 'object' ? Object.entries(x as Record<string, any>).slice(0, max).filter(([k]) => id(k)) : []);
+  for (const [k, v] of entries(o.extraPassed, 300)) if (v === true) (out.extraPassed ??= {})[k] = true;
+  for (const [k, v] of entries(o.extraBest, 60)) {
+    const right = Number(v?.right), total = Number(v?.total);
+    if (Number.isInteger(right) && Number.isInteger(total) && total > 0 && total <= 500 && right >= 0 && right <= total) (out.extraBest ??= {})[k] = { right, total };
+  }
+  for (const [k, v] of entries(o.misses, 800)) {
+    const n = Math.floor(Number(v?.n));
+    if (n >= 1 && typeof v?.fixed === 'boolean') (out.misses ??= {})[k] = { n: Math.min(n, 999), fixed: v.fixed, at: time(v.at) };
+  }
+  for (const [k, v] of entries(o.qstars, 500)) if (typeof v?.on === 'boolean') (out.qstars ??= {})[k] = { on: v.on, at: time(v.at) };
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -104,8 +117,21 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     const s = sa && sb ? (sb.at >= sa.at ? sb : sa) : (sa ?? sb);
     if (s) (out.stars ??= {})[k] = s;
   }
+  for (const k of new Set([...Object.keys(a.extraPassed ?? {}), ...Object.keys(b.extraPassed ?? {})])) (out.extraPassed ??= {})[k] = true;
+  for (const k of new Set([...Object.keys(a.extraBest ?? {}), ...Object.keys(b.extraBest ?? {})])) {
+    const x = own(a.extraBest, k), y = own(b.extraBest, k);
+    // more right answers wins; a set that has since grown keeps the newer total
+    (out.extraBest ??= {})[k] = x && y ? (y.right >= x.right ? y : x) : (x ?? y)!;
+  }
+  for (const f of ['misses', 'qstars'] as const) {
+    for (const k of new Set([...Object.keys(a[f] ?? {}), ...Object.keys(b[f] ?? {})])) {
+      const x = own<{ at: number }>(a[f], k), y = own<{ at: number }>(b[f], k);
+      const newest = x && y ? (y.at >= x.at ? y : x) : (x ?? y);
+      ((out[f] ??= {}) as Record<string, unknown>)[k] = newest;
+    }
+  }
   return out;
 }
 
-export const sameProgress = (a: Progress, b: Progress) =>
-  JSON.stringify(a.concepts) === JSON.stringify(b.concepts) && JSON.stringify(a.quiz ?? {}) === JSON.stringify(b.quiz ?? {}) && JSON.stringify(a.stars ?? {}) === JSON.stringify(b.stars ?? {});
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars'] as const;
+export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

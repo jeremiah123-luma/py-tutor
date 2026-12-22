@@ -20,7 +20,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, saveProgress, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
+import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withQuestionStar, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -40,6 +40,7 @@ import { AdminScreen } from './screens/AdminScreen';
 import { CapDialog } from './ui/CapDialog';
 import { Tour } from './ui/Tour';
 import { quizHelp } from './loop/quizHelp';
+import { MarksContext } from './ui/marks';
 import { FeedbackScreen } from './screens/FeedbackScreen';
 import { WhatsNewBanner, WhatsNewDialog } from './ui/WhatsNew';
 import { NEWS, newsDue } from './news/items';
@@ -80,6 +81,8 @@ const PRACTICE = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.flatMap
 /** Which lesson each Quick check question belongs to (for the tutor's help in topic practice). */
 const QUIZ_LESSON: Record<string, string> = Object.fromEntries(CONCEPTS.flatMap((c) => c.lessons.flatMap((l) => (quizzes[c.id]?.[l.subskill] ?? []).map((q) => [q.id, l.subskill]))));
 const REVIEW = REVIEW_POOL();
+/** Every short question by its id, for Review (the ones missed or starred, from wherever they were asked). */
+const QUESTIONS = new Map([...drillBank, ...Object.values(PRACTICE).flat(), ...extraSets.flatMap((s) => s.short)].map((q) => [q.id, q]));
 const SUBSKILLS = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.map((l) => l.subskill)]));
 
 let runnerSingleton: PyRunner | null = null;
@@ -283,7 +286,13 @@ export default function App() {
         getProgress: () => progressRef.current,
         setProgress,
         draft: draftStore(account?.id ?? '', conceptId, slot),
-        passed: passedStore(account?.id ?? '', conceptId, slot),
+        passed: isExtraMore(more)
+          ? (() => {
+              const local = passedStore(account?.id ?? '', conceptId, slot);
+              // the account remembers that it passed; the code itself stays on this device
+              return { load: local.load, save: (code: string) => { local.save(code); if (code) setProgress(withExtraPassed(progressRef.current, more)); } };
+            })()
+          : passedStore(account?.id ?? '', conceptId, slot),
         work,
       }, more);
       // the conversation so far and this round's hints and checks come back with the lesson
@@ -364,7 +373,10 @@ export default function App() {
   const extraBestStore = saved<ExtraBest>(`py-tutor.final-best2.${account?.id ?? ''}`);
   // inside a set: its page (the trace questions and the write-it problems), or the trace questions running
   const [extraTrace, setExtraTrace] = useState(false);
-  const openExtra = (id: string | null, trace = false) => {
+  // part of a set rather than all of it: one topic, the ones just missed, or the Review list
+  const [only, setOnly] = useState<string[] | null>(null);
+  const openExtra = (id: string | null, trace = false, ids: string[] | null = null) => {
+    setOnly(ids);
     if (id) runner();
     stopEverything();
     setExtraSet(id);
@@ -386,8 +398,35 @@ export default function App() {
   const extraPassed = (more: number) => {
     const t = extraTryIt(more);
     const sub0 = t && conceptMap[t.problem.concept]?.lessons[0]?.subskill;
-    return !!t && sub0 !== undefined && !!passedStore(account?.id ?? '', t.problem.concept, `${sub0}~more${more}`).load();
+    return !!progressRef.current.extraPassed?.[more] || (!!t && sub0 !== undefined && !!passedStore(account?.id ?? '', t.problem.concept, `${sub0}~more${more}`).load());
   };
+  const extraBest = (): ExtraBest => ({ ...extraBestStore.load(), ...progressRef.current.extraBest });
+  // Scores and ticks earned before they were saved to the account are copied up from this device.
+  useEffect(() => {
+    if (screen !== 'final' || !account) return;
+    let p = progressRef.current;
+    for (const [id, b] of Object.entries(extraBestStore.load() ?? {})) p = withExtraBest(p, id, b.right, b.total);
+    for (const set of extraSets) for (const t of extraTryItsOf(set.id)) if (extraPassed(t.more)) p = withExtraPassed(p, t.more);
+    if (p !== progressRef.current) setProgress(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen, account?.id]);
+  const toReview = reviewIds(progress).filter((id) => QUESTIONS.has(id));
+  const openReview = () => {
+    track('final:set', 'mine');
+    openExtra('mine', true, toReview.slice(0, 30));
+  };
+  const marks = useMemo(
+    () => ({
+      starred: (id: string) => !!progress.qstars?.[id]?.on,
+      toggle: (id: string) => {
+        const on = !progressRef.current.qstars?.[id]?.on;
+        track(on ? 'star:on' : 'star:off', id);
+        setProgress(withQuestionStar(progressRef.current, id, on));
+      },
+      answered: (id: string, correct: boolean) => setProgress(withAnswer(progressRef.current, id, correct)),
+    }),
+    [progress.qstars, setProgress],
+  );
   // Practice opened from the cheat sheet goes back to the cheat sheet; from anywhere else, back to Home.
   const [practiceFrom, setPracticeFrom] = useState<'home' | 'cheat'>('home');
   const [cheatRestore, setCheatRestore] = useState(false);
@@ -657,6 +696,7 @@ export default function App() {
 
   return (
     <ProfileContext.Provider value={profile}>
+      <MarksContext.Provider value={marks}>
       {deleting && account && (
         <DeleteAccount
           name={account.name}
@@ -712,6 +752,8 @@ export default function App() {
             track('drill:start');
             newDrill();
           }}
+          review={toReview.length}
+          onReview={openReview}
           onExtra={() => {
             track('final:open');
             openExtra(null);
@@ -866,7 +908,7 @@ export default function App() {
         <Reveal key={`final-list-${extraRun}-${visit}`}>
           <ExtraPracticeScreen
             sets={extraSets}
-            best={extraBestStore.load() ?? {}}
+            best={extraBest()}
             inProgress={(id) => !!extraStore(id).load()}
             written={(id) => extraTryItsOf(id).filter((t) => extraPassed(t.more)).length}
             onOpen={(id) => {
@@ -886,12 +928,13 @@ export default function App() {
             <ExtraSetScreen
               set={set}
               problems={extraTryItsOf(set.id).map((t) => ({ more: t.more, title: t.title, topic: conceptMap[t.problem.concept]?.title ?? '', passed: extraPassed(t.more), starred: !!progress.stars?.[starKey(t.problem.concept, conceptMap[t.problem.concept]?.lessons[0]?.subskill ?? '', t.more)]?.on }))}
-              best={(extraBestStore.load() ?? {})[set.id]}
+              best={extraBest()[set.id]}
               traceInProgress={!!extraStore(set.id).load()}
-              onTrace={() => {
+              onTrace={(topic) => {
                 track('final:trace', set.id);
-                openExtra(set.id, true);
+                openExtra(set.id, true, topic ? set.short.filter((q) => q.concept === topic).map((q) => q.id) : null);
               }}
+              topics={CONCEPTS.map((c) => ({ id: c.id, title: c.title, n: set.short.filter((q) => q.concept === c.id).length })).filter((t) => t.n)}
               onProblem={openExtraProblem}
               onBack={() => openExtra(null)}
               onHome={goHome}
@@ -901,14 +944,16 @@ export default function App() {
       })()}
 
       {screen === 'final' && extraSet && extraTrace && (() => {
-        const set = extraSets.find((x) => x.id === extraSet);
+        const mine = extraSet === 'mine';
+        const set = mine ? { id: 'mine', title: 'Review', short: [...QUESTIONS.values()], coding: [] } : extraSets.find((x) => x.id === extraSet);
         if (!set || !set.short.length) return null;
-        const store = extraStore(set.id);
+        const short = only ? only.flatMap((id) => set.short.find((q) => q.id === id) ?? []) : set.short;
+        const store = extraStore(only ? `${set.id}.part` : set.id);
         const resume = store.load();
         // the questions always come from the set as it is now (a fixed answer reaches a set already in progress); a
         // saved run is picked up only if it is for exactly these questions. The write-it problems are Try it
         // problems on the set's page now, so a run saved with them in it starts over.
-        const fresh = { short: set.short, coding: [], minutes: 0 };
+        const fresh = { short, coding: [], minutes: 0 };
         const ids = (d: { short: { id: string }[]; coding: { problem: { id: string } }[] }) => [...d.short.map((q) => q.id), '|', ...d.coding.map((c) => c.problem.id)].join(',');
         const ok = !!resume?.drill?.short && Array.isArray(resume.drill.coding) && Array.isArray(resume.codes) && ids(resume.drill) === ids(fresh);
         return (
@@ -919,12 +964,16 @@ export default function App() {
               resume={ok ? { ...resume!, drill: fresh } : null}
               store={store}
               grade={(code, problem) => runner().grade(code, problem.tests, [])}
-              onExit={() => openExtra(set.id)}
-              onAgain={() => openExtra(set.id, true)}
+              onExit={() => (mine ? goHome() : openExtra(set.id))}
+              onAgain={() => openExtra(set.id, true, only)}
+              onRetry={(ids) => openExtra(set.id, true, ids)}
               onScore={(right, total) => {
+                // part of a set is not a score for the set
+                if (only) return;
                 const all = extraBestStore.load() ?? {};
                 const was = all[set.id];
                 if (!was || right >= was.right) extraBestStore.save({ ...all, [set.id]: { right, total } });
+                setProgress(withExtraBest(progressRef.current, set.id, right, total));
               }}
               conceptTitle={(id) => conceptMap[id]?.title ?? id}
               tutorWhere={(concept) => ({ concept, subskill: conceptMap[concept]?.lessons[0]?.subskill ?? '' })}
@@ -1083,6 +1132,7 @@ export default function App() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+      </MarksContext.Provider>
     </ProfileContext.Provider>
   );
 }

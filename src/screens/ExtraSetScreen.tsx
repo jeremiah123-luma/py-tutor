@@ -23,6 +23,7 @@ export function ExtraSetScreen({
   best,
   traceInProgress,
   onTrace,
+  topics,
   onProblem,
   onBack,
   onHome,
@@ -31,7 +32,9 @@ export function ExtraSetScreen({
   problems: ExtraSetProblem[];
   best?: { right: number; total: number };
   traceInProgress: boolean;
-  onTrace: () => void;
+  /** All the questions, or one topic's. */
+  onTrace: (topic?: string) => void;
+  topics?: { id: string; title: string; n: number }[];
   onProblem: (more: number) => void;
   onBack: () => void;
   onHome: () => void;
@@ -70,7 +73,7 @@ export function ExtraSetScreen({
             <h2 id="extra-trace" className="text-sm font-medium text-ink-3">
               {allChoice ? 'Questions' : 'Trace it'}
             </h2>
-            <button onClick={onTrace} className="lift press group mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong">
+            <button onClick={() => onTrace()} className="lift press group mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong">
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                   <span className="text-md font-semibold tracking-[-0.02em]">{allChoice ? 'Pick the answer' : 'What does this print?'}</span>
@@ -92,6 +95,16 @@ export function ExtraSetScreen({
               </span>
               <ArrowRight className="size-5 shrink-0 text-ink-2 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
             </button>
+            {topics && topics.length > 1 && (
+              <div role="group" aria-label="One topic only" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-ink-3">Or one topic:</span>
+                {topics.map((t) => (
+                  <button key={t.id} type="button" onClick={() => onTrace(t.id)} className="press rounded-full border border-line-strong px-3 py-1 text-ink-2 hover:border-ink-3 hover:text-ink">
+                    {t.title} <span className="tnum text-ink-3">{t.n}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </motion.section>
         )}
 

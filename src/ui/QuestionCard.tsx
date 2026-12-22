@@ -1,7 +1,9 @@
 // One short exam-style question (what does this print / pick one / find the bug). Used by the practice exam and by
 // Quick check. Answers lock in once given; the right answer and why show straight after.
-import { capsOff, LEVELS } from '../loop/drill';
-import { useEffect, useMemo, useState } from 'react';
+import { capsOff, checkShort, LEVELS } from '../loop/drill';
+import { useMarks } from './marks';
+import { Star } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { emojiSrc, KIND_EMOJI, type Cheer } from './cheer';
 import type { DrillQuestion } from '../types';
@@ -28,6 +30,15 @@ export function QuestionCard({
   const fun = cheer !== undefined;
   const [text, setText] = useState('');
   const locked = !!answered;
+  const marks = useMarks();
+  const starred = !!marks?.starred(q.id);
+  const answer = useCallback(
+    (given: string | number) => {
+      marks?.answered(q.id, checkShort(q, given));
+      onAnswer(given);
+    },
+    [marks, q, onAnswer],
+  );
   // Enter always makes a new line, so he can type freely. The button locks the answer in, and so does Ctrl/⌘+Enter.
   const oneLine = q.kind === 'predict' && !String(q.answer).includes('\n');
   // Number keys pick a choice, so a question can be answered without reaching for the mouse.
@@ -39,12 +50,12 @@ export function QuestionCard({
       const k = Number(e.key) - 1;
       if (Number.isInteger(k) && k >= 0 && k < q.choices!.length) {
         e.preventDefault();
-        onAnswer(k);
+        answer(k);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [locked, q, onAnswer]);
+  }, [locked, q, answer]);
   const kindLabel = useMemo(
     () => ({ predict: 'What does this print?', choice: 'Pick one', 'spot-bug': 'Find the bug' })[q.kind],
     [q.kind],
@@ -57,6 +68,18 @@ export function QuestionCard({
           {kindLabel}
           {fun && <span className="ml-1.5" aria-hidden="true">{KIND_EMOJI[q.kind]}</span>}
         </span>
+        {marks && (
+          <button
+            type="button"
+            onClick={() => marks.toggle(q.id)}
+            aria-pressed={starred}
+            aria-label={starred ? 'Take the star off this question' : 'Star this question to review later'}
+            title={starred ? 'Starred: it’s in Review on Home' : 'Star it to review later'}
+            className={`press ml-auto grid size-9 place-items-center rounded-full border ${starred ? 'border-[#facc15]/50 text-[#facc15]' : 'border-line-strong text-ink-3 hover:text-ink'}`}
+          >
+            <Star className="size-4" strokeWidth={1.75} fill={starred ? 'currentColor' : 'none'} aria-hidden="true" />
+          </button>
+        )}
       </p>
       {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug xl:text-xl">{q.prompt}</p>}
       <FilePreview files={q.files} caption="The file it reads:" />
@@ -78,7 +101,7 @@ export function QuestionCard({
               if (e.key !== 'Enter' || e.nativeEvent.isComposing || !text.trim()) return;
               if (e.metaKey || e.ctrlKey) {
                 e.preventDefault();
-                onAnswer(text);
+                answer(text);
               }
             }}
             // straight to typing on a laptop; on a phone this would throw the keyboard up over the question
@@ -92,7 +115,7 @@ export function QuestionCard({
           />
           {!locked && (
             <div>
-              <Button variant="primary" onClick={() => onAnswer(text)} disabled={!text.trim()} title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Lock in (⌘ Enter)' : 'Lock in (Ctrl Enter)'}>
+              <Button variant="primary" onClick={() => answer(text)} disabled={!text.trim()} title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Lock in (⌘ Enter)' : 'Lock in (Ctrl Enter)'}>
                 Lock in answer
               </Button>
             </div>
@@ -114,7 +137,7 @@ export function QuestionCard({
               <li key={k}>
                 <button
                   disabled={locked}
-                  onClick={() => onAnswer(k)}
+                  onClick={() => answer(k)}
                   className={`press w-full rounded-lg border px-4 py-3 text-left text-[0.9375rem] xl:px-5 xl:py-3.5 xl:text-base ${tone}`}
                 >
                   <span className="tnum mr-3 inline-grid size-6 place-items-center rounded-md border border-line-strong text-xs text-ink-3 max-md:hidden" aria-hidden="true">

@@ -41,6 +41,9 @@ export interface HomeScreenProps {
   /** Try it problems starred to redo from scratch, newest first. */
   starred?: { key: string; title: string; topic: string; extra: number; mastered: boolean }[];
   onRedo?: (key: string) => void;
+  /** Short questions missed or starred, and the way into them. */
+  review?: number;
+  onReview?: () => void;
   onUnstar?: (key: string) => void;
 }
 
@@ -408,6 +411,22 @@ export function HomeScreen(p: HomeScreenProps) {
               <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
             </button>
           </motion.li>
+          {(!!p.review || !!p.starred?.length) && (
+            <motion.li {...rise(1)} className="flex flex-wrap gap-2 sm:col-span-2">
+              {!!p.review && (
+                <button onClick={p.onReview} className="lift press flex flex-1 items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3 text-left text-[0.9375rem] hover:border-line-strong">
+                  <RotateCcw className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
+                  <span>Review <span className="tnum font-semibold">{p.review}</span> {p.review === 1 ? 'question' : 'questions'} you missed or starred</span>
+                </button>
+              )}
+              {!!p.starred?.length && (
+                <button onClick={() => document.getElementById('redo-later')?.scrollIntoView({ behavior: 'smooth' })} className="lift press flex flex-1 items-center gap-2.5 rounded-2xl border border-line bg-surface px-4 py-3 text-left text-[0.9375rem] hover:border-line-strong">
+                  <Star className="size-4 shrink-0 text-[#facc15]" strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+                  <span><span className="tnum font-semibold">{p.starred.length}</span> starred to redo</span>
+                </button>
+              )}
+            </motion.li>
+          )}
           {focus.map((c, i) => topicCard(c, i))}
           <motion.li {...rise(p.concepts.length + 1)} data-tour="home-drill">
             <button

@@ -198,6 +198,13 @@ export interface Progress {
   /** Try it problems starred to redo later, keyed "concept/subskill/more" (more 0 = the lesson's own). An unstar is
    *  kept as on: false with its time, so another device's older star can't bring it back. */
   stars?: Record<string, { on: boolean; at: number }>;
+  /** Extra practice: the write-it problems that have passed (keyed by their number), and each set's best score. */
+  extraPassed?: Record<string, true>;
+  extraBest?: Record<string, { right: number; total: number }>;
+  /** Short questions answered wrong: how many times, and whether a later answer was right. Keyed by question id. */
+  misses?: Record<string, { n: number; fixed: boolean; at: number }>;
+  /** Short questions starred to come back to, keyed by question id. */
+  qstars?: Record<string, { on: boolean; at: number }>;
   updatedAt: number;
 }
 
