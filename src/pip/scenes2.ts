@@ -32,8 +32,7 @@ const goal: Scene = {
     GOALS.forEach(([n], k) => {
       const d = k - pos, s = mix(1.6, 0.8, clamp(Math.abs(d)));
       fade(c, 1 - clamp(Math.abs(d) - 0.2) * 0.6, () => {
-        flame(c, 195 + d * 150, 340, s * (1 + (d === 0 || Math.abs(d) < 0.1 ? cheer * 0.12 * Math.max(0, Math.cos((t - 3.6) * 6)) : 0)), t + k, k, 0.5);
-        text(c, String(n), 197 + d * 150, 340 - 21 * s, (n > 9 ? 27 : 33) * s, { w: 800, f: K });
+        flame(c, 195 + d * 150, 340, s * (1 + (d === 0 || Math.abs(d) < 0.1 ? cheer * 0.12 * Math.max(0, Math.cos((t - 3.6) * 6)) : 0)), t + k, k, 0.5, String(n));
       });
     });
     text(c, `${GOALS[i][0]} days`, 195, 420, 34, { w: 750 });
@@ -57,7 +56,7 @@ const RANK = ['Nice', 'Rare', 'Epic', 'Legendary'], SKIES: [string, string][] = 
 const TAPS = [2.2, 5.2, 8.2], OPEN = 11.8, RING = 1.5708;
 const chestScene: Scene = {
   name: 'Tap the chest',
-  len: 14,
+  len: 15.2,
   holds: [[0.6, 0.6 + RING, TAPS[0]], ...TAPS.map((q, i): [number, number, number] => [q + 1, q + 1 + RING, TAPS[i + 1] ?? OPEN - 0.7])],
   draw(c, t) {
     const lv = TAPS.filter((q) => t > q + 0.28).length, last = [0, ...TAPS].filter((q) => t > q).pop()!, u = t - last, hit = last > 0 && u < 0.28;
@@ -67,6 +66,8 @@ const chestScene: Scene = {
       if (w < 1) (sky(c, ...SKIES[lv - 1]), c.save(), c.beginPath(), c.arc(195, 440, w * 620, 0, 7), c.clip(), sky(c, ...SKIES[lv]), c.restore());
     }
     rays(c, 195, 430, t, W, 0.025 + lv * 0.022);
+    // everything but the background sits a little lower, in the middle of the screen
+    c.save(), c.translate(0, 34);
     const o = go(t, OPEN, 0.5, 'back'), pop = hit ? 0 : go(t, last + 0.28, 0.6, 'spring'), idle = Math.sin(t * 4) * 0.018;
     glow(c, 195, 420, 260, [W, SK, H, GO][lv], 0.16 + lv * 0.06 + o * 0.3);
     const sq = hit ? ease.out(u / 0.28) * 0.2 : last ? (1 - pop) * -0.22 : 0, shake = t > OPEN - 0.7 && t < OPEN ? Math.sin(t * 60) * 5 : 0;
@@ -77,7 +78,7 @@ const chestScene: Scene = {
         const q = t - OPEN - rnd(i) * 0.35, a = -Math.PI / 2 + (rnd(i + 3) - 0.5) * 1.5, v = 420 + rnd(i + 8) * 330;
         if (q > 0 && 370 + Math.sin(a) * v * q + 620 * q * q < 730) coin(c, 195 + Math.cos(a) * v * q * 0.7, 370 + Math.sin(a) * v * q + 620 * q * q, (13 + rnd(i) * 8) * clamp((2 - q) * 3), q * 9 + i);
       }
-      fade(c, 0.85 - go(t, OPEN, 0.5), () => wash(c, W));
+      fade(c, 0.85 - go(t, OPEN, 0.5), () => at(c, 0, -34, 0, 1, () => wash(c, W)));
     }
     for (let i = 0; i < 10; i++) {
       const k = last ? clamp((u - 0.28) / 0.6) : 1, a = (i / 10) * 6.28 + last;
@@ -91,9 +92,14 @@ const chestScene: Scene = {
       TAPS.forEach((_, i) => oval(c, 171 + i * 24, 596, 7, 7, i < TAPS.length - lv ? W : 'rgb(255 255 255 / .25)'));
     }
     if (hit) (c.beginPath(), c.arc(195, 430, 20 + u * 260, 0, 7), (c.lineWidth = 5), (c.strokeStyle = `rgb(255 255 255 / ${0.7 - u * 2.4})`), c.stroke());
-    const peek = act([{ t: 0.2, d: 0.5, e: 'back', to: { all: [0, 0, 0, 1, 1] } }, { t: OPEN, d: 0.3, e: 'back', to: { eyes: 'star', mouth: 'laugh', all: [0, -40, 0, 0.97, 1.05] } }], t, { ...SIT, all: [0, 460, 0, 1, 1], look: [-12, -8] });
-    put(c, 300, 728, 0.2, alive(peek, t));
-    if (t > OPEN) button(c, 'Take them', t, OPEN + 1.2, 'rgb(255 255 255 / .2)');
+    c.restore();
+    // he only turns up when it opens: his head pops up from the bottom, then ducks away
+    const up = t - OPEN - 0.3;
+    if (up > 0 && up < 2.4) {
+      const p = act([{ t: 0, d: 0.45, e: 'back', to: { all: [0, 0, 0, 1, 1] } }, { t: 0.45, d: 0.15, to: { mouth: 'laugh', blush: 1 } }, { t: 1.65, d: 0.16, e: 'out', to: { all: [0, -26, 0, 0.98, 1.04] } }, { t: 1.81, d: 0.32, e: 'in', to: { all: [0, 640, 0, 1, 1] } }], up, { ...SIT, eyes: 'star', mouth: 'o', all: [0, 640, 0, 0.9, 1.14] });
+      put(c, 195, 990, 0.42, alive(p, t, 0.5), { shadow: false });
+    }
+    if (t > OPEN) button(c, 'Take them', t, OPEN + 2.5, 'rgb(255 255 255 / .2)');
   },
 };
 
@@ -106,7 +112,9 @@ const score: Scene = {
     const rush = 1 - go(t, 2.1, 0.8, 'io');
     for (let i = 0; i < 9; i++) {
       const sp = 260 + rnd(i) * 420, y = ((rnd(i + 5) * 1100 + t * (sp * rush + 14)) % 1100) - 120;
-      fade(c, (0.2 + rnd(i) * 0.35) * (0.35 + 0.65 * rush), () => cloud(c, rnd(i + 11) * 440 - 20, y, 0.4 + rnd(i + 2) * 0.5, { light: '#F3EBFF', dark: '#C9B5F2' }));
+      // once he has landed, no clouds behind the words
+      const clear = 1 - go(t, 2.5, 0.4) * clamp((y - 400) / 90) * clamp((900 - y) / 60);
+      fade(c, (0.2 + rnd(i) * 0.35) * (0.35 + 0.65 * rush) * clear, () => cloud(c, rnd(i + 11) * 440 - 20, y, 0.4 + rnd(i + 2) * 0.5, { light: '#F3EBFF', dark: '#C9B5F2' }));
     }
     if (t < 2.4) for (let i = 0; i < 12; i++) coin(c, 30 + rnd(i) * 330, 900 - ((t * (420 + rnd(i + 4) * 380) + rnd(i + 1) * 700) % 1000), 10 + rnd(i) * 9, t * 8 + i);
     const keys: Key[] = [
@@ -123,13 +131,13 @@ const score: Scene = {
     put(c, 195, 440, 0.33, alive(p, t, 0.4), { shadow: false, hat: propeller(t) });
     if (t > 2.4) cloudFront(c, 195, 440 + land * 0.6, cs);
     if (t > 2.9) {
+      confetti(c, 195, 300, t - 3.8, 50, 360);
       const v = Math.round(12 * go(t, 3.1, 0.8));
       at(c, 195, 0, 0, 1, () => {
         text(c, 'Your Python score', 0, 592, 22, { w: 650 });
         at(c, 0, 676, 0, go(t, 3, 0.6, 'back') || 0.01, () => text(c, String(v), 0, 0, 92, { w: 800 }));
         text(c, 'It goes up as you finish lessons.', 0, 712, 17, { w: 500, f: 'rgb(255 255 255 / .9)' });
       });
-      confetti(c, 195, 300, t - 3.8, 50, 360);
     }
     fade(c, 1 - Math.abs(clamp((t - 1.95) / 0.3) * 2 - 1), () => wash(c, W));
     button(c, 'Continue', t, 4.4, '#7C3AED');

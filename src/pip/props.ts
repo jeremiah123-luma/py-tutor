@@ -134,8 +134,10 @@ export const medal = (x: number, y: number) => (c: Ctx) => {
 
 // ---------- objects ----------
 export const FLAMES: [string, string][] = [['#FBBF24', '#F97316'], ['#FB923C', '#EC4899'], ['#F472B6', '#8B5CF6'], ['#A78BFA', '#38BDF8']];
-/** Its foot at x, y; about 125 tall at size 1. */
-export function flame(c: Ctx, x: number, y: number, s: number, t: number, hue = 0, o = 1) {
+/** The light part of a flame that carries a number: wide enough to hold two digits with room around them. */
+export const ROOMY = 'M9,-66 C28,-50 36,-34 30,-17 C24,-4 -18,-4 -25,-17 C-31,-33 -14,-42 9,-66 Z';
+/** Its foot at x, y; about 125 tall at size 1. num sits inside the light part and moves with it. */
+export function flame(c: Ctx, x: number, y: number, s: number, t: number, hue = 0, o = 1, num = '') {
   const [a, b] = FLAMES[hue], w = Math.sin(t * 9) * 0.045;
   at(c, x, y, Math.sin(t * 5.3) * 0.03, [s * (1 + w), s * (1 - w)], () => {
     c.transform(1, 0, Math.sin(t * 6.1) * 0.05, 1, 0, 0);
@@ -143,7 +145,8 @@ export function flame(c: Ctx, x: number, y: number, s: number, t: number, hue = 
     g.addColorStop(0, hue ? b : a), g.addColorStop(1, a);
     fill(c, 'M0,-122 C46,-76 54,-42 36,-14 C24,8 -22,8 -34,-16 C-46,-42 -30,-62 -20,-78 C-14,-68 -10,-62 -8,-60 C2,-80 4,-100 0,-122 Z', g);
     if (o) line(c, 'M0,-122 C46,-76 54,-42 36,-14 C24,8 -22,8 -34,-16 C-46,-42 -30,-62 -20,-78 C-14,-68 -10,-62 -8,-60 C2,-80 4,-100 0,-122 Z', 9 * o);
-    fill(c, 'M0,-60 C20,-36 20,-20 10,-8 C2,0 -8,0 -14,-10 C-20,-24 -10,-38 0,-60 Z', hue ? '#FDE68A' : b);
+    fill(c, num ? ROOMY : 'M0,-60 C20,-36 20,-20 10,-8 C2,0 -8,0 -14,-10 C-20,-24 -10,-38 0,-60 Z', hue || num ? '#FDE68A' : b);
+    if (num) text(c, num, 2.5, -18, num.length > 1 ? 26 : 30, { w: 800, f: K });
   });
 }
 export const glow = (c: Ctx, x: number, y: number, r: number, f: string, a = 1) => {
@@ -273,15 +276,17 @@ export const heart = (c: Ctx, x: number, y: number, s: number, f = T) => at(c, x
 export { B };
 
 // ---------- more props ----------
-/** Smoke: a few round puffs that swell, drift out and shrink away. k goes 0 to 1. */
+/** Smoke: one soft cloud that swells, breaks into puffs from the middle and thins away. k goes 0 to 1. */
 export function poof(c: Ctx, x: number, y: number, r: number, k: number) {
   if (k <= 0 || k >= 1) return;
-  const puffs = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-    const a = (i / 8) * 6.28 + 0.3, far = r * (0.35 + 0.75 * (1 - (1 - k) ** 3)) * (0.8 + rnd(i) * 0.4);
-    return [x + Math.cos(a) * far, y + Math.sin(a) * far * 0.8, r * (0.36 + rnd(i + 4) * 0.2) * Math.sin(Math.PI * Math.min(1, 0.28 + k * 0.72)) ** 0.8] as const;
-  });
+  const puffs = Array.from({ length: 13 }, (_, i) => {
+    // one in the middle, four round it, eight on the outside. The inner ones go first
+    const ring = i === 0 ? 0 : i < 5 ? 1 : 2, a = ring === 1 ? (i / 4) * 6.28 : (i / 8) * 6.28 + 0.3;
+    const far = r * [0, 0.36, 0.68][ring] * (0.45 + 0.55 * Math.min(1, k * 4)) * (1 + k * 0.18), life = clamp((1 - k) / [0.72, 0.62, 0.5][ring] + (rnd(i) - 0.5) * 0.3);
+    return [x + Math.cos(a) * far, y + Math.sin(a) * far * 0.86 - k * k * r * 0.35, r * [0.5, 0.42, 0.33][ring] * Math.min(1, 0.4 + k * 5) * life * (0.9 + rnd(i + 4) * 0.2)] as const;
+  }).filter((q) => q[2] > 1);
   for (const [a, b, q] of puffs) oval(c, a, b, q, q, '#C9BDEB');
-  for (const [a, b, q] of puffs) oval(c, a - q * 0.1, b - q * 0.16, q * 0.84, q * 0.82, '#F6F2FF');
+  for (const [a, b, q] of puffs) oval(c, a - q * 0.08, b - q * 0.13, q * 0.88, q * 0.86, '#F6F2FF');
 }
 /** A little propeller hat. */
 export const propeller = (t: number) => (c: Ctx) => {

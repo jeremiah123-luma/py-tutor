@@ -254,7 +254,7 @@ const ignite: Scene = {
         front: (d) => t - pop > 0.55 && at(d, KB.x, KB.y, 0, KB.s * go(t - pop, 0.55, 0.4, 'back'), () => keyboard(d, press?.key)),
       });
     }
-    poof(c, 268, 392, 96, (t - pop + 0.12) / 0.75);
+    poof(c, 268, 366, 92, (t - pop + 0.14) / 0.8);
     const flip = go(u, 0.55, 0.45, 'back');
     fade(c, go(u, 0.35, 0.2), () => {
       at(c, 195, 530, 0, [1, Math.max(0.05, Math.abs(flip * 2 - 1))], () => text(c, flip > 0.5 ? '1' : '0', 0, 26, 84, { w: 800, f: GO }));
