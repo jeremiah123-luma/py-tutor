@@ -58,7 +58,7 @@ export const basicsQuiz: Record<string, DrillQuestion[]> = {
       id: 'q-b-variables-assign-6',
       concept: 'basics',
       kind: 'predict',
-      prompt: 'What does this print? Trace each line before you answer.',
+      prompt: 'What does this print? Follow it line by line before you answer.',
       code: 'a = 3\nb = 5\na = a + b\nb = a - b\na = a - b\nprint(a, b)',
       answer: '5 3',
       explain: 'a gets 3 + 5, which is 8. Then b gets a - b, 8 - 5, which is 3. Then a gets 8 - 3, which is 5. Each line uses the values the variables hold at that moment, so a and b end up swapped.',

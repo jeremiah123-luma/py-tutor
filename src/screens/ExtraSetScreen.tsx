@@ -60,7 +60,7 @@ export function ExtraSetScreen({
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
         <motion.div {...rise(0)}>
-          <Masthead title={set.title} kicker={set.short.length ? (problems.length ? `${set.short.length} to trace, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to trace'}`) : `${problems.length} to write`} tint="var(--tag-pink)">
+          <Masthead title={set.title} kicker={set.short.length ? (problems.length ? `${set.short.length} to read, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to read'}`) : `${problems.length} to write`} tint="var(--tag-pink)">
             {set.blurb}
           </Masthead>
         </motion.div>
@@ -68,7 +68,7 @@ export function ExtraSetScreen({
         {set.short.length > 0 && (
           <motion.section {...rise(2)} className="mt-9" aria-labelledby="extra-trace">
             <h2 id="extra-trace" className="text-sm font-medium text-ink-3">
-              {allChoice ? 'Questions' : 'Trace it'}
+              {allChoice ? 'Questions' : 'Read the code'}
             </h2>
             <button onClick={() => onTrace()} className="lift press group mt-3 flex w-full items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left hover:border-line-strong">
               <span className="min-w-0 flex-1">

@@ -80,7 +80,7 @@ const PIP_FACTS = [
 function pipLine(d: PathViewProps['daily'], name: string | undefined, fresh: boolean): string {
   const who = name ? `, ${name}` : '';
   if (!d) return `Ready${who}?`;
-  if (d.doneToday) return d.streak > 1 ? `${d.streak} days in a row${who}. Want one more part?` : `Done for today${who}. Want one more part?`;
+  if (d.doneToday) return d.streak > 1 ? `${d.streak} days in a row${who}. Want one more part?` : `That’s today done${who}. Want one more part?`;
   if (fresh) return `Hi${who}! I’m Pip. Your first lesson takes about 3 minutes.`;
   if (d.away >= 2) return `You’re back${who}! Let’s pick up where you stopped.`;
   if (d.streak > 0) return `Day ${d.streak + 1}${who}? About 3 minutes keeps your streak.`;
@@ -176,7 +176,7 @@ export function PathView(p: PathViewProps) {
           >
             <Flame className={`size-8 shrink-0 ${d.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={1.75} aria-hidden="true" />
             <span className="min-w-[11rem] flex-1">
-              <span className="block text-md font-semibold">{d.doneToday ? 'Done for today' : 'Today: about 3 minutes'}</span>
+              <span className="block text-md font-semibold">{d.doneToday ? 'Today counts. Nice!' : 'Today: about 3 minutes'}</span>
               <span className="block text-sm text-ink-2">
                 {d.streak > 0 ? `${d.streak}-day streak · ` : ''}
                 {d.doneToday ? 'Next: ' : ''}
@@ -262,7 +262,6 @@ export function PathView(p: PathViewProps) {
                   const pic = lessonArt(c.id, l.subskill)?.object;
                   const star = isPerfect(progress.quiz?.[c.id]?.[l.subskill]);
                   const parts = partsDone(progress, c.id, l.subskill);
-                  const mastered = !!progress.concepts[c.id]?.[l.subskill]?.mastered;
                   const label = current ? (p.continueLabel ?? `Start: ${l.title}`) : `${st === 'done' ? 'Review' : st === 'started' ? 'Continue' : 'Jump to'} this lesson: ${l.title}`;
                   return (
                     <li key={l.subskill} ref={current ? currentRef : undefined} className="flex w-full flex-col items-center">
@@ -297,12 +296,17 @@ export function PathView(p: PathViewProps) {
                           </button>
                         )}
                       </div>
+                      {!isOpen && (
+                        <p aria-hidden="true" style={{ transform: `translateX(${x}rem)` }} className={`mt-2.5 max-w-[10.5rem] text-center text-sm leading-snug text-balance ${st === 'open' ? 'text-ink-2' : 'font-medium text-ink'}`}>
+                          {l.title}
+                        </p>
+                      )}
                       {isOpen && (
                         <div className="path-card mt-4 w-full max-w-[21rem]" style={{ '--tip': `${x}rem` } as CSSProperties}>
                           {current && <p className="fun mb-2 text-base leading-snug font-medium text-[var(--unit)]">{said >= 0 ? PIP_FACTS[said % PIP_FACTS.length] : pipLine(d, first, fresh)}</p>}
                           <p className="text-xs font-medium text-ink-3">
                             Lesson {i + 1} of {c.lessons.length}
-                            {st === 'done' ? (mastered ? ' · mastered' : ' · done') : ''}
+                            {st === 'done' ? ' · done' : ''}
                             {star ? ' · perfect Quick check' : ''}
                           </p>
                           <p className="mt-0.5 text-md font-semibold tracking-[-0.02em]">{l.title}</p>
@@ -343,14 +347,14 @@ export function PathView(p: PathViewProps) {
                     <button
                       type="button"
                       onClick={() => p.onPractice!(c.id)}
-                      aria-label={`Unit review: ${short(c)}, ${perfect} of ${c.lessons.length} perfect`}
+                      aria-label={`Unit review: ${short(c)}${perfect ? `, ${perfect} of ${c.lessons.length} quick checks perfect` : ''}`}
                       className={`stone stone-review ${perfect === c.lessons.length ? 'stone-done' : 'stone-open'}`}
                     >
                       <img src={uiArt('trophy')!} alt="" aria-hidden="true" draggable={false} className="stone-pic" />
                     </button>
                     <p className="mt-3 text-sm font-medium">Unit review</p>
                     <p className="tnum text-xs text-ink-2">
-                      {perfect}/{c.lessons.length} perfect
+                      {perfect ? `${perfect} of ${c.lessons.length} quick checks perfect` : 'Every question in this unit'}
                     </p>
                   </li>
                 )}

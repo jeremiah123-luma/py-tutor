@@ -85,6 +85,43 @@ export const basicsMore: Record<string, Problem[]> = {
         py('now_playing = input()', 'up_next = input()', 'last_played = up_next', 'now_playing = last_played', 'print(now_playing)', 'print(last_played)'),
       ],
     },
+    {
+      id: 'basics-va-do-more-3',
+      subskill: 'variables-assign',
+      prompt: 'The starter code reads two words, one per line, into left and right (input() reads one line). Write lines that swap them, so left ends up holding the second word and right holds the first. Keep the two print lines at the bottom as they are. For cup then pen, it prints pen, then cup.',
+      starter: 'left = input()\nright = input()\n# swap left and right here\n\nprint(left)\nprint(right)\n',
+      tests: [
+        { name: 'cup and pen', stdin: ['cup', 'pen'], expectStdout: 'pen\ncup', why: 'left has to end up with the second word and right with the first.' },
+        {
+          name: 'other words',
+          stdin: ['north', 'south'],
+          expectStdout: 'south\nnorth',
+          hidden: true,
+          why: 'If both lines print the same word, the first word was lost when you assigned left. Save it in a third variable before you overwrite it.',
+        },
+        { name: 'numbers as words', stdin: ['7', '3'], expectStdout: '3\n7', hidden: true, why: 'They are still words here, so nothing changes: swap them the same way.' },
+        {
+          name: 'the variables really swapped',
+          stdin: ['cup', 'pen'],
+          check: 'assert left == "pen" and right == "cup", f"left is {left} and right is {right}"',
+          hidden: true,
+          why: 'The words have to trade places in the variables themselves. Changing the order of the print lines only hides the problem.',
+        },
+      ],
+      rubric: [],
+      hints: [
+        'If you write left = right first, what happened to the first word?',
+        'Use a third variable to hold one word for a moment: temp = left. Then left = right, then right = temp.',
+      ],
+      reference: 'left = input()\nright = input()\ntemp = left\nleft = right\nright = temp\nprint(left)\nprint(right)',
+      wrong: [
+        'left = input()\nright = input()\nleft = right\nright = left\nprint(left)\nprint(right)',
+        'left = input()\nright = input()\ntemp = left\nleft = right\nright = left\nprint(left)\nprint(right)',
+        'left = input()\nright = input()\nprint(left)\nprint(right)',
+        'left = input()\nright = input()\nprint(right)\nprint(left)',
+        'left = input()\nright = input()\ntemp = left\nright = left\nleft = temp\nprint(left)\nprint(right)',
+      ],
+    },
   ],
 
   'basics-io-do': [

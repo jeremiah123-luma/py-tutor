@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { ArrowUp, Check, Copy, CornerDownRight, ImagePlus, MonitorUp, Pencil, RefreshCw, Square, X, Eraser } from 'lucide-react';
 import { toast } from 'sonner';
 import type { CodeQuote, Shot, TutorTurn } from '../types';
+import { CHECK_SAID } from '../loop/engine';
 import { FeedbackCard } from './Feedback';
 import type { FeedbackContext } from '../loop/api';
 import { canCaptureScreen, captureScreen, pictureIn, shotFromFile } from './shots';
@@ -307,6 +308,8 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
     // think) scrolls, and only as far as needed to show it.
     if (turns.length === seen.current && !thinking) return;
     seen.current = turns.length;
+    // On a phone the chat sits under the code. A check's result shows up by the code, so the page stays there.
+    if (window.matchMedia?.('(max-width: 767px)').matches && [...turns].reverse().find((t) => t.role === 'learner')?.text === CHECK_SAID) return;
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [turns.length, thinking]);
   const send = () => {
@@ -403,7 +406,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
             <ChatThinking />
           </li>
         )}
-        <div ref={end} />
+        <div ref={end} className="max-md:scroll-mb-28" />
       </ol>
       <form
         data-tour="lesson-convo"

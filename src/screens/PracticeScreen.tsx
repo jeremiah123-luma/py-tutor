@@ -15,7 +15,7 @@ export function shuffled<T>(a: T[]): T[] {
   return b;
 }
 
-export function PracticeScreen({ concept, questions, onExit, saveKey, help, backLabel = 'Home' }: { concept: Concept; questions: DrillQuestion[]; onExit: () => void; saveKey?: string; help?: QuizRunnerProps['help']; backLabel?: string }) {
+export function PracticeScreen({ concept, questions, onExit, saveKey, help, backLabel = 'Home', ahead }: { /** some of this unit's lessons aren't done yet */ ahead?: boolean; concept: Concept; questions: DrillQuestion[]; onExit: () => void; saveKey?: string; help?: QuizRunnerProps['help']; backLabel?: string }) {
   const first = useMemo(() => shuffled(questions), [questions]);
   const name = concept.title.replace(' and objects', '');
   return (
@@ -32,7 +32,7 @@ export function PracticeScreen({ concept, questions, onExit, saveKey, help, back
         />
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
-        <p className="text-sm text-ink-3">All {questions.length} questions from this topic, mixed up.</p>
+        <p className="text-sm text-ink-2">All {questions.length} questions from this unit, mixed up.{ahead ? ' You haven’t done every lesson here yet, so some of these will be new. Guess, then read why.' : ''}</p>
         <h1 className="mt-1 mb-8 font-voice text-2xl font-medium tracking-[-0.02em]">{name} practice</h1>
         <QuizRunner help={help} saveKey={saveKey} questions={first} doneLabel={backLabel === 'Home' ? 'Back to Home' : `Back to the ${backLabel.toLowerCase()}`} onDone={onExit} reshuffle={shuffled} practice />
       </main>

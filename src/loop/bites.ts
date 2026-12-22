@@ -1,5 +1,5 @@
 // Short lessons: every lesson opens in four parts, none longer than about three minutes, and code comes early.
-//   1 Get it       the idea in a few screens, the syntax on the worked example, then its lines put back in order
+//   1 The idea     the idea in a few screens, the syntax on the worked example, then its lines put back in order
 //   2 Write it     the lesson's own Try it, on the lesson screen, with Pip to ask
 //   3 Watch out    the catches, then three questions
 //   4 Quick check  the last three questions; a clean run of all six earns the lesson's star
@@ -10,7 +10,7 @@ import { toSlides } from '../ui/slides';
 import { checkShort } from './drill';
 
 export const PARTS = 4;
-export const PART_NAMES = ['Get it', 'Write it', 'Watch out', 'Quick check'] as const;
+export const PART_NAMES = ['The idea', 'Write it', 'Watch out', 'Quick check'] as const;
 /** The part that is the lesson's Try it (on the lesson screen, not a short one). */
 export const WRITE_PART = 2;
 /** Roughly how long each part takes, for the card on the path. */
@@ -26,7 +26,7 @@ export type BiteItem =
   | { kind: 'order' };
 
 /** Learn slides shown before any code is written: the idea and how it is written. The rest are the catches. */
-const FIRST_IDEAS = 5;
+const FIRST_IDEAS = 4;
 /** The picture comes after this many of them. */
 const BEFORE_SCENE = 2;
 /** Questions asked in part 3; part 4 gets the rest. */
@@ -176,6 +176,12 @@ export interface PartScore {
   seconds: number;
   /** which of this part's own questions were right first time, by id (for the lesson's Quick check score) */
   clean: string[];
+}
+
+/** What is remembered about a part someone left half-way, so coming back doesn't wipe their misses or their time. */
+export interface PartKept extends PartScore {
+  /** ids of the missed questions still to come back at the end */
+  again: string[];
 }
 
 export { checkShort };

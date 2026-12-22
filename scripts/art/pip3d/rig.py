@@ -117,15 +117,22 @@ class Eye:
         x, z = sep.outputs['X'], sep.outputs['Z']
         skin = tuple(VIOLET * np.array([0.9, 0.9, 0.95, 1]))
         # upper lid: z above a line that can tilt; lower lid: a cheek pushing up in a curve
-        top = math_('SUBTRACT', z, math_('MULTIPLY_ADD', x, value('tilt'), value('top')))
+        # a blink's lid is an arch, like the smiling eyes: a straight one drops at the nose first, and that is a frown
+        arched = math_('MULTIPLY_ADD', math_('MULTIPLY', x, x), value('arch'), value('top'))
+        top = math_('SUBTRACT', z, math_('MULTIPLY_ADD', x, value('tilt'), arched))
         low = math_('SUBTRACT', math_('SUBTRACT', value('low'), math_('MULTIPLY', math_('MULTIPLY', x, x), 0.55)), z)
         lid = math_('MAXIMUM', top, low)
         c = mix(c, lin('#3B1488'), math_('MULTIPLY_ADD', math_('ADD', lid, 0.05), 40, 0.5))   # the lash line
         c = mix(c, skin, math_('MULTIPLY_ADD', lid, 40, 0.5))
+        # shut: one dark line where the lids meet
+        seam = math_('MULTIPLY_ADD', math_('SUBTRACT', 0.075, math_('ABSOLUTE', top)), 40, 0.5)
+        c = mix(c, lin('#2A0E63'), math_('MULTIPLY', math_('MINIMUM', math_('MAXIMUM', seam, 0.0), 1.0), value('shut')))
         L.new(c, b.inputs['Base Color']); L.new(c, inp(b, 'Emission Color'))
         inp(b, 'Emission Strength').default_value = 0.22
 
-    def set(self, look, pupil, top, low, tilt):
+    def set(self, look, pupil, top, low, tilt, arch=0.0, shut=0.0):
+        self.vals['arch'].outputs[0].default_value = arch
+        self.vals['shut'].outputs[0].default_value = float(shut)
         look = Vector(look).normalized()
         side = look.cross(Vector((0, 0, 1))).normalized()
         up = side.cross(look)
@@ -293,6 +300,9 @@ class Pip:
         close = max(blink, sleepy)
         top = (1.15 - 0.42 * worry) * (1 - close) - 1.25 * close * 0.85
         low = -1.2 + (1.05 * happy) + (0.25 * blink * (1 - happy))
+        if blink > sleepy:      # both lids meet a little below the middle, along the same arch
+            top = (1.15 - 0.42 * worry) * (1 - blink) - 0.12 * blink
+            low = max(-1.2 + 1.05 * happy, -1.2 + 1.2 * blink)
         for e in self.eyes:
             m = Matrix((R, -fw, U)).transposed().to_4x4()   # its own x is Pip's side, -y is forward, z is up
             m.translation = c + (R * 0.183 * e.side + U * 0.165 + fw * 0.315) * k
@@ -301,7 +311,7 @@ class Pip:
             you = m.to_3x3().transposed() @ (self.watch() - m.translation).normalized()
             lx = max(-0.34, min(0.34, you.x * 0.8)) + look[0] * 0.42
             lz = max(-0.22, min(0.42, you.z * 0.8)) + look[1] * 0.36
-            e.set((lx, -1, lz), pupil * (1 + 0.12 * happy), top, low, -0.28 * worry)
+            e.set((lx, -1, lz), pupil * (1 + 0.12 * happy), top, low, -0.28 * worry, -0.55 * blink, smooth((close - 0.7) / 0.25) if blink > sleepy else 0.0)
 
         # the smile: a line laid on the face
         w, dip = 0.215 * (0.75 + 0.25 * smile), 0.085 * smile

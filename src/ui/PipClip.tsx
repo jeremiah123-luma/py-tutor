@@ -34,7 +34,7 @@ export function PipClip({ concept, className = '', lazy = false }: { concept: Co
   const at = `/pip/clips/${concept}`;
   return (
     <div className={`pip-clip ${className}`}>
-      <video key={concept} ref={ref} poster={`${at}.webp`} muted loop playsInline preload={lazy ? 'none' : 'auto'} width={960} height={720} role="img" aria-label={said} disablePictureInPicture>
+      <video key={concept} ref={ref} poster={`${at}.webp`} muted loop playsInline preload={lazy ? 'none' : 'auto'} width={880} height={660} role="img" aria-label={said} disablePictureInPicture>
         <source src={`${at}.webm`} type="video/webm" />
         <source src={`${at}.mp4`} type="video/mp4" />
       </video>

@@ -70,7 +70,7 @@ export interface LessonScreenProps {
   /** A Extra practice problem is on this screen in place of the lesson's Try it (no lesson steps, no lesson list). */
   extra?: ExtraOnStage;
   onBack: () => void;
-  /** Open any lesson in this topic (a finished one to review, or one further on). done: which lessons are mastered. */
+  /** Open any lesson in this topic (a finished one to review, or one further on). done: which lessons are done. */
   lessons?: { done: boolean[]; onOpen: (index: number) => void };
   onJump?: (t: JumpTarget) => void;
   /** Trace the example for the step-through player (null if it can't be played). */
@@ -86,6 +86,10 @@ export interface LessonScreenProps {
   /** Where the Quick check's last button goes, and what it says. */
   quizDoneLabel?: string;
 }
+
+const onPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
+/** Scroll once the result has been drawn. */
+const toView = (el: () => Element | null, block: ScrollLogicalPosition) => requestAnimationFrame(() => requestAnimationFrame(() => el()?.scrollIntoView({ block, behavior: 'smooth' })));
 
 export function LessonScreen(p: LessonScreenProps) {
   const { session, concept } = p;
@@ -149,6 +153,8 @@ export function LessonScreen(p: LessonScreenProps) {
     const g = session.lastGrade;
     if (g === seenGrade.current) return;
     seenGrade.current = g;
+    // on a phone the panels are stacked: go to the result (the lesson's own panel says what's next after a pass)
+    if (g && onPhone()) toView(() => (g.passed ? document.querySelector('[data-tour="lesson-stage"]') : consoleRef.current), 'start');
     if (!g?.passed) return;
     const origin = recentTap();
     // a frame later, so a check that also masters the skill has already moved the step on
@@ -157,6 +163,12 @@ export function LessonScreen(p: LessonScreenProps) {
     );
     return () => cancelAnimationFrame(id);
   }, [session.lastGrade]);
+  const seenRun = useRef(session.lastRun);
+  useEffect(() => {
+    if (session.lastRun === seenRun.current) return;
+    seenRun.current = session.lastRun;
+    if (session.lastRun && onPhone()) toView(() => consoleRef.current, 'nearest');
+  }, [session.lastRun]);
   // The output panel only appears once there is something to show (or while he is writing code).
   const showConsole = writing || !!player || !!session.lastRun;
   const startPlayer = async () => {
@@ -364,12 +376,12 @@ export function LessonScreen(p: LessonScreenProps) {
                 </Button>
               )}
               {p.onMore && p.more && p.more.on < p.more.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
-                <Button size="sm" variant="secondary" onClick={() => p.onMore!(p.more!.on + 1)} icon={<Dumbbell className="size-4" strokeWidth={1.75} />}>
+                <Button size="sm" variant="secondary" className="max-md:hidden" onClick={() => p.onMore!(p.more!.on + 1)} icon={<Dumbbell className="size-4" strokeWidth={1.75} />}>
                   Try more?
                 </Button>
               )}
               {p.extra && p.extra.on < p.extra.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
-                <Button size="sm" variant={p.extra.nextLabel ? 'primary' : 'secondary'} onClick={() => p.extra!.onGo(p.extra!.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+                <Button size="sm" className="max-md:hidden" variant={p.extra.nextLabel ? 'primary' : 'secondary'} onClick={() => p.extra!.onGo(p.extra!.on + 1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
                   {p.extra.nextLabel ?? 'Next problem'}
                 </Button>
               )}
@@ -395,7 +407,7 @@ export function LessonScreen(p: LessonScreenProps) {
             />
           </div>
           {showConsole && (
-          <div ref={consoleRef} className="relative border-t border-line bg-paper md:flex md:h-[var(--ch,17rem)] md:flex-col md:overflow-hidden animate-[stage-in_360ms_var(--ease-out)]">
+          <div ref={consoleRef} className="relative scroll-mt-4 border-t border-line bg-paper md:flex md:h-[var(--ch,17rem)] md:flex-col md:overflow-hidden animate-[stage-in_360ms_var(--ease-out)]">
             <Splitter
               axis="y"
               label="Resize the output panel"
@@ -423,7 +435,7 @@ export function LessonScreen(p: LessonScreenProps) {
               onProgramInputChange={p.onProgramInputChange}
               onAnswerInput={p.onAnswerInput}
               running={session.busy === 'running'}
-              showInput={writing}
+              showInput={writing && (/\binput\s*\(/.test(code) || lesson.doit.tests.some((t) => t.stdin?.length))}
             />
             )}
           </div>

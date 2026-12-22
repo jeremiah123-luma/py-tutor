@@ -1,4 +1,4 @@
-// A lesson in four short parts, from the path: Get it (ideas, the syntax, lines in order), Write it (the lesson's
+// A lesson in four short parts, from the path: The idea (ideas, the syntax, lines in order), Write it (the lesson's
 // Try it), Watch out and Quick check (questions). A miss comes back once, leaving keeps the place, the day counts.
 import { expect, test, type Page } from '@playwright/test';
 import { basics } from '../../src/curriculum/basics';
@@ -95,7 +95,7 @@ test('a lesson in four short parts: ideas, code, questions, and the day counts',
   await shot('0-path');
   await start.click();
 
-  // ---- part 1: Get it. Leave two screens in, and it opens on the same screen
+  // ---- part 1: The idea. Leave two screens in, and it opens on the same screen
   const one = planPart(lesson, questions, 1, undefined, sceneFor('basics', lesson.subskill));
   expect(one.map((i) => i.kind)).toContain('order');
   const bar = page.getByRole('progressbar', { name: 'Part 1 of 4' });
@@ -114,6 +114,10 @@ test('a lesson in four short parts: ideas, code, questions, and the day counts',
   // ---- part 2: Write it, straight into the editor
   await page.getByRole('button', { name: 'Now write it yourself' }).click();
   await expect(page.getByRole('button', { name: 'Check my code' })).toBeVisible();
+  await page.waitForTimeout(1500);
+  // a reload stays in part 2 of the short lesson, not the whole lesson's six steps
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'All steps' })).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(1500);
   await shot('2-write');
   await typeCode(page, lesson.doit.reference);
@@ -144,8 +148,8 @@ test('a lesson in four short parts: ideas, code, questions, and the day counts',
   await shot('4-done');
 
   // ---- Home: today counts, the stone is done, and the next lesson is up
-  await page.getByRole('button', { name: 'Done for today' }).click();
-  await expect(page.getByRole('button', { name: /^Done for today/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to my path' }).click();
+  await expect(page.getByRole('button', { name: /^Today counts/ })).toBeVisible();
   await expect(page.getByRole('button', { name: `${lesson.title}, done` })).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(`^${basics.lessons[1].title}.*next up$`) })).toBeVisible();
   await page.waitForTimeout(2500);

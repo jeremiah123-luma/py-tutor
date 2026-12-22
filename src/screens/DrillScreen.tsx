@@ -63,6 +63,7 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
   const rise = (i: number) => (reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: 0.1 + i * 0.07, ease: EASE } });
   const count = (n: number) => drill.short.filter((q) => levelOf(q) === n).length;
   const total = drill.short.length + drill.coding.length;
+  const typed = drill.short.filter((q) => q.kind === 'predict').length;
   // the browser's back button (or a swipe back) leaves the start screen too
   const exitRef = useRef(onExit);
   exitRef.current = onExit;
@@ -78,11 +79,15 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
           {practice
             ? drill.coding.length
               ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself.`
-              : 'Type exactly what the code prints.'
+              : typed === drill.short.length
+                ? 'Type exactly what the code prints.'
+                : typed
+                  ? 'Type what the code prints, or pick the right answer.'
+                  : 'Pick the right answer.'
             : `${drill.short.length} short questions, then ${drill.coding.length} coding problems. See how much you’ve got.`}
         </Masthead>
       </motion.div>
-      <motion.h2 {...rise(1)} className="mt-9 text-sm font-medium text-ink-3">It starts easy and gets harder</motion.h2>
+      <motion.h2 {...rise(1)} className="mt-9 text-sm font-medium text-ink-3">It gets harder as it goes</motion.h2>
       <ol className="mt-3 divide-y divide-line border-y border-line">
         {LEVELS.filter((l) => count(l.n) > 0).map((l, i) => (
           <motion.li key={l.n} {...rise(2 + i)} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5">
@@ -104,13 +109,14 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
       <motion.ul {...rise(6)} className="mt-7 flex flex-col gap-2 text-[0.9375rem] text-ink-2">
         {practice ? (
           <>
-            <li>Every answer is typed, never picked. Typing it shows you really know it.</li>
+            <li>{typed === drill.short.length ? 'You type every answer. Typing it shows you really know it.' : typed ? 'You type some answers and pick others.' : 'You pick every answer.'}</li>
             <li>You see each answer and why after you lock it in.</li>
             {drill.coding.length > 0 && <li>Stuck on a coding problem? Hints open one at a time.</li>}
             <li>Close the page and it picks up where you stopped.</li>
           </>
         ) : (
           <>
+            <li>It covers the whole course. If you’re still on the path, some of it will be new to you.</li>
             <li>No hints and no help from Pip on this one. It’s all you.</li>
             <li>You see each answer after you lock it in.</li>
             <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
@@ -336,7 +342,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
                 : ' Go through the ones you missed below: each shows the real answer and why.'
               : weakest
                 ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.`
-                : ' Clean sweep. That is exam-ready.'}
+                : ' Clean sweep. That’s the whole course, down.'}
           </p>
         </HaloCard>
         <LevelBars drill={drill} answers={answers} />

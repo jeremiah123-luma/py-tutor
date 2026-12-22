@@ -1,13 +1,14 @@
 // The first minutes, before any account: Pip says hello and asks a name, asks where to start, and they do the first
 // short part of a real lesson. Only then does it ask them to make an account, to keep what they just did.
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { concepts, conceptOrder } from '../curriculum';
 import { quizFor } from '../curriculum/quiz';
+import type { PartKept } from '../loop/bites';
 import { runFilesFor } from '../loop/engine';
 import { dayKey, week } from '../loop/daily';
-import { saveGuest, type Guest } from '../loop/guest';
+import { loadGuest, saveGuest, type Guest } from '../loop/guest';
 import type { Concept, ConceptId, RunResult } from '../types';
 import { Pip, type PipMood } from '../ui/Pip';
 import { PipClip } from '../ui/PipClip';
@@ -17,17 +18,87 @@ type Step = 'name' | 'level' | 'unit' | 'ready' | 'lesson';
 const EASE = [0.16, 1, 0.3, 1] as const;
 const TINTS = ['var(--tag-violet)', 'var(--tag-blue)', 'var(--tag-pink)', 'var(--tag-green)'];
 
-export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, files?: Record<string, string>) => Promise<RunResult>; /** start Python loading */ warm: () => void; /** the part is done (or they'd rather not wait): make the account */ onSave: (g: Guest) => void; onSignIn: () => void }) {
+/** Where they are in all this, for this tab: a reload lands on the same screen. */
+interface Place {
+  step: Step;
+  name: string;
+  unit: ConceptId;
+  knows: boolean;
+  at?: number;
+  kept?: PartKept;
+}
+const PLACE = 'py-tutor.trying';
+function place(): Place | null {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(PLACE) ?? 'null') as Place | null;
+    return x && typeof x.name === 'string' && conceptOrder.includes(x.unit) && ['name', 'level', 'unit', 'ready', 'lesson'].includes(x.step) ? x : null;
+  } catch {
+    return null;
+  }
+}
+function keepPlace(x: Place | null) {
+  try {
+    if (x) sessionStorage.setItem(PLACE, JSON.stringify(x));
+    else sessionStorage.removeItem(PLACE);
+  } catch {
+    /* storage blocked: a reload starts over */
+  }
+}
+/** They were in the middle of trying it out when the page was reloaded. */
+export const stillTrying = () => !!place();
+
+export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, files?: Record<string, string>) => Promise<RunResult>; /** start Python loading */ warm: () => void; /** the part is done (or they'd rather not wait): make the account */ onSave: (g: Guest) => void; /** back to the front page; hasAccount: they said they have one */ onSignIn: (hasAccount?: boolean) => void }) {
   const reduce = useReducedMotion();
-  const [step, setStep] = useState<Step>('name');
-  const [name, setName] = useState('');
-  const [unit, setUnit] = useState<ConceptId>(conceptOrder[0]);
-  const [knows, setKnows] = useState(false);
+  const [was] = useState(place);
+  // someone who finished one and wants another picks the topic; Pip already knows their name
+  const [step, setStep] = useState<Step>(() => was?.step ?? (loadGuest()?.done ? 'unit' : 'name'));
+  const [name, setName] = useState(() => was?.name ?? loadGuest()?.name ?? '');
+  const [unit, setUnit] = useState<ConceptId>(was?.unit ?? conceptOrder[0]);
+  const [knows, setKnows] = useState(was?.knows ?? !!loadGuest()?.done);
+  const spot = useRef<{ unit: ConceptId; at: number; kept?: PartKept }>({ unit: was?.unit ?? conceptOrder[0], at: was?.at ?? 0, kept: was?.kept });
   const [finished, setFinished] = useState(false);
   const called = name.trim().split(/\s+/)[0] ?? '';
   const concept = concepts[unit] as Concept;
   const lesson = concept.lessons[0];
-  const guest = (done: boolean): Guest => ({ name: name.trim(), concept: unit, subskill: lesson.subskill, done, day: dayKey() });
+  const guest = (done: boolean): Guest => {
+    const before = loadGuest();
+    const also = [...(before?.also ?? []), ...(before?.done ? [{ concept: before.concept, subskill: before.subskill }] : [])].filter((x) => x.concept !== unit);
+    return { name: name.trim(), concept: unit, subskill: lesson.subskill, done, day: dayKey(), also };
+  };
+  const remember = () => keepPlace({ step, name, unit, knows, at: spot.current.unit === unit ? spot.current.at : 0, kept: spot.current.unit === unit ? spot.current.kept : undefined });
+  useEffect(() => {
+    if (!finished) remember();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, name, unit, knows, finished]);
+  const save = () => {
+    keepPlace(null);
+    onSave(guest(true));
+  };
+  const leave = (hasAccount = false) => {
+    keepPlace(null);
+    onSignIn(hasAccount);
+  };
+  const another = () => {
+    setFinished(false);
+    setKnows(true);
+    setStep('unit');
+  };
+
+  // The browser's Back goes back one screen here too, instead of off the site.
+  const back: Partial<Record<Step, Step>> = { level: 'name', unit: 'level', ready: knows ? 'unit' : 'level', lesson: 'ready' };
+  const goBack = useRef(() => {});
+  goBack.current = () => {
+    if (finished) return save();
+    if (!back[step]) return leave();
+    setStep(back[step]!);
+    window.history.pushState({ pyTry: true }, '');
+  };
+  useEffect(() => {
+    window.history.pushState({ pyTry: true }, '');
+    const onPop = () => goBack.current();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   if (step === 'lesson')
     return (
@@ -44,17 +115,23 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
         files={runFilesFor(lesson)}
         run={run}
         guest
-        onAt={() => undefined}
+        startAt={spot.current.unit === unit ? spot.current.at : 0}
+        kept={spot.current.unit === unit ? spot.current.kept : undefined}
+        onAt={(at, kept) => {
+          spot.current = { unit, at, kept };
+          remember();
+        }}
         onDone={() => {
           setFinished(true);
+          spot.current = { unit, at: 0 };
+          keepPlace(null);
           saveGuest(guest(true));
         }}
-        onNext={() => onSave(guest(true))}
-        onExit={() => (finished ? onSave(guest(true)) : setStep('ready'))}
+        onNext={save}
+        onExit={() => (finished ? another() : setStep('ready'))}
       />
     );
 
-  const back: Partial<Record<Step, Step>> = { level: 'name', unit: 'level', ready: knows ? 'unit' : 'level' };
   const start = (id: ConceptId, some: boolean) => {
     setUnit(id);
     setKnows(some);
@@ -73,7 +150,7 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
         ) : (
           <span />
         )}
-        <button type="button" onClick={onSignIn} className="press h-11 rounded-full px-4 text-[0.9375rem] font-semibold hover:bg-black/20">
+        <button type="button" onClick={() => leave(true)} className="press h-11 rounded-full px-4 text-[0.9375rem] font-semibold hover:bg-black/20">
           I have an account
         </button>
       </div>
@@ -102,7 +179,7 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
                   name="nickname"
                   autoComplete="nickname"
                   autoCapitalize="words"
-                  maxLength={40}
+                  maxLength={24}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Name or nickname"

@@ -1,4 +1,4 @@
-// The lesson dropdown in the lesson's top bar: any lesson of the topic, with a check on the mastered ones.
+// The lesson dropdown in the lesson's top bar: any lesson of the topic, with a check on the finished ones.
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown } from 'lucide-react';
 

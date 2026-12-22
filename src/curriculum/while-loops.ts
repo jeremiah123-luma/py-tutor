@@ -456,7 +456,7 @@ export const whileLoops: Concept = {
           'moves return total after the loop, lined up with the while',
         ],
         hints: [
-          'Trace the first pass. What is total when Python reaches the return?',
+          'Follow the first pass. What is total when Python reaches the return?',
           'What does return do to the function, and to the loop it sits in?',
         ],
         reference: 'def add_all(nums):\n    i = 0\n    total = 0\n    while i < len(nums):\n        total += nums[i]\n        i += 1\n    return total',

@@ -41,7 +41,7 @@ test('signing in somewhere new doesn’t start the tutorial over', async ({ brow
   // the menu still replays it, and that clears it on the account too
   await pb.getByRole('button', { name: /^Account:/ }).click();
   await pb.getByRole('menuitem', { name: /tutorial again/ }).click();
-  await expect(pb.getByRole('button', { name: 'Skip intro' })).toBeVisible();
+  await expect(pb.getByRole('dialog').getByText('Hi, I’m Pip')).toBeVisible();
   await expect.poll(async () => (await (await pb.request.get('/api/me')).json()).user.tours).toEqual([]);
   await b.close();
 });

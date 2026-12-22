@@ -74,6 +74,9 @@ export interface SavedWork {
   checks: number;
 }
 
+/** What the chat shows when Check is pressed. */
+export const CHECK_SAID = 'Check my code.';
+
 export class Session {
   state: SessionState;
   private listeners = new Set<() => void>();
@@ -578,7 +581,7 @@ export class Session {
       return;
     }
     this.set({ lastGrade, gradedCode, busy: 'idle', gradeExplained: false });
-    this.push({ role: 'learner', text: 'Check my code.' });
+    this.push({ role: 'learner', text: CHECK_SAID });
     const fb = gradeFeedback(lastGrade, this.state.code);
     this.push({ role: 'tutor', text: fb.text, nailed: fb.nailed, fix: fb.fix });
     this.finishDoit(lastGrade.passed);

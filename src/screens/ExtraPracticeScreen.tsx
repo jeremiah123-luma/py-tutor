@@ -51,21 +51,21 @@ export function ExtraPracticeScreen({ sets, best, inProgress, written, onOpen, o
                     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className="text-md font-semibold tracking-[-0.02em]">{s.title}</span>
                       <span className="tnum text-sm text-ink-3">
-                        {s.short.length ? (s.coding.length ? `${s.short.length} trace + ${s.coding.length} write` : `${s.short.length} ${s.short.every((q) => q.kind !== 'predict') ? 'questions' : 'to trace'}`) : `${s.coding.length} to write`}
+                        {s.short.length ? (s.coding.length ? `${s.short.length} to read + ${s.coding.length} to write` : `${s.short.length} ${s.short.every((q) => q.kind !== 'predict') ? 'questions' : 'to read'}`) : `${s.coding.length} to write`}
                       </span>
                     </span>
                     <span className="mt-1.5 block text-[0.9375rem] text-ink-2">{s.blurb}</span>
                     <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       {s.short.length > 0 &&
                         (inProgress(s.id) ? (
-                          <span className="text-accent">{s.short.every((q) => q.kind === 'predict') ? 'Trace' : 'Questions'}: in progress</span>
+                          <span className="text-accent">{s.short.every((q) => q.kind === 'predict') ? 'Reading code' : 'Questions'}: in progress</span>
                         ) : b ? (
                           <span className={perfect ? 'flex items-center gap-1.5 text-ok' : 'text-ink-2'}>
                             {perfect && <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />}
-                            {s.short.every((q) => q.kind === 'predict') ? 'Trace' : 'Questions'} best: {b.right} of {b.total}
+                            {s.short.every((q) => q.kind === 'predict') ? 'Reading code' : 'Questions'} best: {b.right} of {b.total}
                           </span>
                         ) : (
-                          <span className="text-ink-3">{s.short.every((q) => q.kind === 'predict') ? 'Trace' : 'Questions'}: not tried yet</span>
+                          <span className="text-ink-3">{s.short.every((q) => q.kind === 'predict') ? 'Reading code' : 'Questions'}: not tried yet</span>
                         ))}
                       {s.coding.length > 0 && (
                         <span className={allWritten ? 'flex items-center gap-1.5 text-ok' : done ? 'text-ink-2' : 'text-ink-3'}>

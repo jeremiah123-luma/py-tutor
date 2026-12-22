@@ -62,7 +62,7 @@ const PASS_REASON = {
 } as const;
 
 function Voice({ children }: { children: React.ReactNode }) {
-  return <p className="max-w-[46ch] font-voice text-lg leading-[1.4] tracking-[-0.01em] text-ink">{children}</p>;
+  return <p className="max-w-[46ch] font-voice text-lg leading-[1.4] whitespace-pre-line tracking-[-0.01em] text-ink">{children}</p>;
 }
 
 /** Pip beside a short line of his, at the top of the Write it part. */

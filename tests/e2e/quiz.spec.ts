@@ -65,7 +65,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
 
   // Home counts the perfect quiz, and Practice questions runs the whole topic
   await page.getByRole('button', { name: 'Back to home' }).first().click();
-  await expect(page.getByText(`1/${dictionaries.lessons.length} perfect`).first()).toBeVisible();
+  await expect(page.getByText(`1 of ${dictionaries.lessons.length} quick checks perfect`).first()).toBeVisible();
   await page.getByRole('button', { name: 'Practice questions: Dictionaries' }).click();
   const total = Object.values(dictionariesQuiz).flat().length;
   await expect(page.getByText(`Question 1 of ${total}`)).toBeVisible();

@@ -6,8 +6,6 @@ import { Gauge, Mail } from 'lucide-react';
 import { Button } from './primitives';
 import { askForMore, type Usage } from '../loop/api';
 
-const money = (n: number) => `$${n.toFixed(2)}`;
-
 export function CapDialog({ open, usage, onClose }: { open: boolean; usage?: Usage; onClose: () => void }) {
   const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const [draft, setDraft] = useState<{ to: string; subject: string; body: string } | null>(null);
@@ -29,12 +27,12 @@ export function CapDialog({ open, usage, onClose }: { open: boolean; usage?: Usa
           <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-accent" aria-hidden="true">
             <Gauge className="size-6" strokeWidth={1.75} />
           </span>
-          <Dialog.Title className="mt-4 text-xl font-semibold">You hit your cap</Dialog.Title>
+          <Dialog.Title className="mt-4 text-xl font-semibold">That’s all my help for today</Dialog.Title>
           <Dialog.Description className="mt-2 text-[0.9375rem] text-ink-2">
             {monthOut
-              ? 'The class has used this month’s AI budget. It resets on the 1st.'
-              : `You’ve used today’s AI help${usage ? ` (${money(usage.allowance + usage.bonus)})` : ''}. It resets tomorrow.`}{' '}
-            Check my code, written hints, and Visualize still work.
+              ? 'Everyone together has used up this month’s AI help. It comes back on the 1st.'
+              : 'You’ve used today’s free AI help. It refills tomorrow.'}{' '}
+            Lessons, Check my code, written hints and Visualize all still work.
           </Dialog.Description>
 
           {state === 'sent' && draft && (

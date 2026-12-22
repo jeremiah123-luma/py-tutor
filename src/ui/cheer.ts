@@ -23,15 +23,25 @@ export interface Cheer {
   emoji: EmojiName;
   /** The same thing as a plain character, for reduced motion and screen readers. */
   char: string;
+  /** What it says when the tutor's voice is set to playful. */
+  slang?: string;
+}
+
+function playful(): boolean {
+  try {
+    return localStorage.getItem('py-tutor.voice') === 'hype';
+  } catch {
+    return false;
+  }
 }
 
 const LINES: Cheer[] = [
   { text: 'Perfect!', emoji: 'target', char: '🎯' },
-  { text: 'Awesome sauce!!!', emoji: 'party', char: '🥳' },
-  { text: 'First try, ur tuff', emoji: 'flex', char: '💪' },
-  { text: 'Big brain move', emoji: 'brain', char: '🧠' },
-  { text: 'Too easy', emoji: 'cool', char: '😎' },
-  { text: 'Locked in', emoji: 'rocket', char: '🚀' },
+  { text: 'Beautiful!', slang: 'Awesome sauce!!!', emoji: 'party', char: '🥳' },
+  { text: 'First try. Strong!', slang: 'First try, ur tuff', emoji: 'flex', char: '💪' },
+  { text: 'Sharp!', slang: 'Big brain move', emoji: 'brain', char: '🧠' },
+  { text: 'Smooth', slang: 'Too easy', emoji: 'cool', char: '😎' },
+  { text: 'You’ve got it', slang: 'Locked in', emoji: 'rocket', char: '🚀' },
 ];
 
 /** A steady pick per question, so the line doesn't change when the screen redraws. */
@@ -47,9 +57,10 @@ function pick(seed: string) {
  */
 export function cheerFor(questionId: string, streak: number, second: boolean): Cheer {
   if (second) return { text: 'There it is. Got it this time', emoji: 'raise', char: '🙌' };
-  if (streak >= 5) return { text: `${streak} in a row. Unreal`, emoji: 'mindblown', char: '🤯' };
+  if (streak >= 5) return { text: `${streak} in a row. Wow`, emoji: 'mindblown', char: '🤯' };
   if (streak >= 3) return { text: `${streak} in a row, you’re on fire`, emoji: 'fire', char: '🔥' };
-  return pick(questionId);
+  const line = pick(questionId);
+  return line.slang && playful() ? { ...line, text: line.slang } : line;
 }
 
 /** The question kind labels with a little personality (Quick check and practice only). */

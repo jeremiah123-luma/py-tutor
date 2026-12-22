@@ -20,7 +20,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
+import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -43,7 +43,7 @@ import { quizHelp } from './loop/quizHelp';
 import type { ExamProblem } from './types';
 import { MarksContext } from './ui/marks';
 import { BiteScreen } from './screens/BiteScreen';
-import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart } from './loop/bites';
+import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart, type PartKept } from './loop/bites';
 import { isPerfect } from './loop/quizScore';
 import { dayKey, streak, week } from './loop/daily';
 import { MixUps, TestMe } from './ui/TestMe';
@@ -105,36 +105,39 @@ function awayDays(days: Progress['days'], today: string): number {
 let runnerSingleton: PyRunner | null = null;
 const runner = () => (runnerSingleton ??= browserRunner());
 
+/** Finished: all four parts (a lesson mastered before there were parts counts). The one meaning of "done" everywhere. */
+const isDone = (p: Progress, c: ConceptId, s: string) => partsDone(p, c, s) >= PARTS;
+/** Something was really done in it: a part finished, code checked. Opening a lesson to look at it doesn't count. */
+const worked = (p: Progress, c: ConceptId, s: string) => partsDone(p, c, s) > 0 || sub(p, c, s).attempts > 0 || !!p.taught?.[`${c}/${s}`];
+
 /**
- * Where "Continue" goes, in order: the lesson in progress; the next unmastered lesson in the topic he's working
- * in; then the course in order (lessons not tried, then tried but not mastered). So finishing a Basics lesson
- * keeps him in Basics.
+ * Where "Continue" goes, in order: the lesson being worked on; the next one in the topic being worked on; then the
+ * course in order. Peeking at a lesson further on never moves it.
  */
 function nextLesson(p: Progress): { concept: ConceptId; index: number } {
-  const idx = (c: ConceptId, s: string) => conceptMap[c]?.lessons.findIndex((l) => l.subskill === s) ?? -1;
-  // finished: all four parts (a lesson mastered before there were parts counts)
-  const done = (c: ConceptId, s: string) => partsDone(p, c, s) >= PARTS;
-  if (p.last && conceptMap[p.last.concept]) {
-    const i = idx(p.last.concept, p.last.subskill);
-    if (i >= 0 && !done(p.last.concept, p.last.subskill)) return { concept: p.last.concept, index: i };
-    const j = conceptMap[p.last.concept]!.lessons.findIndex((l) => !done(p.last!.concept, l.subskill));
-    if (j >= 0) return { concept: p.last.concept, index: j };
+  const last = p.last && conceptMap[p.last.concept];
+  if (p.last && last) {
+    const { subskill, step } = p.last;
+    const i = last.lessons.findIndex((l) => l.subskill === subskill);
+    if (i >= 0 && !isDone(p, last.id, subskill) && (worked(p, last.id, subskill) || step === 'doit')) return { concept: last.id, index: i };
+  }
+  const topic = CONCEPTS.filter((c) => c.lessons.some((l) => worked(p, c.id, l.subskill))).sort((a, b) => (p.spots?.[b.id]?.at ?? 0) - (p.spots?.[a.id]?.at ?? 0))[0];
+  if (topic) {
+    const started = topic.lessons.findIndex((l) => worked(p, topic.id, l.subskill) && !isDone(p, topic.id, l.subskill));
+    const i = started >= 0 ? started : topic.lessons.findIndex((l) => !isDone(p, topic.id, l.subskill));
+    if (i >= 0) return { concept: topic.id, index: i };
   }
   for (const c of CONCEPTS) {
-    const i = c.lessons.findIndex((l) => sub(p, c.id, l.subskill).attempts === 0 && !partsDone(p, c.id, l.subskill));
-    if (i >= 0) return { concept: c.id, index: i };
-  }
-  for (const c of CONCEPTS) {
-    const i = c.lessons.findIndex((l) => !done(c.id, l.subskill));
+    const i = c.lessons.findIndex((l) => !isDone(p, c.id, l.subskill));
     if (i >= 0) return { concept: c.id, index: i };
   }
   return { concept: CONCEPTS[0].id, index: 0 };
 }
 
-/** First lesson in a topic that isn't mastered yet (lesson 1 if it's all mastered). */
-const firstOpen = (p: Progress, c: Concept) => Math.max(0, c.lessons.findIndex((l) => !sub(p, c.id, l.subskill).mastered));
-/** Mastered lessons that still exist in the topic (a renamed lesson's old save doesn't count). */
-const masteredIn = (p: Progress, c: Concept) => c.lessons.filter((l) => sub(p, c.id, l.subskill).mastered).length;
+/** First lesson in a topic that isn't done yet (lesson 1 if it all is). */
+const firstOpen = (p: Progress, c: Concept) => Math.max(0, c.lessons.findIndex((l) => !isDone(p, c.id, l.subskill)));
+/** Finished lessons that still exist in the topic (a renamed lesson's old save doesn't count). */
+const doneIn = (p: Progress, c: Concept) => c.lessons.filter((l) => isDone(p, c.id, l.subskill)).length;
 
 function useSession(s: Session | null) {
   return useSyncExternalStore(
@@ -493,7 +496,7 @@ export default function App() {
   // Short lessons: a stone on the path opens the next of its four parts. Parts 1, 3 and 4 are short screens; part 2 is
   // the lesson's own Try it. Where they were inside a part is kept on this device.
   const [bite, setBite] = useState<{ concept: ConceptId; index: number; part: number; run: number } | null>(null);
-  const biteAt = saved<{ key: string; at: number }>(`py-tutor.bite.${account?.id ?? ''}`);
+  const biteAt = saved<{ key: string; at: number; kept?: PartKept }>(`py-tutor.bite.${account?.id ?? ''}`);
   /** Which of part 3's questions were right first time, so part 4 can give the lesson's whole Quick check score. */
   const biteClean = saved<Record<string, string[]>>(`py-tutor.bite-clean.${account?.id ?? ''}`);
   const today = dayKey();
@@ -555,16 +558,21 @@ export default function App() {
       setScreen('drill');
       return;
     }
-    if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') startLesson(c.id, o.index);
+    if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') {
+      if (o.bite && o.bite !== WRITE_PART && o.bite <= PARTS) return openBite(c.id, o.index, o.bite);
+      startLesson(c.id, o.index);
+      if (o.write) setWriteMode(true); // it was part 2 of a short lesson, not the whole lesson
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unlocked, account]);
   useEffect(() => {
     if (!unlocked || !account || reopened.current !== account.id) return;
     const store = openStore(account.id);
     // a Extra practice problem only borrows a lesson's screen: a reload must not reopen that lesson
-    if (screen === 'lesson' && session && !isExtraMore(session.state.more)) store.save({ concept: session.concept.id, index: session.state.lessonIndex });
+    if (screen === 'lesson' && session && !isExtraMore(session.state.more)) store.save({ concept: session.concept.id, index: session.state.lessonIndex, write: writeMode });
+    else if (screen === 'bite' && bite) store.save({ concept: bite.concept, index: bite.index, bite: bite.part });
     else if (screen === 'home' || screen === 'lesson') store.clear();
-  }, [screen, session, unlocked, account]);
+  }, [screen, session, unlocked, account, writeMode, bite]);
 
   // Passing the lesson's own Try it is part 2 of its four parts.
   const passedStep = !!session && !extraNow && (state?.more ?? 0) === 0 && (state?.step === 'check' || state?.step === 'mastered');
@@ -730,7 +738,7 @@ export default function App() {
     };
   };
 
-  const masteredCount = CONCEPTS.reduce((n, c) => n + masteredIn(progress, c), 0);
+  const doneCount = CONCEPTS.reduce((n, c) => n + doneIn(progress, c), 0);
   const lessonCount = CONCEPTS.reduce((n, c) => n + c.lessons.length, 0);
   const profile = {
     name: account?.name ?? '',
@@ -740,7 +748,7 @@ export default function App() {
     google: account?.google ?? null,
     onConnectGoogle: googleOn ? () => setConnectGoogle(true) : undefined,
     usage,
-    mastered: masteredCount,
+    done: doneCount,
     total: lessonCount,
     onAddPasskey: async () => {
       try {
@@ -794,7 +802,6 @@ export default function App() {
       setAccount((a) => (a ? { ...a, tours: [] } : a));
       void tourReset().catch(() => undefined);
       goHome();
-      setIntroOpen(true); // the intro first, then the spotlight tour picks up on Home
       setTourTick((n) => n + 1);
     },
     onDeleteAccount: () => setDeleting(true),
@@ -816,7 +823,7 @@ export default function App() {
         <DeleteAccount
           name={account.name}
           username={account.username}
-          mastered={masteredCount}
+          mastered={doneCount}
           onCancel={() => setDeleting(false)}
           onDelete={async () => {
             const id = account.id;
@@ -845,6 +852,7 @@ export default function App() {
         <Reveal key={`home-${visit}`}>
         <HomeScreen
           name={account?.name}
+          touring={tourScreen === 'home'}
           returning={returning}
           concepts={CONCEPTS}
           progress={progress}
@@ -863,7 +871,7 @@ export default function App() {
             // the lesson he stopped in, in this topic; otherwise the first one still open
             const spot = progress.spots?.[id];
             const at = spot ? c.lessons.findIndex((l) => l.subskill === spot.subskill) : -1;
-            startLesson(id, at >= 0 && !sub(progress, id, spot!.subskill).mastered ? at : firstOpen(progress, c));
+            startLesson(id, at >= 0 && !isDone(progress, id, spot!.subskill) ? at : firstOpen(progress, c));
           }}
           onDrill={() => {
             track('drill:start');
@@ -1008,7 +1016,7 @@ export default function App() {
           }}
           onBack={goHome}
           lessons={extraNow ? undefined : {
-            done: conceptMap[session.concept.id]!.lessons.map((l) => sub(progress, session.concept.id, l.subskill).mastered),
+            done: conceptMap[session.concept.id]!.lessons.map((l) => isDone(progress, session.concept.id, l.subskill)),
             onOpen: (i) => {
               if (i === state.lessonIndex && !state.more) return;
               track('lesson:pick', `${session.concept.id}/${conceptMap[session.concept.id]!.lessons[i]!.subskill}`);
@@ -1046,7 +1054,7 @@ export default function App() {
 
       {screen === 'practice' && practice && conceptMap[practice] && (
         <Reveal key={`practice-${practice}-${visit}`}>
-          <PracticeScreen concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={practiceFrom === 'cheat' ? backToCheat : goHome} backLabel={practiceFrom === 'cheat' ? 'Cheat sheet' : 'Home'} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
+          <PracticeScreen ahead={doneIn(progress, conceptMap[practice]!) < conceptMap[practice]!.lessons.length} concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={practiceFrom === 'cheat' ? backToCheat : goHome} backLabel={practiceFrom === 'cheat' ? 'Cheat sheet' : 'Home'} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
             help={(q, mode, given, onText, signal, extra) => quizHelp({ concept: practice, subskill: QUIZ_LESSON[q.id] ?? conceptMap[practice]!.lessons[0].subskill }, q, mode, given, onText, signal, extra)}
           />
         </Reveal>
@@ -1115,16 +1123,19 @@ export default function App() {
               questions={questions}
               warmup={warm}
               startAt={keptAt?.key === `${key}/${bite.part}` ? keptAt.at : 0}
+              kept={keptAt?.key === `${key}/${bite.part}` ? keptAt.kept : undefined}
               streak={day.count}
               doneToday={biteDay.current}
               week={week(progress.days)}
               files={runFilesFor(lesson)}
               run={(code, files) => runner().run(code, [], files, false)}
-              onAt={(at) => biteAt.save({ key: `${key}/${bite.part}`, at })}
+              onAt={(at, kept) => biteAt.save({ key: `${key}/${bite.part}`, at, kept })}
               onDone={(score) => {
                 biteAt.clear();
                 track('bite:done', `${concept.id}:${bite.part}`);
                 let p = withPart(withDay(progressRef.current, dayKey(), key), concept.id, lesson.subskill, bite.part);
+                // where Continue goes from here (a lesson jumped to on the path becomes the one being worked on)
+                if (bite.part === 1) p = withLast(p, concept.id, lesson.subskill, 'define');
                 if (bite.part === 3) biteClean.save({ ...biteClean.load(), [key]: score.clean });
                 if (bite.part === PARTS && questions.length) {
                   // the lesson's Quick check score: both halves, right on the first go

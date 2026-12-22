@@ -15,7 +15,7 @@ import { toast } from 'sonner';
 import { Pip } from '../ui/Pip';
 import { loadGuest, type Guest } from '../loop/guest';
 import type { RunResult } from '../types';
-import { Welcome } from './Welcome';
+import { stillTrying, Welcome } from './Welcome';
 
 type Tab = 'signin' | 'signup';
 
@@ -47,7 +47,9 @@ const passkeyCancelled = (e: unknown) => ['NotAllowedError', 'AbortError'].inclu
 export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account) => void | Promise<void>; /** for the first short lesson, before there is an account */ run: (code: string, files?: Record<string, string>) => Promise<RunResult>; warm: () => void }) {
   // a short part finished before signing up (now, or on an earlier visit): the account they make keeps it
   const [guest, setGuest] = useState<Guest | null>(loadGuest);
-  const [trying, setTrying] = useState(false);
+  const [trying, setTrying] = useState(stillTrying);
+  const [forgot, setForgot] = useState(false);
+  const [about, setAbout] = useState(false);
   const [tab, setTab] = useState<Tab>(() => (loadGuest() ? 'signup' : 'signin'));
   const [busy, setBusy] = useState<'' | 'form' | 'passkey' | 'google'>('');
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
@@ -57,7 +59,7 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
   const [page, setPage] = useState<'account' | 'name'>('account');
   const naming = tab === 'signup' && page === 'name';
   const canPasskey = passkeysSupported();
-  const [intro, setIntro] = useState(() => !introSeen());
+  const [intro, setIntro] = useState(() => !introSeen() && !stillTrying());
   const cardRef = useRef<HTMLDivElement>(null);
   const revealRef = useScreenReveal<HTMLElement>();
   // Signing in opens the app out of the button that was tapped (Home's page transition).
@@ -139,9 +141,14 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
       <Welcome
         run={run}
         warm={warm}
-        onSignIn={() => {
+        onSignIn={(hasAccount) => {
+          // a part finished before they backed out still counts
+          const g = loadGuest();
+          setGuest(g);
+          if (g?.name) setF((x) => ({ ...x, name: x.name || g.name }));
           setTrying(false);
-          setTab('signin');
+          setTab(g?.done && !hasAccount ? 'signup' : 'signin');
+          window.scrollTo(0, 0);
         }}
         onSave={(g) => {
           setGuest(g);
@@ -168,14 +175,20 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
         <Pip mood={guest?.done ? 'cheer' : 'wave'} size={132} className="mx-auto mb-3" />
         <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">{guest?.done ? `Keep it going${guest.name ? `, ${guest.name.split(/\s+/)[0]}` : ''}!` : 'Learn Python.'}</h1>
         <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
-        {!guest?.done && (
-          <button type="button" onClick={() => setTrying(true)} className="fun chunky mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-2xl px-7 text-lg font-semibold">
-            Try a lesson, no account
-          </button>
-        )}
-        <button type="button" onClick={() => setIntro(true)} className="mt-4 text-sm font-medium text-[#111] underline underline-offset-4 hover:text-[#5b21b6]">
+        <button type="button" onClick={() => setTrying(true)} className="fun chunky mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-2xl px-7 text-lg font-semibold">
+          {guest?.done ? 'Try another lesson' : 'Try a lesson, no account'}
+        </button>
+        <button type="button" aria-expanded={about} onClick={() => setAbout((x) => !x)} className="mt-4 text-sm font-medium text-[#111] underline underline-offset-4 hover:text-[#5b21b6]">
           What is py-tutor?
         </button>
+        {about && (
+          <div className="mx-auto mt-3 max-w-[46ch] rounded-2xl bg-white/45 px-5 py-4 text-left text-[0.9375rem] leading-relaxed text-[#1d1530] animate-[stage-in_220ms_var(--ease-out)]">
+            <p>Python is the language behind a lot of websites, data work, games and AI, and it reads almost like English. py-tutor teaches it from zero in parts of about 3 minutes. You write the code, it runs right here, and I help when you’re stuck. It’s free.</p>
+            <button type="button" onClick={() => setIntro(true)} className="mt-2 font-semibold underline underline-offset-4 hover:text-[#5b21b6]">
+              Watch the short intro
+            </button>
+          </div>
+        )}
       </Aurora>
 
       <div ref={cardRef} className="glow-ring relative z-10 mx-auto -mt-20 mb-12 w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-5 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)] animate-[rise-in_700ms_var(--ease-out)_both]">
@@ -239,7 +252,7 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
                   className={inputCls}
                 />
               </Field>
-              <Field id="password" label="Password" error={err('password')} hint={tab === 'signup' ? 'At least 8 characters. Your phone can save it for you.' : undefined}>
+              <Field id="password" label="Password" error={err('password')} hint={tab === 'signup' ? 'At least 8 characters. We never ask for an email, so we can’t reset it for you: let your phone or browser save it.' : undefined}>
                 <input
                   id="password"
                   name="password"
@@ -254,6 +267,15 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
                 />
               </Field>
               </div>
+
+              {tab === 'signin' && (
+                <div className="-mt-1 text-sm">
+                  <button type="button" aria-expanded={forgot} onClick={() => setForgot((x) => !x)} className="text-ink-2 underline underline-offset-4 hover:text-ink">
+                    Forgot your password?
+                  </button>
+                  {forgot && <p className="mt-2 text-ink-2">Try the passwords saved on your phone or browser first. If you connected Google or added a passkey, those still get you in. We don’t have your email, so there’s no reset link.</p>}
+                </div>
+              )}
 
               {error && !error.field && (
                 <p role="alert" className="text-sm text-err">

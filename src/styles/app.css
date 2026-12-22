@@ -123,6 +123,12 @@ h1.font-voice, h2.font-voice { font-weight: 600; letter-spacing: -0.015em; }
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); border-radius: 2px;
 }
 
+/* The Home tabs scroll sideways on a phone: the edge fades, so a cut-off word reads as "there's more". */
+@media (max-width: 767px) {
+  .tabs-fade { mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent); padding-right: 3.5rem; }
+}
+body { overflow-wrap: break-word; }
+
 /* ---------- Living aurora ---------- */
 .aurora-live { background: linear-gradient(180deg, #F4E8F7 0%, #F7DCEE 100%); }
 .aurora-field { }

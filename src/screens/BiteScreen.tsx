@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, Play, Star, X } from 'lucide-react';
 import type { Concept, ConceptId, DrillQuestion, Lesson, RunResult } from '../types';
-import { checkShort, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartScore } from '../loop/bites';
+import { checkShort, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartKept, type PartScore } from '../loop/bites';
 import { askTutor, CapError } from '../loop/api';
 import { practiceHelp, type Turn } from '../loop/practiceHelp';
 import { cheerFor } from '../ui/cheer';
@@ -36,6 +36,8 @@ export interface BiteProps {
   warmup?: DrillQuestion;
   /** how far in they were when they last left this part */
   startAt?: number;
+  /** their score, time and misses from then */
+  kept?: PartKept;
   streak: number;
   /** today already counted before this part */
   doneToday: boolean;
@@ -43,7 +45,7 @@ export interface BiteProps {
   /** files the lesson's example reads */
   files?: Record<string, string>;
   run: (code: string, files?: Record<string, string>) => Promise<RunResult>;
-  onAt: (at: number) => void;
+  onAt: (at: number, kept: PartKept) => void;
   /** the last screen of the part was reached */
   onDone: (score: PartScore) => void;
   /** on to the next part: Try it after part 1, the next lesson after part 4 */
@@ -63,25 +65,25 @@ export function BiteScreen(p: BiteProps) {
   const marks = useMarks();
   const first = useMemo(() => planPart(lesson, p.questions, part, p.warmup, sceneFor(p.concept.id, lesson.subskill)), [lesson, p.concept.id, p.questions, part, p.warmup]);
   // questions that were missed, asked once more at the end
-  const [again, setAgain] = useState<BiteItem[]>([]);
+  const [again, setAgain] = useState<BiteItem[]>(() => (p.kept?.again ?? []).flatMap((id) => p.questions.filter((q) => q.id === id).map((q) => ({ kind: 'question' as const, q, again: true }))));
   const items = useMemo(() => [...first, ...again], [first, again]);
-  const [at, setAt] = useState(() => Math.min(Math.max(0, p.startAt ?? 0), first.length - 1));
+  const [at, setAt] = useState(() => Math.min(Math.max(0, p.startAt ?? 0), items.length - 1));
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [streakRun, setStreakRun] = useState(0);
-  const score = useRef({ firstTry: 0, of: 0, start: Date.now(), clean: [] as string[] });
+  const score = useRef({ firstTry: p.kept?.firstTry ?? 0, of: p.kept?.of ?? 0, start: Date.now() - (p.kept?.seconds ?? 0) * 1000, clean: p.kept?.clean ?? ([] as string[]) });
   const [done, setDone] = useState<PartScore | null>(null);
   const item = items[at];
 
   const next = () => {
     setVerdict(null);
     const n = at + 1;
+    const s: PartScore = { firstTry: score.current.firstTry, of: score.current.of, clean: score.current.clean, seconds: Math.round((Date.now() - score.current.start) / 1000) };
     if (n >= items.length) {
-      const s: PartScore = { firstTry: score.current.firstTry, of: score.current.of, clean: score.current.clean, seconds: Math.round((Date.now() - score.current.start) / 1000) };
       setDone(s);
       p.onDone(s);
     } else {
       setAt(n);
-      p.onAt(Math.min(n, first.length - 1));
+      p.onAt(n, { ...s, again: again.flatMap((x) => (x.kind === 'question' ? [x.q.id] : [])) });
     }
     window.scrollTo(0, 0);
   };
@@ -212,7 +214,7 @@ export function BiteScreen(p: BiteProps) {
                   <>
                     {!right && item.q.kind === 'predict' && (
                       <>
-                        It prints <code className="rounded bg-black/30 px-1.5 py-0.5 font-code text-[0.86em] whitespace-pre-wrap">{String(item.q.answer)}</code>.{' '}
+                        {wrongLine(String(given), String(item.q.answer))}It prints <code className="rounded bg-black/30 px-1.5 py-0.5 font-code text-[0.86em] whitespace-pre-wrap">{String(item.q.answer)}</code>.{' '}
                       </>
                     )}
                     {!right && item.q.kind !== 'predict' && (
@@ -402,6 +404,15 @@ function Watch({ steps, onNext }: { steps: SceneStep[]; onNext: () => void }) {
   );
 }
 
+/** Which printed line to look at again, when there is more than one. */
+function wrongLine(given: string, answer: string): string {
+  const want = answer.split('\n');
+  if (want.length < 2) return '';
+  const got = given.trim().split('\n');
+  const off = want.flatMap((w, i) => ((got[i] ?? '').trim() === w.trim() ? [] : [i + 1]));
+  return off.length === 1 ? `Line ${off[0]} is the one that’s off. ` : '';
+}
+
 const KIND = { predict: 'What does this print?', choice: 'Pick one', 'spot-bug': 'Find the bug' } as const;
 
 function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: 'question' }>; locked: boolean; onCheck: (given: string | number) => void }) {
@@ -417,7 +428,19 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
   const used = new Set(rows.flat());
   // a few words each: centred like buttons; sentences read better from the left
   const short = !!q.choices?.every((c) => c.length <= 22);
-  const given: string | number | null = q.kind !== 'predict' ? pick : useTiles ? (used.size ? tilesText(rows.map((r) => r.map((i) => tiles!.bank[i]))) : null) : text.trim() ? text : null;
+  // code and four answers on one phone screen: everything a little smaller, so the last answer isn't under the button
+  const tall = !!q.code && (q.choices?.length ?? 0) >= 4;
+  const filled = rows.every((r) => r.length > 0);
+  const oneEach = !!tiles && !String(q.answer).includes(' ');
+  const given: string | number | null = q.kind !== 'predict' ? pick : useTiles ? (filled ? tilesText(rows.map((r) => r.map((i) => tiles!.bank[i]))) : null) : text.trim() ? text : null;
+
+  /** Put a tile on the chosen line. One word a line: the next empty line is chosen for them. */
+  const place = (i: number) => {
+    const now = rows.map((x, ri) => (ri === row ? [...x, i] : x));
+    setRows(now);
+    const empty = now.findIndex((x) => !x.length);
+    if (oneEach && empty >= 0) setRow(empty);
+  };
 
   // number keys pick a choice
   useEffect(() => {
@@ -432,9 +455,9 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
 
   return (
     <>
-      <div className="my-auto flex flex-col gap-5 py-4">
+      <div className={`my-auto flex flex-col py-4 ${tall ? 'gap-3.5' : 'gap-5'}`}>
         <div className="flex items-end gap-3">
-          <Pip mood="think" size={96} className="shrink-0" />
+          <Pip mood="think" size={tall ? 64 : 96} className="shrink-0" />
           <div className="pb-2">
             {(item.again || item.warmup) && <p className="text-xs font-semibold tracking-wide text-[var(--unit)] uppercase">{item.again ? 'One more look' : 'From before'}</p>}
             <h1 className="font-voice text-[1.375rem] leading-snug font-medium tracking-[-0.01em] sm:text-2xl">{q.prompt.trim() || KIND[q.kind]}</h1>
@@ -444,7 +467,7 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
         {q.code && <CodeTile code={q.code} />}
 
         {q.kind !== 'predict' && (
-          <ul className="flex flex-col gap-2.5" role="radiogroup" aria-label="Answers">
+          <ul className={`flex flex-col ${tall ? 'gap-2' : 'gap-2.5'}`} role="radiogroup" aria-label="Answers">
             {q.choices!.map((c, k) => {
               const right = locked && Number(q.answer) === k;
               const wrong = locked && pick === k && !right;
@@ -456,7 +479,7 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
                     aria-checked={pick === k}
                     disabled={locked}
                     onClick={() => setPick(k)}
-                    className={`bite-option press min-h-14 w-full rounded-2xl border-2 px-4 py-3.5 text-base leading-snug font-medium ${short ? 'text-center' : 'text-left'} ${right ? 'border-ok bg-nail-bg text-ok' : wrong ? 'border-fix bg-fix-bg text-fix' : pick === k ? 'bite-picked' : 'border-line-strong hover:border-ink-3'} ${locked && !right && !wrong ? 'opacity-35' : ''}`}
+                    className={`bite-option press w-full rounded-2xl border-2 px-4 text-base ${tall ? 'min-h-12 py-2.5' : 'min-h-14 py-3.5'} leading-snug font-medium ${short ? 'text-center' : 'text-left'} ${right ? 'border-ok bg-nail-bg text-ok' : wrong ? 'border-fix bg-fix-bg text-fix' : pick === k ? 'bite-picked' : 'border-line-strong hover:border-ink-3'} ${locked && !right && !wrong ? 'opacity-35' : ''}`}
                   >
                     {c}
                   </button>
@@ -468,6 +491,7 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
 
         {useTiles && (
           <div className="flex flex-col gap-4">
+            {rows.length > 1 && <p className="-mb-1.5 text-sm text-ink-2">It prints {rows.length} lines. Tap a line, then the words that go on it.</p>}
             <div className="flex flex-col gap-1.5" aria-label="Your answer">
               {rows.map((r, ri) => (
                 <button
@@ -478,7 +502,7 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
                   aria-label={`Printed line ${ri + 1}${r.length ? `: ${r.map((i) => tiles!.bank[i]).join(' ')}` : ', empty'}`}
                   className={`flex min-h-[3.25rem] w-full flex-wrap items-center gap-2 rounded-xl border-2 border-dashed px-3 py-2 text-left ${ri === row && !locked && rows.length > 1 ? 'border-[var(--unit)]' : 'border-line-strong'}`}
                 >
-                  {rows.length > 1 && <span className="tnum w-4 shrink-0 font-code text-xs text-ink-3">{ri + 1}</span>}
+                  {rows.length > 1 && <span className="tnum shrink-0 text-xs text-ink-3">Line {ri + 1}</span>}
                   {r.map((i) => (
                     <span
                       key={i}
@@ -510,7 +534,7 @@ function Question({ item, locked, onCheck }: { item: Extract<BiteItem, { kind: '
                   key={i}
                   type="button"
                   disabled={locked || used.has(i)}
-                  onClick={() => setRows((rs) => rs.map((x, ri) => (ri === row ? [...x, i] : x)))}
+                  onClick={() => place(i)}
                   className={`bite-tile press ${used.has(i) ? 'bite-tile-used' : ''}`}
                 >
                   {w}
@@ -683,10 +707,10 @@ function PartDone({ p, score, style }: { p: BiteProps; score: PartScore; style: 
     return () => clearTimeout(t);
   }, [ticked]);
   return (
-    <div className="bite-done flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10 text-center" style={style} role="status">
+    <div className="bite-done flex min-h-dvh flex-col items-center justify-center gap-6 px-5 py-10 text-center max-md:gap-4 max-md:py-5" style={style} role="status">
       <motion.div initial={reduce ? false : { scale: 0.6, y: 30, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.45 }} className="relative">
         <span className="bite-burst" aria-hidden="true" />
-        <Pip mood="cheer" size={176} />
+        <Pip mood="cheer" size={p.guest ? 132 : 176} />
       </motion.div>
       <div>
         <p className="text-sm font-semibold tracking-wide text-white/80 uppercase">{p.lesson.title}</p>
@@ -721,17 +745,23 @@ function PartDone({ p, score, style }: { p: BiteProps; score: PartScore; style: 
       <div className="bite-week">
         <Week week={p.week} />
       </div>
+      {grew && p.streak <= 2 && <p className="-mt-3 text-sm text-white/85">One part a day keeps it going. One missed day a week is forgiven.</p>}
       <div className="flex w-full max-w-sm flex-col gap-2">
         <button type="button" autoFocus onClick={p.onNext} className="bite-go flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl text-base font-semibold">
           <Play className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" />
           {p.guest ? 'Save my streak' : finished ? 'Next lesson' : p.part + 1 === WRITE_PART ? 'Now write it yourself' : `Next part: ${PART_NAMES[p.part]}`}
         </button>
         {p.guest ? (
-          <p className="text-sm text-white/85">Make a free account and pick up right here, on any device.</p>
+          <>
+            <p className="text-sm text-white/85">Make a free account and pick up right here, on any device.</p>
+            <button type="button" onClick={p.onExit} className="press flex h-12 w-full items-center justify-center rounded-2xl text-[0.9375rem] font-medium text-white/85 hover:bg-black/20 hover:text-white">
+              Not yet, show me another lesson
+            </button>
+          </>
         ) : (
           <button type="button" onClick={p.onExit} className="press flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[0.9375rem] font-medium text-white/85 hover:bg-black/20 hover:text-white">
             <Home className="size-4" strokeWidth={1.75} aria-hidden="true" />
-            Done for today
+            Back to my path
           </button>
         )}
       </div>

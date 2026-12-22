@@ -86,12 +86,14 @@ function firstDiff(expected: string, got: string) {
   return null;
 }
 
+const allPass = (n: number) => (n === 1 ? 'The test passes.' : n === 2 ? 'Both tests pass.' : `All ${n} tests pass.`);
+
 export function gradeFeedback(grade: GradeResult, code = ''): { text: string; nailed: string[]; fix: string[] } {
   const total = grade.results.length;
   const passing = grade.results.filter((r) => r.passed).length;
   const nailed = passing ? [`${passing} of ${total} tests pass.`] : [];
   const notes = grade.notes ?? [];
-  if (grade.passed) return { text: [`All ${total} tests pass. Nice work.`, ...notes].join(' '), nailed: [`All ${total} tests pass.`], fix: notes };
+  if (grade.passed) return { text: [`${allPass(total)} Nice work.`, ...notes].join(' '), nailed: [allPass(total)], fix: notes };
 
   const fix: string[] = [];
   if (grade.bannedUsed.length)

@@ -150,7 +150,7 @@ export function DeleteAccount({ name, username, mastered, onDelete, onRestore, o
       const typed = WORD.slice(0, n);
       if (kw.current) kw.current.textContent = typed.slice(0, 3);
       if (rest.current) rest.current.textContent = typed.slice(3);
-      if (ghost.current) ghost.current.textContent = n ? WORD.slice(n) : 'hold to run';
+      if (ghost.current) ghost.current.textContent = n ? WORD.slice(n) : 'hold to delete';
     };
 
     const draw = () => {
@@ -333,7 +333,7 @@ export function DeleteAccount({ name, username, mastered, onDelete, onRestore, o
         </p>
         <h2 className="font-voice text-[clamp(1.625rem,5.4vw,2.125rem)] leading-[1.1] font-semibold tracking-[-0.04em]">Delete your account?</h2>
         <p className="mt-2 max-w-[34ch] text-[0.9375rem] text-ink-2">
-          {mastered > 0 ? `Your ${mastered} mastered lesson${mastered === 1 ? '' : 's'} and all saved progress go with it.` : 'Your sign-in and all saved progress go with it.'}
+          {mastered > 0 ? `Your ${mastered} finished lesson${mastered === 1 ? '' : 's'} and all saved progress go with it.` : 'Your sign-in and all saved progress go with it.'}
         </p>
         <button
           ref={btn}
@@ -367,7 +367,7 @@ export function DeleteAccount({ name, username, mastered, onDelete, onRestore, o
             <span ref={rest} />
             <span className="del-caret" />
             <span ref={ghost} className="text-[#555]">
-              hold to run
+              hold to delete
             </span>
           </span>
         </button>

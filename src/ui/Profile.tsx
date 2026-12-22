@@ -12,7 +12,7 @@ export interface ProfileInfo {
   hype: boolean;
   onVoice: () => void;
   name: string;
-  mastered: number;
+  done: number;
   total: number;
   username: string;
   admin: boolean;
@@ -45,7 +45,7 @@ export function ProfileMenu() {
   const p = useContext(ProfileContext);
   if (!p) return null;
   const initial = p.name.charAt(0).toUpperCase();
-  const pct = p.total ? Math.round((p.mastered / p.total) * 100) : 0;
+  const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
   return (
     <Menu.Root onOpenChange={(open) => open && p.onOpen?.()}>
       <Menu.Trigger
@@ -79,7 +79,7 @@ export function ProfileMenu() {
             <div className="flex items-center gap-2 text-sm">
               <Trophy className="size-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
               <span className="tnum">
-                {p.mastered} of {p.total} lessons mastered
+                {p.done} of {p.total} lessons done
               </span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-line-strong" aria-hidden="true">
@@ -89,7 +89,7 @@ export function ProfileMenu() {
               <div className="mt-3 flex items-center gap-2 text-sm text-ink-2">
                 <Gauge className="size-4" strokeWidth={1.75} aria-hidden="true" />
                 <span className="tnum">
-                  AI help today: ${p.usage.spentToday.toFixed(2)} of ${(p.usage.allowance + p.usage.bonus).toFixed(2)}
+                  Pip’s free help today: {Math.max(0, Math.round((1 - p.usage.spentToday / Math.max(0.01, p.usage.allowance + p.usage.bonus)) * 100))}% left
                 </span>
               </div>
             )}

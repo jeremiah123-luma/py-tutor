@@ -6,7 +6,7 @@ import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
 import { Week } from '../ui/Week';
-import { PARTS } from '../loop/bites';
+import { PARTS, partsDone } from '../loop/bites';
 import { PathView } from './PathView';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
@@ -18,6 +18,8 @@ export interface HomeScreenProps {
   name?: string;
   /** They had progress when they opened the app (says "Welcome back"). */
   returning?: boolean;
+  /** the first-run tutorial is on this screen */
+  touring?: boolean;
   concepts: Concept[];
   progress: Progress;
   /** Ordered sub-skill names per concept, for the mastery chart. */
@@ -68,13 +70,14 @@ const TINT: Record<string, string> = {
 const short = (c: Concept) => c.title.replace(' and objects', '');
 const EASE = [0.16, 1, 0.3, 1] as const;
 
-function MasteryChart({ names, state, quiz, delay }: { names: string[]; state: Progress['concepts'][ConceptId]; quiz: NonNullable<Progress['quiz']>[ConceptId]; delay: number }) {
+function LessonBars({ id, names, progress, quiz, delay }: { id: ConceptId; names: string[]; progress: Progress; quiz: NonNullable<Progress['quiz']>[ConceptId]; delay: number }) {
   const reduce = useReducedMotion();
   return (
     <div className="flex h-[4.75rem] items-end gap-1" aria-hidden="true">
       {names.map((n, i) => {
-        const s = state[n];
-        const h = s?.mastered ? 1 : s && s.attempts > 0 ? 0.45 : 0;
+        const parts = partsDone(progress, id, n);
+        const all = parts >= PARTS;
+        const h = all ? 1 : parts ? 0.2 + 0.2 * parts : progress.concepts[id]?.[n]?.attempts ? 0.3 : 0;
         const perfect = isPerfect(quiz?.[n]);
         return (
           <div key={n} className="flex h-full flex-1 flex-col justify-end">
@@ -91,7 +94,7 @@ function MasteryChart({ names, state, quiz, delay }: { names: string[]; state: P
               />
             ) : (
               <motion.span
-                className={`w-full origin-bottom rounded-[3px] ${s?.mastered ? 'bg-accent' : 'bg-accent/40'}`}
+                className={`w-full origin-bottom rounded-[3px] ${all ? 'bg-accent' : 'bg-accent/40'}`}
                 style={{ height: `${h * 100}%` }}
                 initial={reduce ? false : { scaleY: 0 }}
                 animate={{ scaleY: 1 }}
@@ -107,16 +110,16 @@ function MasteryChart({ names, state, quiz, delay }: { names: string[]; state: P
 
 /**
  * Every topic in one menu, in course order, each with how many lessons are
- * mastered. It grows out of its button, the topics slide in one after another, and the arrow turns.
+ * done. It grows out of its button, the topics slide in one after another, and the arrow turns.
  */
 function TopicsMenu({
   concepts,
-  mastered,
+  finished,
   total,
   onStart,
 }: {
   concepts: Concept[];
-  mastered: (id: ConceptId) => number;
+  finished: (id: ConceptId) => number;
   total: (id: ConceptId) => number;
   onStart: (id: ConceptId) => void;
 }) {
@@ -155,7 +158,7 @@ function TopicsMenu({
                     {g.items.map((c) => {
                       const Icon = ICONS[c.id] ?? BookOpen;
                       const i = n++;
-                      const done = mastered(c.id), of = total(c.id);
+                      const done = finished(c.id), of = total(c.id);
                       return (
                         <Menu.Item key={c.id} asChild onSelect={() => onStart(c.id)}>
                           <motion.div
@@ -168,7 +171,7 @@ function TopicsMenu({
                               <Icon className="size-4" strokeWidth={1.75} />
                             </span>
                             <span className="min-w-0 flex-1 truncate">{short(c)}</span>
-                            <span className={`tnum text-sm ${done === of && of > 0 ? 'text-ok' : 'text-ink-3'}`} aria-label={`${done} of ${of} mastered`}>
+                            <span className={`tnum text-sm ${done === of && of > 0 ? 'text-ok' : 'text-ink-3'}`} aria-label={`${done} of ${of} lessons done`}>
                               {done}/{of}
                             </span>
                           </motion.div>
@@ -227,12 +230,16 @@ export function HomeScreen(p: HomeScreenProps) {
     window.scrollTo({ top: 0 });
     if (then) requestAnimationFrame(() => requestAnimationFrame(then));
   };
+  // the tutorial points at the path, so it opens there
+  useEffect(() => {
+    if (p.touring && p.onLesson) setView('path');
+  }, [p.touring, p.onLesson]);
   const reduce = useReducedMotion();
   const perfectQuizzes = (id: ConceptId) => (p.subskills[id] ?? []).filter((s) => isPerfect(p.progress.quiz?.[id]?.[s])).length;
   // counted from the lesson list, so an old save under a renamed lesson can't show 4/3
-  const mastered = (id: ConceptId) => (p.subskills[id] ?? []).filter((s) => p.progress.concepts[id]?.[s]?.mastered).length;
+  const finished = (id: ConceptId) => (p.subskills[id] ?? []).filter((s) => partsDone(p.progress, id, s) >= PARTS).length;
   const started = Object.values(p.progress.concepts).some((c) => Object.keys(c).length > 0);
-  const nextUp = (c: Concept) => c.lessons.find((l) => !p.progress.concepts[c.id]?.[l.subskill]?.mastered) ?? c.lessons[0];
+  const nextUp = (c: Concept) => c.lessons.find((l) => partsDone(p.progress, c.id, l.subskill) < PARTS) ?? c.lessons[0];
   const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
   const headline = started ? 'Back at it.' : 'Learn Python.';
   const greeting = useGreeting(p.name ?? '', !!p.returning);
@@ -274,18 +281,18 @@ export function HomeScreen(p: HomeScreenProps) {
                   </span>
                 )}
                 <span className="text-md font-semibold tracking-[-0.02em]">{short(c)}</span>
-                {names.length > 0 && mastered(c.id) === names.length ? (
+                {names.length > 0 && finished(c.id) === names.length ? (
                   <span className="ml-auto flex items-center gap-1.5 text-sm font-medium text-ok">
                     <img src={uiArt('star')!} alt="" aria-hidden="true" draggable={false} className="topic-art size-7 object-contain" />
                     All {names.length} done
                   </span>
                 ) : (
                   <span className="tnum ml-auto text-sm text-ink-3">
-                    {mastered(c.id)}/{names.length}
+                    {finished(c.id)}/{names.length}
                   </span>
                 )}
               </span>
-              <MasteryChart names={names} state={p.progress.concepts[c.id] ?? {}} quiz={p.progress.quiz?.[c.id]} delay={0.5 + i * 0.1} />
+              <LessonBars id={c.id} names={names} progress={p.progress} quiz={p.progress.quiz?.[c.id]} delay={0.5 + i * 0.1} />
               <span className="flex w-full items-center gap-2 text-[0.9375rem] text-ink-2">
                 <span className="truncate">Next: {lower(nextUp(c).title)}</span>
                 <ArrowRight className="ml-auto size-4 shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100" strokeWidth={2} aria-hidden="true" />
@@ -300,7 +307,7 @@ export function HomeScreen(p: HomeScreenProps) {
                 <ListChecks className="size-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span className="font-medium">Practice questions</span>
                 <span className="tnum ml-auto text-sm text-ink-3">
-                  {perfectQuizzes(c.id)}/{names.length} perfect
+                  {perfectQuizzes(c.id) > 0 && `${perfectQuizzes(c.id)} of ${names.length} quick checks perfect`}
                 </span>
               </button>
             )}
@@ -313,7 +320,7 @@ export function HomeScreen(p: HomeScreenProps) {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 bg-paper [transform:translateZ(0)] md:bg-paper/80 md:backdrop-blur-xl">
         <TopBar crumbs={['Home']} />
-        <nav aria-label="Sections" data-tour="home-sections" className="flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
+        <nav aria-label="Sections" data-tour="home-sections" className="tabs-fade flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
           {p.onLesson ? (
             <>
               <button onClick={() => show('path')} aria-current={view === 'path' ? 'page' : undefined} className={`tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] ${view === 'path' ? 'font-medium' : 'text-ink-2 hover:text-ink'}`}>
@@ -328,7 +335,7 @@ export function HomeScreen(p: HomeScreenProps) {
               <Home className="size-4" strokeWidth={1.75} aria-hidden="true" /> Home
             </span>
           )}
-          <TopicsMenu concepts={p.concepts} mastered={mastered} total={(id) => (p.subskills[id] ?? []).length} onStart={p.onStart} />
+          <TopicsMenu concepts={p.concepts} finished={finished} total={(id) => (p.subskills[id] ?? []).length} onStart={p.onStart} />
           <button onClick={p.onDrill} disabled={!p.onDrill} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
             <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Practice test
           </button>
@@ -476,7 +483,7 @@ export function HomeScreen(p: HomeScreenProps) {
               <button onClick={p.daily.onOpen} className="lift press flex w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-4 text-left hover:border-line-strong">
                 <Flame className={`size-8 shrink-0 ${p.daily.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={1.75} aria-hidden="true" />
                 <span className="min-w-[11rem] flex-1">
-                  <span className="block text-md font-semibold">{p.daily.doneToday ? 'Done for today' : 'Today: about 3 minutes'}</span>
+                  <span className="block text-md font-semibold">{p.daily.doneToday ? 'Today counts. Nice!' : 'Today: about 3 minutes'}</span>
                   <span className="block text-sm text-ink-2">
                     {p.daily.streak > 0 ? `${p.daily.streak}-day streak · ` : ''}
                     {p.daily.doneToday ? 'Next: ' : ''}
@@ -520,7 +527,7 @@ export function HomeScreen(p: HomeScreenProps) {
                 <img src={uiArt('stopwatch')!} alt="" aria-hidden="true" draggable={false} className="topic-art -my-1.5 size-12 object-contain" />
                 <span className="text-md font-semibold tracking-[-0.02em]">Practice test</span>
               </span>
-              <span className="text-[0.9375rem] text-ink-2">18 questions in 90 minutes. It starts easy and ends hard. No tutor, no hints.</span>
+              <span className="text-[0.9375rem] text-ink-2">18 questions in 90 minutes, from the whole course. Best once you’ve finished the path. No help from Pip.</span>
               <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
                 Start it
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />

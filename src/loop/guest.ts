@@ -12,6 +12,8 @@ export interface Guest {
   /** the first part was finished */
   done: boolean;
   day: string;
+  /** first parts of other lessons they finished before this one */
+  also?: { concept: ConceptId; subskill: string }[];
 }
 
 const KEY = 'py-tutor.guest';
@@ -45,5 +47,6 @@ export function clearGuest(): void {
 export function withGuest(p: Progress, g: Guest): Progress {
   const place = p.updatedAt ? p : withLast(p, g.concept, g.subskill, 'define');
   if (!g.done) return place;
-  return withPart(withDay(place, /^\d{4}-\d\d-\d\d$/.test(g.day) ? g.day : dayKey(), `${g.concept}/${g.subskill}`), g.concept, g.subskill, 1);
+  const kept = (Array.isArray(g.also) ? g.also : []).reduce((q, x) => withPart(q, x.concept, x.subskill, 1), place);
+  return withPart(withDay(kept, /^\d{4}-\d\d-\d\d$/.test(g.day) ? g.day : dayKey(), `${g.concept}/${g.subskill}`), g.concept, g.subskill, 1);
 }

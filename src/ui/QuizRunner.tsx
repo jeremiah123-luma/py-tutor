@@ -12,10 +12,11 @@ import { checkShort } from '../loop/drill';
 import { QuestionCard, type ShortAnswer } from './QuestionCard';
 import { cheerFor, emojiSrc } from './cheer';
 import { motion, useReducedMotion } from 'motion/react';
-import { Button, Spinner } from './primitives';
+import { Button } from './primitives';
 import type { QuizHelpExtra, QuizHelpMode } from '../loop/quizHelp';
 import { TutorText } from './Conversation';
 import { PipFace } from './Pip';
+import { ChatThinking } from './Glow';
 
 export interface QuizRunnerProps {
   questions: DrillQuestion[];
@@ -193,7 +194,11 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     if (!canNext) return;
     // The box or choice he just used is locked now, and a browser sends no keys to a locked control that still has
     // the focus: put the focus on Next, so Enter works.
-    const raf = requestAnimationFrame(() => nextBtn.current?.focus({ preventScroll: true }));
+    const raf = requestAnimationFrame(() => {
+      nextBtn.current?.focus({ preventScroll: true });
+      // the why and Next open under the answers: bring them up if they landed below the screen
+      nextBtn.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
     return () => cancelAnimationFrame(raf);
   }, [canNext, i]);
   useEffect(() => {
@@ -361,7 +366,6 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
             <p className="flex items-center gap-2 text-sm font-medium text-accent">
               <PipFace size={22} />
               Pip
-              {open.busy && <Spinner />}
             </p>
             <button type="button" onClick={stopAid} aria-label="Close Pip’s chat" className="press grid size-8 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink">
               <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -379,6 +383,11 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
                 ),
               )}
             </ol>
+          )}
+          {open.busy && open.turns[open.turns.length - 1]?.role !== 'tutor' && (
+            <div className="mb-3">
+              <ChatThinking />
+            </div>
           )}
           {!open.busy && chips.length > 0 && (
             <div className="mb-3 flex flex-wrap gap-2">

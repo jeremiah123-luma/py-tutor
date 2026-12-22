@@ -1,15 +1,17 @@
 import { FilePreview } from './FilePreview';
 import { whatDiffered } from './QuestionCard';
-import { useState } from 'react';
-import { CircleCheck, CircleX, EyeOff } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CircleCheck, CircleX } from 'lucide-react';
 import type { GradeResult, RunResult } from '../types';
 
 /** Makes spaces and newlines visible so "expected vs got" differences are obvious. */
 function Visible({ text }: { text: string }) {
   const parts: React.ReactNode[] = [];
   let i = 0;
-  for (const line of text.split('\n')) {
-    if (i > 0) parts.push(<span key={`n${i}`} className="text-ink-3" aria-label="new line">↵{'\n'}</span>);
+  const lines = text.split('\n');
+  for (const line of lines) {
+    // only a blank line needs a mark: every other line break can be seen
+    if (i > 0) parts.push(lines[i - 1] === '' ? <span key={`n${i}`} className="text-ink-3" aria-label="blank line">↵{'\n'}</span> : '\n');
     line.split(/( )/).forEach((seg, j) =>
       parts.push(
         seg === ' ' ? (
@@ -26,6 +28,9 @@ function Visible({ text }: { text: string }) {
 
 export function TestResults({ grade, outdated }: { grade: GradeResult; /** the code changed since this check */ outdated?: boolean }) {
   const passed = grade.results.filter((r) => r.passed).length;
+  // code that can't run stops every test the same way: say it once
+  const failing = grade.results.filter((r) => !r.passed);
+  const stopped = failing.length > 1 && failing[0].error && !failing[0].checkFailed && failing.every((r) => r.error === failing[0].error) ? failing[0].error : null;
   return (
     <div className="flex flex-col gap-3">
       {outdated && (
@@ -46,6 +51,12 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
           solve it without that.
         </p>
       )}
+      {stopped && (
+        <div className="rounded-lg bg-surface-2 px-3 py-2.5">
+          <p className="font-code text-[13px] break-words text-err">{stopped}</p>
+          <p className="mt-1 text-sm text-ink-2">Python stopped here, so {failing.length === grade.results.length ? 'no test could finish' : 'these tests couldn’t finish'}. Fix this one thing first.</p>
+        </div>
+      )}
       <ul className="flex flex-col divide-y divide-line">
         {grade.results.map((r) => (
           <li key={r.name} className="py-2.5 first:pt-0">
@@ -56,13 +67,8 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
                 <CircleX className="size-4 shrink-0 text-err" strokeWidth={1.75} aria-label="failed" />
               )}
               <span className={r.passed ? 'text-ink-2' : 'font-medium text-ink'}>{r.name}</span>
-              {r.hidden && (
-                <span className="ml-auto inline-flex items-center gap-1 text-xs text-ink-3">
-                  <EyeOff className="size-3.5" strokeWidth={1.75} /> hidden test
-                </span>
-              )}
             </div>
-            {!r.passed && (r.expected != null || r.got != null) && (
+            {!r.passed && !stopped && (r.expected != null || r.got != null) && (
               <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
                 {(
                   [
@@ -79,7 +85,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
                 ))}
               </div>
             )}
-            {!r.passed && r.expected && r.got && (() => {
+            {!r.passed && !stopped && r.expected && r.got && (() => {
               // point at the exact words that differ, so "it prints the same thing" is easy to check
               const off = whatDiffered(r.got, r.expected);
               return off.length ? (
@@ -95,7 +101,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
                 </p>
               ) : null;
             })()}
-            {r.error && (
+            {r.error && !stopped && (
               <p className={`mt-1.5 pl-6 text-[13px] break-words ${r.checkFailed ? 'font-ui text-fix' : 'font-code text-err'}`}>{r.error}</p>
             )}
           </li>
@@ -166,6 +172,13 @@ function InputLine({ onAnswer }: { onAnswer: (line: string) => void }) {
 export function Console({ run, grade, gradeOutdated, programInput, onProgramInputChange, running, showInput = true, onAnswerInput }: ConsoleProps) {
   const [tab, setTab] = useState<'output' | 'tests'>(grade ? 'tests' : 'output');
   const activeTab = grade ? tab : 'output';
+  // Run shows what it printed, Check shows the tests, whichever tab was open before
+  const was = useRef({ run, grade });
+  useEffect(() => {
+    if (grade && grade !== was.current.grade) setTab('tests');
+    else if (run && run !== was.current.run) setTab('output');
+    was.current = { run, grade };
+  }, [run, grade]);
   const waiting = !!run?.needsInput && !!onAnswerInput;
   return (
     <section aria-label="Console" className="flex min-h-0 flex-col">
@@ -189,7 +202,7 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
             {label}
           </button>
         ))}
-        {run && !running && (
+        {run && !running && activeTab === 'output' && (
           <span
             key={`${run.ms}-${run.stdout.length}`}
             className={`console-chip tnum ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
