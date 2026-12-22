@@ -133,10 +133,10 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
   await page.getByRole('button', { name: 'Check my code' }).click();
   await page.waitForTimeout(500);
   expect(gradeCalls).toBe(0);
-  await page.getByRole('button', { name: 'Ask the tutor about this' }).click();
+  await page.getByRole('button', { name: 'Ask Pip about this' }).click();
   await expect(page.getByText('Line 3 prints the wrong thing.')).toBeVisible();
   expect(gradeCalls).toBe(1);
-  await expect(page.getByRole('button', { name: 'Ask the tutor about this' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ask Pip about this' })).toHaveCount(0);
   gradeCalls = 0;
 
   // Fix it: real Pyodide grading passes. Editing first marks the old results as out of date.
@@ -191,7 +191,7 @@ test('exam drill: answer, finish, score', async ({ page }) => {
   await unlock(page);
   await page.getByRole('button', { name: 'Practice test', exact: true }).click();
   // the start screen first: the clock doesn't run until they press Start
-  await expect(page.getByRole('heading', { name: '18 questions. 90 minutes.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Practice test', exact: true })).toBeVisible();
   await expectFitsScreen(page, 'exam start');
   await expect(page.getByLabel('time left')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start the clock' }).click();

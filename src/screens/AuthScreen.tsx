@@ -12,6 +12,10 @@ import { useScreenReveal } from '../ui/pageTransition';
 import { addPasskey, passkeysSupported, restorableUntil, restoreAccount, signIn, signInWithGoogle, signInWithPasskey, checkSignUp, signUp, type Account } from '../loop/api';
 import { GoogleButton } from '../ui/GoogleButton';
 import { toast } from 'sonner';
+import { Pip } from '../ui/Pip';
+import { loadGuest, type Guest } from '../loop/guest';
+import type { RunResult } from '../types';
+import { Welcome } from './Welcome';
 
 type Tab = 'signin' | 'signup';
 
@@ -40,12 +44,15 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
 
 const passkeyCancelled = (e: unknown) => ['NotAllowedError', 'AbortError'].includes((e as Error)?.name);
 
-export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | Promise<void> }) {
-  const [tab, setTab] = useState<Tab>('signin');
+export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account) => void | Promise<void>; /** for the first short lesson, before there is an account */ run: (code: string, files?: Record<string, string>) => Promise<RunResult>; warm: () => void }) {
+  // a short part finished before signing up (now, or on an earlier visit): the account they make keeps it
+  const [guest, setGuest] = useState<Guest | null>(loadGuest);
+  const [trying, setTrying] = useState(false);
+  const [tab, setTab] = useState<Tab>(() => (loadGuest() ? 'signup' : 'signin'));
   const [busy, setBusy] = useState<'' | 'form' | 'passkey' | 'google'>('');
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
   const [offer, setOffer] = useState<Account | null>(null); // just signed up: offer a passkey
-  const [f, setF] = useState({ name: '', username: '', password: '' });
+  const [f, setF] = useState(() => ({ name: loadGuest()?.name ?? '', username: '', password: '' }));
   // Create account is two pages: username and password, then the name
   const [page, setPage] = useState<'account' | 'name'>('account');
   const naming = tab === 'signup' && page === 'name';
@@ -64,6 +71,14 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
   };
   const err = (field: string) => (error?.field === field ? error.text : undefined);
 
+  const create = async () => {
+    const { user } = await signUp(f);
+    if (canPasskey) {
+      void distortionWave(cardRef.current, { origin: recentTap(), tone: 'success' });
+      setOffer(user);
+    } else await welcome(user);
+  };
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy('form');
@@ -72,13 +87,11 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
       if (tab === 'signin') await welcome((await signIn({ username: f.username, password: f.password })).user);
       else if (page === 'account') {
         await checkSignUp({ username: f.username, password: f.password });
-        setPage('name');
+        // Pip already asked their name
+        if (guest?.name) await create();
+        else setPage('name');
       } else {
-        const { user } = await signUp(f);
-        if (canPasskey) {
-          void distortionWave(cardRef.current, { origin: recentTap(), tone: 'success' });
-          setOffer(user);
-        } else await welcome(user);
+        await create();
       }
     } catch (x) {
       const field = (x as { field?: string }).field;
@@ -121,6 +134,26 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
     setBusy('');
   }
 
+  if (trying)
+    return (
+      <Welcome
+        run={run}
+        warm={warm}
+        onSignIn={() => {
+          setTrying(false);
+          setTab('signin');
+        }}
+        onSave={(g) => {
+          setGuest(g);
+          setF((x) => ({ ...x, name: g.name }));
+          setTab('signup');
+          setPage('account');
+          setTrying(false);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+
   return (
     <main ref={revealRef} className="flex min-h-dvh flex-col">
       <div className="flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center border-b border-line pt-[env(safe-area-inset-top)] pr-[max(1rem,env(safe-area-inset-right))] pl-[max(1rem,env(safe-area-inset-left))]">
@@ -132,8 +165,14 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
             <img key={name} src={`/art/o-${name}.webp`} alt="" draggable={false} />
           ))}
         </div>
-        <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">Learn Python.</h1>
-        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">From your first variable to classes and exceptions, with extra depth on dictionaries, files, and classes. It coaches you, it never writes your code.</p>
+        <Pip mood={guest?.done ? 'cheer' : 'wave'} size={132} className="mx-auto mb-3" />
+        <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">{guest?.done ? `Keep it going${guest.name ? `, ${guest.name.split(/\s+/)[0]}` : ''}!` : 'Learn Python.'}</h1>
+        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
+        {!guest?.done && (
+          <button type="button" onClick={() => setTrying(true)} className="fun chunky mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-2xl px-7 text-lg font-semibold">
+            Try a lesson, no account
+          </button>
+        )}
         <button type="button" onClick={() => setIntro(true)} className="mt-4 text-sm font-medium text-[#111] underline underline-offset-4 hover:text-[#5b21b6]">
           What is py-tutor?
         </button>
@@ -173,11 +212,12 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                     <p className="text-sm text-ink-3">
                       Step 2 of 2 · <span className="text-ink-2">@{f.username.trim().toLowerCase()}</span>
                     </p>
-                    <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em]">
-                      What should we call you? <span className="wave-hand" aria-hidden="true">👋</span>
-                    </h2>
+                    <div className="mt-2 flex items-end gap-3">
+                      <Pip mood="wave" size={84} className="shrink-0" />
+                      <h2 className="fun pb-2 text-2xl leading-tight font-semibold">Hi, I’m Pip. What should I call you?</h2>
+                    </div>
                   </div>
-                  <Field id="name" label="Your name" hint="The tutor uses it when it talks to you. You can use just your first name." error={err('name')}>
+                  <Field id="name" label="Your name or nickname" hint="A first name or a nickname is perfect. I’ll use it when we talk." error={err('name')}>
                     <input id="name" name="name" autoComplete="name" autoFocus value={f.name} onChange={set('name')} aria-invalid={!!err('name')} className={inputCls} />
                   </Field>
                 </div>
@@ -229,7 +269,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
                 disabled={!!busy || !f.username.trim() || !f.password || (naming && !f.name.trim())}
                 className="justify-center"
               >
-                {tab === 'signin' ? 'Sign in' : naming ? 'Create account' : 'Continue'}
+                {tab === 'signin' ? 'Sign in' : naming || guest?.name ? 'Create account' : 'Continue'}
               </Button>
               {naming && (
                 <Button
@@ -291,7 +331,8 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (u: Account) => void | 
           onDone={(how) => {
             markIntroSeen();
             setIntro(false);
-            if (how !== 'skip') {
+            if (how === 'start') setTrying(true);
+            else if (how !== 'skip') {
               setTab(how === 'signin' ? 'signin' : 'signup');
               setError(null);
             }

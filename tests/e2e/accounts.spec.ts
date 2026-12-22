@@ -1,7 +1,7 @@
 // Onboarding end to end: sign up (no class code), add a passkey, sign back in with only the passkey,
 // the first-run tour, and the "You hit your cap" pop-up through to the admin approving more.
 import { expect, test } from '@playwright/test';
-import { E2E } from './account';
+import { E2E, openWhole } from './account';
 
 const local = !process.env.E2E_URL || process.env.E2E_URL.startsWith('http://localhost');
 const shot = (name: string) => `test-results/onboarding-${name}-${test.info().project.name}.png`;
@@ -45,7 +45,7 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
   await page.screenshot({ path: shot('2-create-account') });
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   // page 2: the name
-  await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Hi, I’m Pip. What should I call you?' })).toBeVisible();
   await expect(page.getByLabel('Your name')).toBeFocused();
   await page.waitForTimeout(500);
   await page.screenshot({ path: shot('2b-your-name') });
@@ -59,11 +59,11 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
 
   // First-run tour on home.
   const tour = page.getByRole('dialog');
-  await expect(tour.getByText('Welcome to py-tutor')).toBeVisible();
+  await expect(tour.getByText('Hi, I’m Pip')).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: shot('4-tour-welcome') });
   await tour.getByRole('button', { name: 'Next' }).click();
-  await expect(tour.getByText('Your profile')).toBeVisible();
+  await expect(tour.getByText('Start here')).toBeVisible();
   await page.waitForTimeout(400);
   await page.screenshot({ path: shot('5-tour-spotlight') });
   await tour.getByRole('button', { name: /Skip/ }).click();
@@ -115,7 +115,7 @@ test('hitting the cap: pop-up, Ask for more, admin approves', async ({ page, bro
     r.fulfill({ status: 402, json: { error: 'cap', usage: { date: '', spentToday: 0.21, allowance: 0.2, bonus: 0, capped: true, active: 5, monthSpent: 3, budget: 30, admin: false } } }),
   );
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   const next = page.getByRole('button', { name: 'Next', exact: true });
   for (let k = 0; k < 10 && !(await page.getByRole('button', { name: 'Show me an example' }).isVisible()); k++) await next.click();
   await page.getByRole('button', { name: 'Show me an example' }).click();

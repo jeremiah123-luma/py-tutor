@@ -1,7 +1,7 @@
 // Pictures of the Learn slides with the lesson art, for looking at by eye. Only runs when asked:
 //   E2E_SHOTS=1 npx playwright test tests/e2e/art-shots.spec.ts
 import { expect, test } from '@playwright/test';
-import { signInApi, skipTour } from './account';
+import { openWhole, signInApi, skipTour } from './account';
 
 test.skip(!process.env.E2E_SHOTS, 'set E2E_SHOTS=1 to take the lesson art pictures');
 
@@ -34,7 +34,7 @@ test('learn slides with lesson art', async ({ page }, info) => {
   await page.waitForTimeout(1200);
   await page.screenshot({ path: `test-results/art-feedback-${info.project.name}.png` });
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await expect(page.getByLabel('Lesson slides')).toBeVisible();
   await page.waitForTimeout(1600);
   await page.screenshot({ path: `test-results/art-slide-1-${info.project.name}.png` });

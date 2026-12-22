@@ -1,7 +1,7 @@
 // Screenshots of every screen a student sees, for a design review. Only runs when asked:
 //   E2E_UXTOUR=1 npx playwright test tests/e2e/ux-tour.spec.ts
 import { expect, test, type Page } from '@playwright/test';
-import { signInApi, skipTour } from './account';
+import { openWhole, signInApi, skipTour } from './account';
 
 test.skip(!process.env.E2E_UXTOUR, 'set E2E_UXTOUR=1 to take the review screenshots');
 test.setTimeout(5 * 60_000);
@@ -36,7 +36,7 @@ test('every screen', async ({ page }, info) => {
   await page.keyboard.press('Escape');
 
   // a lesson, every step
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await page.waitForTimeout(1500);
   await shot('learn', false);
   await tab('Example');

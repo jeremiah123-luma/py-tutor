@@ -176,7 +176,7 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
           </Button>
         )}
       </div>
-      {context && <p className="-mt-2 text-xs text-ink-3">Your code and your last few messages with the tutor come along, so we can see what happened.</p>}
+      {context && <p className="-mt-2 text-xs text-ink-3">Your code and your last few messages with Pip come along, so we can see what happened.</p>}
     </form>
   );
 }

@@ -433,8 +433,8 @@ export class Session {
             : e instanceof ServerError
               ? e.status === 429
                 ? (e.said ?? 'One question at a time. Wait a moment, then ask again.')
-                : 'The tutor hit a problem on our side, not yours. Try again in a moment.'
-              : "I couldn't reach the tutor just now. Check your connection and try again.";
+                : 'Something broke on our side, not yours. Try again in a moment.'
+              : "I can’t connect just now. Check your connection and try again.";
       const broke = m !== 'locked' && m !== 'cap';
       if (broke) noteError(`tutor: ${m}`);
       // a reply that failed gets a card under it to report it in one tap
@@ -584,7 +584,7 @@ export class Session {
     this.finishDoit(lastGrade.passed);
   }
 
-  /** "Ask the tutor about this": only when he taps it does the tutor (AI, uses credits) explain the last failed check. */
+  /** "Ask Pip about this": only when he taps it does the tutor (AI, uses credits) explain the last failed check. */
   async explainCheck() {
     const grade = this.state.lastGrade;
     if (!grade || grade.passed || this.state.gradeExplained || this.state.step !== 'doit' || this.state.busy !== 'idle') return;

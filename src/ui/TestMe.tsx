@@ -26,7 +26,7 @@ export function TestMe({ topics, initial, onMake }: { topics: { id: ConceptId; t
       <label htmlFor="test-me" className="text-md font-semibold tracking-[-0.02em]">
         Test me on…
       </label>
-      <p className="mt-1 text-sm text-ink-2">The tutor writes a fresh problem, and it gets harder as you pass them.</p>
+      <p className="mt-1 text-sm text-ink-2">I’ll write you a fresh problem, and it gets harder as you pass them.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <input
           id="test-me"

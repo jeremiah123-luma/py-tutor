@@ -163,8 +163,8 @@ function askTab(ask: { current?: (q: CodeQuote) => void }): Extension {
         this.tab.dataset.jump = this.shown ? '0' : '1';
         this.tab.style.transform = `translateY(${Math.round(y)}px)`;
         this.label.textContent = selected ? 'Ask about this' : 'Ask';
-        this.tab.setAttribute('aria-label', selected ? 'Ask the tutor about the selected code' : `Ask the tutor about line ${q.fromLine}`);
-        this.tab.title = selected ? 'Ask the tutor about the selected code' : `Ask the tutor about line ${q.fromLine}`;
+        this.tab.setAttribute('aria-label', selected ? 'Ask Pip about the selected code' : `Ask Pip about line ${q.fromLine}`);
+        this.tab.title = selected ? 'Ask Pip about the selected code' : `Ask Pip about line ${q.fromLine}`;
         this.tab.tabIndex = 0;
         this.tab.dataset.on = '1';
         this.shown = true;

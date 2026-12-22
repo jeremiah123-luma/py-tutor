@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { concepts, conceptOrder } from '../../src/curriculum';
 import { quizFor } from '../../src/curriculum/quiz';
 import type { DrillQuestion } from '../../src/types';
-import { signInApi, skipTour, typeCode } from './account';
+import { openWhole, signInApi, skipTour, typeCode } from './account';
 
 test.skip(!process.env.E2E_SWEEP, 'set E2E_SWEEP=1 to run the full-course sweep');
 test.setTimeout(60 * 60_000);
@@ -38,7 +38,7 @@ test('every lesson works end to end', async ({ page }) => {
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
 
   const order = conceptOrder.flatMap((id) => concepts[id]!.lessons.map((l, i) => ({ id, i, l })));
   for (const { id, i, l } of order) {

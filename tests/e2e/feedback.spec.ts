@@ -1,7 +1,7 @@
 // Feedback end to end: the page in the profile menu, the card the tutor opens when a student reports a glitch, the
 // card under a reply that failed, and the admin's inbox. Also: a stumble on the server is retried quietly.
 import { expect, test, type Page } from '@playwright/test';
-import { signInApi, skipTour } from './account';
+import { openWhole, signInApi, skipTour } from './account';
 
 const SEP = '␞';
 const meta = (extra = {}) => JSON.stringify({ verdict: 'none', nailed: [], fix: [], highlightLines: [], next: 'stay', ...extra });
@@ -25,7 +25,7 @@ async function start(page: Page, tutor: (n: number) => { status: number; body: s
   await page.locator('#splash').waitFor({ state: 'detached' }).catch(() => {}); // the start-up animation is over
 }
 const tryIt = async (page: Page) => {
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
 };
 
@@ -92,7 +92,7 @@ test('a reply that fails twice says it is on our side and offers to report it; o
   await expect(page.getByRole('region', { name: 'Send feedback' })).toHaveCount(0);
   await composer.fill('second question');
   await composer.press('ControlOrMeta+Enter');
-  await expect(page.getByText('The tutor hit a problem on our side, not yours. Try again in a moment.')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Something broke on our side, not yours. Try again in a moment.')).toBeVisible({ timeout: 15_000 });
   const card = page.getByRole('region', { name: 'Send feedback' });
   await expect(card.getByText('Report this to us')).toBeVisible();
   await card.getByRole('textbox').fill('the tutor would not answer');

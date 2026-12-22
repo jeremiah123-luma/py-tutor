@@ -1,7 +1,7 @@
 // The screenshot capture button, a picture dragged into the message box, and a practice test picked back up after the page closes.
 import { expect, test, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
-import { signInApi, skipTour } from './account';
+import { openWhole, signInApi, skipTour } from './account';
 
 const SEP = '␞';
 const asks: any[] = [];
@@ -19,7 +19,7 @@ async function home(page: Page) {
 }
 async function tryIt(page: Page) {
   await home(page);
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
 }
 /** How bright and how varied the sent picture is: a blank or black capture has no spread. */

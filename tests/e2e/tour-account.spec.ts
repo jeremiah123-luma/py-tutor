@@ -21,7 +21,7 @@ test('signing in somewhere new doesn’t start the tutorial over', async ({ brow
   await pa.goto('/');
   await pa.getByRole('button', { name: 'Skip intro' }).click();
   const tour = pa.getByRole('dialog');
-  await expect(tour.getByText('Welcome to py-tutor')).toBeVisible();
+  await expect(tour.getByText('Hi, I’m Pip')).toBeVisible();
   await tour.getByRole('button', { name: /Skip/ }).click();
   await expect(pa.getByRole('dialog')).toHaveCount(0);
   await expect.poll(async () => (await (await pa.request.get('/api/me')).json()).user.tours).toEqual(expect.arrayContaining(['intro', 'home']));

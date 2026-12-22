@@ -21,6 +21,7 @@ import { StepTrack, type JumpTarget } from '../ui/StepTrack';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 import { codeOnScreen, isWriting, runFilesFor, showsOwnCode } from '../loop/engine';
+import { sceneFor } from '../curriculum/scenes';
 
 export interface LessonScreenProps {
   /** The Learn slide he stopped on, and a way to save it as he moves. */
@@ -28,7 +29,7 @@ export interface LessonScreenProps {
   onSlide?: (i: number) => void;
   /** Where a half-finished Quick check is kept on this device. */
   quizSaveKey?: string;
-  /** Open with the Ask the tutor panel showing (a question asked from Home). */
+  /** Open with the Ask Pip panel showing (a question asked from Home). */
   startAsk?: boolean;
   session: SessionState;
   concept: Concept;
@@ -52,7 +53,7 @@ export interface LessonScreenProps {
   /** He typed the value an input() was waiting for. */
   onAnswerInput?: (line: string) => void;
   onCheck: () => void;
-  /** Ask the tutor (AI, uses today's AI help) to explain the last failed check. */
+  /** Ask Pip (AI, uses today's AI help) to explain the last failed check. */
   onExplainCheck?: () => void;
   onSend: (text: string, extra?: { quote?: CodeQuote; shot?: Shot }) => void;
   /** Where a half-typed message to the tutor is kept on this device. */
@@ -80,6 +81,8 @@ export interface LessonScreenProps {
   quiz?: DrillQuestion[];
   /** A Quick check's first-pass score, to save. */
   onQuizScore?: (right: number, of: number) => void;
+  /** Short lessons: the part that follows Try it, shown once it passes. */
+  nextPart?: { label: string; part: number; go: () => void };
   /** Where the Quick check's last button goes, and what it says. */
   quizDoneLabel?: string;
 }
@@ -104,18 +107,20 @@ export function LessonScreen(p: LessonScreenProps) {
     () => termsBySlide(concept.id, toSlides(lesson.define), concept.lessons.slice(0, session.lessonIndex).flatMap((l) => toSlides(l.define))),
     [concept, lesson, session.lessonIndex],
   );
-  // A question asked from Home opens here with the Ask the tutor panel already showing it.
+  // A question asked from Home opens here with the Ask Pip panel already showing it.
   const [askOpen, setAskOpen] = useState(!!p.startAsk);
+  // short lessons: Try it shows its place among the four parts; "All steps" brings the lesson's own tabs back
+  const [whole, setWhole] = useState(false);
   const mounted = useRef(false);
   // Any step change (or switching lessons) closes the player, so its line never fights the walkthrough's.
   useEffect(() => {
     setPlayer(null);
-    if (mounted.current) setAskOpen(false); // the Ask the tutor drawer belongs to the step he opened it on
+    if (mounted.current) setAskOpen(false); // the Ask Pip drawer belongs to the step he opened it on
     mounted.current = true;
   }, [session.step, session.lessonIndex]);
   const ownCode = showsOwnCode(session.step);
   const onPlayerLine = useCallback((l: number) => setPlayerLine(l), []);
-  // Escape closes the Ask the tutor panel
+  // Escape closes the Ask Pip panel
   useEffect(() => {
     if (!askOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setAskOpen(false);
@@ -189,9 +194,25 @@ export function LessonScreen(p: LessonScreenProps) {
         {p.extra ? (
           <div className="border-b border-line" />
         ) : (
+          p.nextPart && !whole && (writing || session.step === 'check' || session.step === 'mastered') ? (
+          <div data-tour="lesson-steps" className="write-bar flex items-center gap-3 border-b border-line px-4 py-2.5">
+            <p className="shrink-0 text-sm text-ink-2">
+              Part {p.nextPart.part} of 4 <span className="font-semibold text-ink">· Write it</span>
+            </p>
+            <ol className="flex min-w-0 flex-1 gap-1.5" aria-label={`Part ${p.nextPart.part} of 4`}>
+              {[1, 2, 3, 4].map((k) => (
+                <li key={k} className={`h-1.5 flex-1 rounded-full ${k < p.nextPart!.part || (k === p.nextPart!.part && session.step !== 'doit') ? 'bg-accent' : k === p.nextPart!.part ? 'bg-accent/45' : 'bg-line-strong'}`} />
+              ))}
+            </ol>
+            <button type="button" onClick={() => setWhole(true)} className="press shrink-0 rounded-lg px-2 py-1 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">
+              All steps
+            </button>
+          </div>
+          ) : (
           <div data-tour="lesson-steps" className="border-b border-line px-2 md:px-3">
             <StepTrack step={session.step} onJump={p.onJump} seen={session.seen} hasQuiz={!!p.quiz?.length} />
           </div>
+          )
         )}
       </header>
 
@@ -214,6 +235,7 @@ export function LessonScreen(p: LessonScreenProps) {
             start={p.slideStart}
             onSlide={p.onSlide}
             art={lessonArt(concept.id, lesson.subskill)}
+            scene={sceneFor(concept.id, lesson.subskill)}
             tutor={askOpen ? <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder="Ask anything…" autoFocus /> : null}
             onCloseAsk={() => setAskOpen(false)}
             terms={slideTerms}
@@ -250,6 +272,7 @@ export function LessonScreen(p: LessonScreenProps) {
             lastClean={session.lastClean}
             passReason={session.passReason}
             onQuiz={p.quiz?.length && p.onJump ? () => p.onJump!('quiz') : undefined}
+            nextPart={p.nextPart}
             more={p.more}
             onMore={p.onMore}
             starred={p.starred}
@@ -334,10 +357,10 @@ export function LessonScreen(p: LessonScreenProps) {
                   onClick={p.onExplainCheck}
                   disabled={session.busy !== 'idle'}
                   icon={<MessageCircleQuestion className="size-4" strokeWidth={1.75} />}
-                  aria-label="Ask the tutor about this"
-                  title="Ask the tutor about this (uses AI help)"
+                  aria-label="Ask Pip about this"
+                  title="Ask Pip about this (uses AI help)"
                 >
-                  <span className="hidden sm:inline">Ask the tutor about this</span>
+                  <span className="hidden sm:inline">Ask Pip about this</span>
                 </Button>
               )}
               {p.onMore && p.more && p.more.on < p.more.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (

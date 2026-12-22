@@ -81,7 +81,7 @@ export const INTRO_SCENES: IntroScene[] = [
     exit: 'split',
     fx: 'squeeze',
     lines: ['One', 'screen.'],
-    sub: 'The lesson, the editor, the tests, and the tutor, side by side.',
+    sub: 'The lesson, the editor, the tests, and Pip, side by side.',
   },
   {
     id: 'one-sub',

@@ -69,11 +69,21 @@ export async function overview(page: Page) {
   });
 }
 
-/** Open a lesson from the path on Home: tap its stone, then the button in the card under it. */
+/** Open a lesson whole (its own six steps) from the path on Home: tap its stone, then the link in the card under it. */
 export async function openLesson(page: Page, title: string) {
   const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const go = page.getByRole('button', { name: new RegExp(`: ${esc}$`, 'i') });
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor(); // the path is up
   if (!(await go.isVisible())) await page.getByRole('button', { name: new RegExp(`^${esc}(,|$)`) }).click();
-  await go.click();
+  await go.waitFor();
+  // a lesson not finished yet opens one short part at a time; the whole lesson is the link under the button
+  const whole = page.getByRole('button', { name: 'Open the whole lesson' });
+  if (await whole.isVisible()) await whole.click();
+  else await go.click();
+}
+
+/** Open the lesson the path is on, whole (its own six steps), in place of its next short part. */
+export async function openWhole(page: Page) {
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
+  await page.getByRole('button', { name: 'Open the whole lesson' }).click();
 }

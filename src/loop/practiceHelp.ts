@@ -14,7 +14,7 @@ export type PracticeAsk =
 const failText = (e: unknown) => {
   if (e instanceof CapError) return 'You’ve used today’s AI help. The hints and the explanation under each answer are still free, and it resets tomorrow.';
   if ((e as Error).message === 'locked') return 'You were signed out. Sign in again from the home screen.';
-  return e instanceof ServerError ? 'The tutor hit a problem on our side, not yours. Try again in a moment.' : 'I couldn’t reach the tutor just now. Check your connection and try again.';
+  return e instanceof ServerError ? 'Something broke on our side, not yours. Try again in a moment.' : 'I can’t connect just now. Check your connection and try again.';
 };
 
 /** Streams the reply through onText. Resolves with a message to show instead when it could not answer. */

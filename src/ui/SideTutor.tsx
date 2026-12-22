@@ -3,9 +3,11 @@
 import { ArrowUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Button, Spinner } from './primitives';
+import { Button } from './primitives';
 import { TutorText } from './Conversation';
 import type { Turn } from '../loop/practiceHelp';
+import { PipFace } from './Pip';
+import { ChatHello, ChatThinking } from './Glow';
 
 export interface SideTutorProps {
   /** What the chat is about, e.g. "Question 3" or "Write it 1". */
@@ -28,6 +30,7 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
   // keep the newest words in view as the reply streams in
   const last = turns[turns.length - 1]?.text ?? '';
   useEffect(() => {
+    if (!turns.length) return; // an empty chat stays at the top, where Pip is
     end.current?.scrollIntoView({ block: 'end', behavior: reduce ? 'auto' : 'smooth' });
   }, [turns.length, last.length, reduce]);
   // Escape closes it from inside the chat, or from nowhere in particular; not while he is typing code
@@ -52,7 +55,7 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
     <motion.aside
       ref={panel}
       role="complementary"
-      aria-label="The tutor"
+      aria-label="Pip"
       initial={reduce ? false : { opacity: 0, x: 24 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.35, ease: EASE }}
@@ -60,20 +63,17 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
     >
       <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
         <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
-          <img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />
-          <span className="text-accent">The tutor</span>
+          <PipFace size={22} />
+          <span className="text-accent">Pip</span>
           <span className="truncate text-ink-3">· {about}</span>
-          {busy && <Spinner />}
         </p>
-        <button type="button" onClick={onClose} aria-label="Close the tutor" className="press grid size-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink">
+        <button type="button" onClick={onClose} aria-label="Close Pip’s chat" className="press grid size-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink">
           <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {turns.length === 0 ? (
-          <p className="max-w-[40ch] text-[0.9375rem] text-ink-2">
-            Ask about this one. I’ll help you work it out without handing you the answer.
-          </p>
+          <ChatHello>Ask me about {about}. I’ll help you get there without giving it away.</ChatHello>
         ) : (
           <ol className="flex flex-col gap-3" aria-live="polite">
             {turns.map((t, k) =>
@@ -82,8 +82,18 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
                   {t.text}
                 </li>
               ) : (
-                <li key={k} className={`text-[0.9375rem] leading-relaxed ${error && k === turns.length - 1 ? 'text-ink-2' : ''}`}>
-                  <TutorText text={t.text} />
+                <li key={k} className={`chat-pip text-[0.9375rem] leading-relaxed ${error && k === turns.length - 1 ? 'text-ink-2' : ''}`}>
+                  {/* until the first words arrive, the light says Pip is on it */}
+                  {t.text ? (
+                    <>
+                      <PipFace size={28} />
+                      <TutorText text={t.text} />
+                    </>
+                  ) : (
+                    <span className="-ml-10 inline-flex">
+                      <ChatThinking />
+                    </span>
+                  )}
                 </li>
               ),
             )}
@@ -128,11 +138,11 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
               }
             }}
             placeholder="Ask anything about this one"
-            aria-label="Your question for the tutor"
+            aria-label="Your question for Pip"
             spellCheck={false}
             className="min-w-0 flex-1 resize-none rounded-2xl border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] leading-snug outline-none placeholder:text-ink-3 focus-visible:border-accent"
           />
-          <Button type="submit" variant="primary" size="sm" disabled={!text.trim() || busy} aria-label="Send to the tutor" icon={<ArrowUp className="size-4" strokeWidth={2} />}>
+          <Button type="submit" variant="primary" size="sm" disabled={!text.trim() || busy} aria-label="Send to Pip" icon={<ArrowUp className="size-4" strokeWidth={2} />}>
             Ask
           </Button>
         </form>

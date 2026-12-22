@@ -44,7 +44,7 @@ export async function makeProblem(
     const r = await fetch('/api/make-problem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ topic, concept, level, problem: why }) });
     const j = (await r.json().catch(() => ({}))) as MadeProblem & { error?: string; usage?: unknown };
     if (r.status === 402) throw new CapError(j.usage as never);
-    if (!r.ok) throw new Error(j.error ?? 'The tutor couldn’t be reached. Try again in a moment.');
+    if (!r.ok) throw new Error(j.error ?? 'I can’t connect just now. Try again in a moment.');
     const tests: TestCase[] = j.tests.map((t, i) => ({ ...t, hidden: i > 1 }));
     const good = await grade(j.reference, tests);
     if (!good.passed) {

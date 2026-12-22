@@ -9,29 +9,11 @@ import { Halo } from './Halo';
 import type { LessonArt as Art } from '../curriculum/art';
 import type { Term } from '../curriculum/glossary';
 
-/**
- * A lesson's Learn text as slides. Written as one slide per line, it is used exactly as written (each lesson is a
- * short sequence: why it exists, a picture from everyday life, the picture mapped onto the code, the catch, then the
- * official wording). Older one-paragraph text is split a sentence per slide, merging very short ones.
- */
-export function toSlides(text: string): string[] {
-  if (text.includes('\n')) {
-    const lines = text.split('\n').map((s) => s.trim()).filter(Boolean);
-    if (lines.length) return lines;
-  }
-  const sentences = text
-    // a new sentence can also start with code (dict[key], del, self, __init__), so don't require a capital
-    .split(/(?<=[.!?])\s+(?=[A-Za-z_"'(])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  const out: string[] = [];
-  for (const s of sentences) {
-    // merge very short pieces, but never into a slide that would get too long to fit a phone screen
-    if (out.length && (out[out.length - 1].length < 45 || s.length < 30) && out[out.length - 1].length + s.length < 150) out[out.length - 1] += ' ' + s;
-    else out.push(s);
-  }
-  return out.length ? out : [text];
-}
+export { toSlides } from './slides';
+import { toSlides } from './slides';
+import { PipFace } from './Pip';
+import type { SceneStep } from '../curriculum/scenes';
+import { ScenePlayer } from './Scene';
 
 // Code inside the sentence is set in mono so it stands out: see codeSpans.ts for how it is found.
 export { CODE } from './codeSpans';
@@ -56,6 +38,7 @@ export function SlideDeck({
   onDone,
   onAsk,
   start = 0,
+  scene,
   onSlide,
   art,
   tutor,
@@ -73,6 +56,8 @@ export function SlideDeck({
   onSlide?: (i: number) => void;
   /** the lesson's picture: a chrome object and a code glyph */
   art?: Art | null;
+  /** the idea acted out, beside the words */
+  scene?: SceneStep[] | null;
   /** the tutor chat, when he has opened it: it takes the picture's place inside the stage */
   tutor?: ReactNode;
   onCloseAsk?: () => void;
@@ -145,8 +130,8 @@ export function SlideDeck({
       {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}
       <div className={`relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 lg:flex-row ${all ? 'lg:my-9 lg:min-h-0 lg:items-start lg:overflow-y-auto lg:py-4' : 'lg:items-center'}`}>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center">
-        <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
-        <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art ? 'max-lg:pr-28' : ''}`}>{title}</h2>
+        <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art && !scene ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
+        <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art && !scene ? 'max-lg:pr-28' : ''}`}>{title}</h2>
 
         {all ? (
           <>
@@ -179,7 +164,7 @@ export function SlideDeck({
               exit={reduce ? undefined : { opacity: 0, x: dir * -40, filter: 'blur(6px)' }}
               transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             >
-              <p className="max-w-[26ch] text-[2rem] leading-[1.18] font-semibold tracking-[-0.03em] text-ink md:text-[2.75rem]">{rich(slides[i])}</p>
+              <p className="max-w-[26ch] text-[2rem] leading-[1.18] fun font-medium text-ink md:text-[2.75rem]">{rich(slides[i])}</p>
               {/* a word this slide uses without saying what it is: its meaning, right under the sentence */}
               {terms?.[i]?.map((t) => (
                 <p key={t.term} className="term-pill mt-6 max-w-[34rem]">
@@ -229,8 +214,8 @@ export function SlideDeck({
           )}
         </div>
         {/* the button keeps its place while the tutor is open, so nothing under the slide jumps */}
-        <Button variant="ghost" className={`mt-5 self-center transition-opacity duration-150 ${tutor ? 'pointer-events-none opacity-0 max-lg:hidden' : ''}`} tabIndex={tutor ? -1 : undefined} aria-hidden={tutor ? true : undefined} onClick={onAsk} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
-          Ask the tutor
+        <Button variant="ghost" className={`mt-5 self-center transition-opacity duration-150 ${tutor ? 'pointer-events-none opacity-0 max-lg:hidden' : ''}`} tabIndex={tutor ? -1 : undefined} aria-hidden={tutor ? true : undefined} onClick={onAsk} icon={<PipFace size={22} />}>
+          Ask Pip
         </Button>
       </div>
       {/* The picture and the tutor share one spot: opening the tutor swaps the picture for the chat, closing it
@@ -240,7 +225,7 @@ export function SlideDeck({
           <motion.aside
             ref={tutorCard}
             key="tutor"
-            aria-label="Ask the tutor"
+            aria-label="Ask Pip"
             className="tutor-card relative z-10 flex h-[26rem] w-full flex-none flex-col overflow-hidden rounded-3xl lg:h-[min(34rem,calc(100dvh-16rem))] lg:w-[24rem] xl:w-[26rem]"
             initial={reduce ? { opacity: 0 } : { opacity: 0, transform: 'translateY(12px) scale(0.97)', filter: 'blur(6px)' }}
             animate={{ opacity: 1, transform: 'translateY(0px) scale(1)', filter: 'blur(0px)' }}
@@ -249,8 +234,8 @@ export function SlideDeck({
           >
             <div className="flex items-center justify-between gap-3 px-4 pt-3 pb-2">
               <p className="flex items-center gap-2 text-sm font-medium text-ink">
-                <img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />
-                Ask the tutor
+                <PipFace size={22} />
+                Ask Pip
               </p>
               <button type="button" onClick={onCloseAsk} aria-label="Close" className="press grid size-8 place-items-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink">
                 <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
@@ -267,7 +252,13 @@ export function SlideDeck({
             exit={reduce ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.96)', filter: 'blur(6px)' }}
             transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
           >
-            <LessonArt art={art} beat={i} />
+            {scene ? (
+              <div className="w-full lg:w-[22rem] xl:w-[25rem]">
+                <ScenePlayer steps={scene} />
+              </div>
+            ) : (
+              <LessonArt art={art} beat={i} />
+            )}
           </motion.div>
         ) : null}
       </AnimatePresence>

@@ -9,6 +9,7 @@ import { Splitter, usePanelLayout } from '../ui/Splitter';
 import { CodeEditor } from '../ui/CodeEditor';
 import { VizDiagram, describeStep } from '../ui/VizDiagram';
 import { runFilesFor } from '../loop/engine';
+import { Pip } from '../ui/Pip';
 
 export interface VizInit {
   code: string;
@@ -392,10 +393,10 @@ export function VisualizeScreen({
           ) : (
             <div className="grid h-full place-items-center p-8 text-center">
               <div className="max-w-sm">
-                <Eye className="mx-auto mb-3 size-8 text-ink-3" strokeWidth={1.5} aria-hidden="true" />
-                <p className="text-lg font-medium text-ink">See what your code does</p>
+                <Pip mood="think" size={120} className="mx-auto mb-4" />
+                <p className="fun text-xl font-semibold text-ink">See what your code does</p>
                 <p className="mt-1 text-ink-2">
-                  Press Visualize, then step through it. You'll see every variable, every list, dict, and object, and an arrow wherever a variable refers to one.
+                  Press Visualize, then step through it one line at a time. Every variable, list and object shows up here as it changes.
                 </p>
               </div>
             </div>

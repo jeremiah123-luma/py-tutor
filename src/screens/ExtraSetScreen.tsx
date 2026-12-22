@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { ExtraSet } from '../curriculum/extra-practice';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
+import { Masthead } from '../ui/Masthead';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -58,15 +59,11 @@ export function ExtraSetScreen({
         />
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
-        <motion.p {...rise(0)} className="text-sm text-ink-3">
-          {set.short.length ? (problems.length ? `${set.short.length} to trace, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to trace'}`) : `${problems.length} to write`}
-        </motion.p>
-        <motion.h1 {...rise(0)} className="mt-1 font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">
-          {set.title}
-        </motion.h1>
-        <motion.p {...rise(1)} className="mt-3 max-w-[60ch] text-[0.9375rem] text-ink-2">
-          {set.blurb}
-        </motion.p>
+        <motion.div {...rise(0)}>
+          <Masthead title={set.title} kicker={set.short.length ? (problems.length ? `${set.short.length} to trace, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to trace'}`) : `${problems.length} to write`} tint="var(--tag-pink)">
+            {set.blurb}
+          </Masthead>
+        </motion.div>
 
         {set.short.length > 0 && (
           <motion.section {...rise(2)} className="mt-9" aria-labelledby="extra-trace">

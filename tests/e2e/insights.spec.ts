@@ -1,7 +1,7 @@
 // The admin's "How it's going": a real student uses a lesson, and the admin sees it counted. Local only, because it
 // needs a student account that isn't a test account (the live site refuses those, and they are never counted).
 import { expect, test } from '@playwright/test';
-import { E2E, skipTour } from './account';
+import { E2E, openWhole, skipTour } from './account';
 
 const local = !process.env.E2E_URL || process.env.E2E_URL.startsWith('http://localhost');
 
@@ -19,7 +19,7 @@ test('a student’s lesson shows up on the admin page', async ({ page, browser }
   await page.route('**/api/progress', (rt) => (rt.request().method() === 'GET' ? rt.fulfill({ json: null }) : rt.fulfill({ json: { ok: true } })));
   await skipTour(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
   await page.getByRole('button', { name: 'Check my code' }).click(); // the starter code fails
   await expect(page.getByText(/Check my code\./).first()).toBeVisible({ timeout: 30_000 }); // Python may still be loading

@@ -29,13 +29,13 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await page.getByRole('button', { name: 'Start', exact: true }).click();
 
   // a "what prints" question: the chips are for before he answers, and the answer is not sent as his
-  await expect(page.getByRole('button', { name: 'Ask the tutor' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ask Pip' })).toBeVisible();
   await page.screenshot({ path: `test-results/final-tutor-${info.project.name}-button.png` });
-  await page.getByRole('button', { name: 'Ask the tutor' }).click();
-  const side = page.getByRole('complementary', { name: 'The tutor' });
+  await page.getByRole('button', { name: 'Ask Pip' }).click();
+  const side = page.getByRole('complementary', { name: 'Pip' });
   await expect(side).toBeVisible();
   await expect(side).toContainText('Question 1');
-  await expect(page.getByRole('button', { name: 'Ask the tutor' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ask Pip' })).toHaveCount(0);
   await side.getByRole('button', { name: 'Give me a hint' }).click();
   await expect(side).toContainText('Look at what the loop starts at.');
   expect(sent[0]).toMatchObject({ kind: 'ask', step: 'quiz', concept: set.short[0].concept });
@@ -56,15 +56,15 @@ test('the tutor opens on the side and knows the question', async ({ page }, info
   await page.screenshot({ path: `test-results/final-tutor-${info.project.name}-question.png` });
 
   // typing his own question works too
-  await side.getByLabel('Your question for the tutor').fill('why does it start at 0?');
-  await side.getByRole('button', { name: 'Send to the tutor' }).click();
+  await side.getByLabel('Your question for Pip').fill('why does it start at 0?');
+  await side.getByRole('button', { name: 'Send to Pip' }).click();
   await expect(side.getByText('why does it start at 0?')).toBeVisible();
   await expect.poll(() => sent.length).toBe(2);
 
   // closing it gives the button back; Escape closes too
-  await side.getByRole('button', { name: 'Close the tutor' }).click();
+  await side.getByRole('button', { name: 'Close Pip’s chat' }).click();
   await expect(side).toHaveCount(0);
-  await page.getByRole('button', { name: 'Ask the tutor' }).click();
+  await page.getByRole('button', { name: 'Ask Pip' }).click();
   await expect(side.getByText('Look at what the loop starts at.').first()).toBeVisible(); // the chat about this one is kept
   await page.keyboard.press('Escape');
   await expect(side).toHaveCount(0);

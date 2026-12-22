@@ -20,6 +20,8 @@ import { rich } from '../ui/SlideDeck';
 import { SideTutor } from '../ui/SideTutor';
 import { cheerFor } from '../ui/cheer';
 import { practiceHelp, type PracticeAsk, type Turn } from '../loop/practiceHelp';
+import { PipFace } from '../ui/Pip';
+import { Masthead } from '../ui/Masthead';
 
 /** How many in a row are right, counting back from this question. */
 function streakAt(list: { id: string }[], answers: Record<string, ShortAnswer>, id: string) {
@@ -72,18 +74,13 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
   return (
     <Shell clock={null} label={null} onExit={onExit} title={practice?.title}>
       <motion.div {...rise(0)}>
-        <HaloCard art={uiArt('stairs')}>
-          <h1 className="font-voice text-2xl font-medium md:text-3xl">
-            {practice ? `${practice.title}. ${total} questions.` : `${total} questions. ${drill.minutes} minutes.`}
-          </h1>
-          <p className="mt-3 text-md text-ink-2">
-            {practice
-              ? drill.coding.length
-                ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself. No clock.`
-                : 'Type exactly what the code prints. No clock.'
-              : `${drill.short.length} short questions, then ${drill.coding.length} coding problems.`}
-          </p>
-        </HaloCard>
+        <Masthead tint={practice ? 'var(--tag-pink)' : '#fcd34d'} title={practice ? practice.title : 'Practice test'} kicker={practice ? `${total} questions, no clock` : `${total} questions, ${drill.minutes} minutes`} mood={practice ? 'think' : 'cheer'}>
+          {practice
+            ? drill.coding.length
+              ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself.`
+              : 'Type exactly what the code prints.'
+            : `${drill.short.length} short questions, then ${drill.coding.length} coding problems. See how much you’ve got.`}
+        </Masthead>
       </motion.div>
       <motion.h2 {...rise(1)} className="mt-9 text-sm font-medium text-ink-3">It starts easy and gets harder</motion.h2>
       <ol className="mt-3 divide-y divide-line border-y border-line">
@@ -114,7 +111,7 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
           </>
         ) : (
           <>
-            <li>No tutor and no hints, like the real thing.</li>
+            <li>No hints and no help from Pip on this one. It’s all you.</li>
             <li>You see each answer after you lock it in.</li>
             <li>Close the page and it picks up where you stopped. The clock keeps running.</li>
           </>
@@ -585,8 +582,8 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
 
 function TutorButton({ onClick }: { onClick: () => void }) {
   return (
-    <Button variant="ghost" size="sm" onClick={onClick} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
-      <span className="max-sm:sr-only">Ask the tutor</span>
+    <Button variant="ghost" size="sm" onClick={onClick} icon={<PipFace size={22} />}>
+      <span className="max-sm:sr-only">Ask Pip</span>
     </Button>
   );
 }

@@ -89,7 +89,7 @@ export function FeedbackScreen({ onBack, context, backLabel = 'Home' }: { onBack
         )}
 
         <p className="text-sm text-ink-3">
-          Out of AI help for today? That has its own button: when you hit your cap, tap Ask for more. Questions about the Python itself go to the tutor inside a lesson.
+          Out of AI help for today? That has its own button: when you hit your cap, tap Ask for more. Questions about the Python itself go to Pip inside a lesson.
         </p>
       </main>
     </div>

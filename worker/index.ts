@@ -577,7 +577,7 @@ app.post('/api/make-problem', async (c) => {
     return made ? c.json(made) : c.json({ error: 'The tutor couldn’t write that one. Try wording it differently.' }, 502);
   } catch (e) {
     console.error('make problem', e);
-    return c.json({ error: 'The tutor couldn’t be reached. Try again in a moment.' }, 502);
+    return c.json({ error: 'I can’t connect just now. Try again in a moment.' }, 502);
   } finally {
     await store.endTutor(user.id, ticket);
   }

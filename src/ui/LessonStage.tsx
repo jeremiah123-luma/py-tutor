@@ -4,6 +4,7 @@ import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
 import { PracticePrompt } from './PracticePrompt';
+import { Pip, type PipMood } from './Pip';
 
 export interface LessonStageProps {
   lesson: Lesson;
@@ -11,7 +12,7 @@ export interface LessonStageProps {
   walkLine: number;
   onStep: (dir: 'next' | 'back') => void;
   onHint?: () => void;
-  /** Written hints already used on this step; label shows 'Hint 2 of 3', then 'Ask the tutor for help'. */
+  /** Written hints already used on this step; label shows 'Hint 2 of 3', then 'Ask Pip for help'. */
   hintsUsed?: number;
   /** He skipped Talk it through this round. */
   skippedTalk?: boolean;
@@ -20,6 +21,8 @@ export interface LessonStageProps {
   passReason?: 'sameCode' | 'notClean' | 'skippedTalk' | 'notTalked' | 'talkHinted' | 'streakReset';
   /** Open this lesson's Quick check (only when it has questions). */
   onQuiz?: () => void;
+  /** Short lessons: Try it was this lesson's part `part`, and the next part is one tap away. */
+  nextPart?: { label: string; part: number; go: () => void };
   /** Extra Try it problems: which one is on screen (0 = the lesson's own) and how many this lesson has. */
   more?: { on: number; of: number; ownPassed?: boolean };
   onMore?: (n: number) => void;
@@ -62,13 +65,23 @@ function Voice({ children }: { children: React.ReactNode }) {
   return <p className="max-w-[46ch] font-voice text-lg leading-[1.4] tracking-[-0.01em] text-ink">{children}</p>;
 }
 
+/** Pip beside a short line of his, at the top of the Write it part. */
+function PipSays({ mood, children }: { mood: PipMood; children: React.ReactNode }) {
+  return (
+    <div className="flex items-end gap-3">
+      <Pip mood={mood} size={72} className="shrink-0" />
+      <p className="fun pb-2 text-lg leading-snug font-medium text-accent">{children}</p>
+    </div>
+  );
+}
+
 function Meta({ children }: { children: React.ReactNode }) {
   return <p className="text-sm text-ink-2">{children}</p>;
 }
 
-export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, more, onMore, starred, onStar, extra }: LessonStageProps) {
+export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed = 0, skippedTalk, lastClean, passReason, onQuiz, nextPart, more, onMore, starred, onStar, extra }: LessonStageProps) {
   const hintList = step === 'talkthrough' ? lesson.talkthrough.hints : lesson.doit.hints;
-  const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask the tutor for help';
+  const hintLabel = hintsUsed < hintList.length ? `Hint ${hintsUsed + 1} of ${hintList.length}` : 'Ask Pip for help';
   const total = lesson.walkthrough.length;
   const note = lesson.walkthrough.find((n) => n.line === walkLine);
   // blank lines are skipped, so the first and last stops are the first and last lines with code on them
@@ -167,7 +180,14 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     </>
   );
   // After a pass: the Quick check is next, with a way straight on to the next skill.
-  const afterPass = extra ? extraAfterPass : onQuiz ? (
+  const afterPass = extra ? extraAfterPass : nextPart ? (
+    <>
+      <Button data-tour="lesson-quiz" variant="primary" onClick={nextPart.go} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+        {nextPart.label}
+      </Button>
+      {tryMore}
+    </>
+  ) : onQuiz ? (
     <>
       <Button data-tour="lesson-quiz" variant="primary" onClick={onQuiz} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
         Quick check
@@ -275,10 +295,11 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
       body = (
         <>
           {extra ? extraSetTag : extraTag}
+          {nextPart && <PipSays mood="cheer">It works!</PipSays>}
           <Meta>
             <span className="inline-flex items-center gap-1.5 text-ok">
-              {extra && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
-              All tests pass.
+              {(extra || nextPart) && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
+              All tests pass.{nextPart ? ` Part ${nextPart.part} of 4 done.` : ''}
             </span>
           </Meta>
           <Voice>
@@ -290,7 +311,11 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
                 : lastClean
                   ? `Clean pass, first check and no hints. ${extra.title} is ticked on the set’s list.${extra.nextLabel ? ' Part B uses what you just wrote.' : ''}`
                   : `That works, and ${extra.title} is ticked on the set’s list. Star it and write it again from scratch later to make it stick.`
-              : PASS_REASON[passReason ?? (lastClean ? 'notTalked' : 'notClean')]}
+              : nextPart
+                ? lastClean
+                  ? 'You wrote that yourself, first check, no hints.'
+                  : 'You wrote that yourself, and it works.'
+                : PASS_REASON[passReason ?? (lastClean ? 'notTalked' : 'notClean')]}
           </Voice>
           {starBtn}
         </>
@@ -309,7 +334,11 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
             </>
           ) : (
             <>
-              <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
+              {nextPart ? (
+                <PipSays mood="think">Your turn! Press Check when you think it works.</PipSays>
+              ) : (
+                <Meta>{more?.on ? 'Same idea, new problem. Press Check when you think it works.' : 'Now write it. Press Check when you think it works.'}</Meta>
+              )}
               <Voice>{lesson.doit.prompt}</Voice>
             </>
           )}

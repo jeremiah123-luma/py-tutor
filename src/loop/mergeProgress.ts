@@ -80,6 +80,11 @@ export function cleanProgress(v: unknown): Progress {
     for (const [k, v] of Object.entries(o.days).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1000)) if (v === true && /^\d{4}-\d{2}-\d{2}$/.test(k)) (out.days ??= {})[k] = true;
   if (o.taught && typeof o.taught === 'object')
     for (const [k, v] of Object.entries(o.taught).slice(0, 300)) if (v === true && /^[\w-]{1,30}\/[\w-]{1,40}$/.test(k)) (out.taught ??= {})[k] = true;
+  if (o.parts && typeof o.parts === 'object')
+    for (const [k, v] of Object.entries(o.parts).slice(0, 300)) {
+      const n = Math.floor(Number(v));
+      if (n >= 1 && n <= 4 && /^[\w-]{1,30}\/[\w-]{1,40}$/.test(k)) (out.parts ??= {})[k] = n;
+    }
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -135,6 +140,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   }
   for (const k of new Set([...Object.keys(a.days ?? {}), ...Object.keys(b.days ?? {})])) (out.days ??= {})[k] = true;
   for (const k of new Set([...Object.keys(a.taught ?? {}), ...Object.keys(b.taught ?? {})])) (out.taught ??= {})[k] = true;
+  for (const k of new Set([...Object.keys(a.parts ?? {}), ...Object.keys(b.parts ?? {})])) (out.parts ??= {})[k] = Math.max(own(a.parts, k) ?? 0, own(b.parts, k) ?? 0);
   for (const f of ['misses', 'qstars', 'slips'] as const) {
     for (const k of new Set([...Object.keys(a[f] ?? {}), ...Object.keys(b[f] ?? {})])) {
       const x = own<{ at: number }>(a[f], k), y = own<{ at: number }>(b[f], k);
@@ -145,5 +151,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return out;
 }
 
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught'] as const;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

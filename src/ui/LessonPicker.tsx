@@ -16,7 +16,7 @@ export function LessonPicker({ titles, done, current, onOpen }: { titles: string
         <Menu.Content
           align="end"
           sideOffset={8}
-          className="z-50 max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-line-strong bg-[#161616] p-1.5 text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] data-[state=open]:animate-[pop-in_220ms_var(--ease-out)]"
+          className="z-50 max-h-[min(24rem,var(--radix-dropdown-menu-content-available-height))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-line-strong bg-surface p-1.5 text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] data-[state=open]:animate-[pop-in_220ms_var(--ease-out)]"
         >
           {titles.map((t, i) => (
             <Menu.Item

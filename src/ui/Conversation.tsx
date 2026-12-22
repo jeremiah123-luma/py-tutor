@@ -6,8 +6,9 @@ import type { CodeQuote, Shot, TutorTurn } from '../types';
 import { FeedbackCard } from './Feedback';
 import type { FeedbackContext } from '../loop/api';
 import { canCaptureScreen, captureScreen, pictureIn, shotFromFile } from './shots';
-import { Spinner } from './primitives';
 import { CodeEditor } from './CodeEditor';
+import { ChatHello, ChatThinking } from './Glow';
+import { PipFace } from './Pip';
 
 /** What the tutor found, as one card: what was right, then what to fix as a short numbered list (it is a to-do). */
 export function FeedbackBlock({ nailed = [], fix = [] }: { nailed?: string[]; fix?: string[] }) {
@@ -78,7 +79,7 @@ export function TutorText({ text, className = '' }: { text: string; className?: 
         i % 2 === 1 ? (
           part.trim() && (
             <div key={i} className="my-2.5 overflow-hidden rounded-xl border border-line-strong">
-              <CodeEditor value={part.replace(/\s+$/, '')} readOnly label="The tutor’s example" minHeight="0" />
+              <CodeEditor value={part.replace(/\s+$/, '')} readOnly label="Pip’s example" minHeight="0" />
             </div>
           )
         ) : (
@@ -319,7 +320,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
     onQuoteClear?.();
   };
   return (
-    <section aria-label="Conversation with your tutor" className="flex min-h-0 flex-1 flex-col">
+    <section aria-label="Your chat with Pip" className="flex min-h-0 flex-1 flex-col">
       {onClear && turns.length > 0 && !thinking && (
         <div className="flex justify-end px-3 pt-2">
           <button
@@ -333,14 +334,14 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
       )}
       <ol className="flex flex-1 flex-col gap-5 px-5 py-4 md:min-h-0 md:overflow-y-auto" aria-live="polite">
         {turns.length === 0 && !thinking && (
-          <li className="chat-empty m-auto flex flex-col items-center gap-3 py-6 text-center">
-            <img src="/art/o-bubble.webp" alt="" draggable={false} />
-            <span className="max-w-[26ch] text-[0.9375rem] text-ink-3">Stuck, or curious? Ask about anything in {about}.</span>
+          <li className="m-auto w-full">
+            <ChatHello>Stuck, or just curious? Ask me anything about {about}.</ChatHello>
           </li>
         )}
         {turns.map((turn, i) =>
           turn.role === 'tutor' ? (
-            <li key={i} className="group/turn max-w-[60ch]">
+            <li key={i} className="group/turn chat-pip max-w-[60ch]">
+              <PipFace size={28} />
               <TutorText text={turn.text} className="text-[0.9375rem] leading-relaxed text-ink" />
               {/* a one-line result isn't repeated in a card right under itself */}
               <FeedbackBlock nailed={turn.nailed} fix={turn.fix?.filter((f) => f.trim() !== turn.text.trim())} />
@@ -356,7 +357,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
               )}
               {turn.text && !(thinking && i === turns.length - 1) && (
                 <div className={`mt-1 -ml-1.5 flex ${ACTS_SHOW}`}>
-                  <CopyAct text={turn.text} what="the tutor’s answer" />
+                  <CopyAct text={turn.text} what="Pip’s answer" />
                 </div>
               )}
             </li>
@@ -398,8 +399,8 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
           ),
         )}
         {thinking && (
-          <li className="flex items-center gap-2 text-sm text-ink-3">
-            <Spinner /> Thinking
+          <li>
+            <ChatThinking />
           </li>
         )}
         <div ref={end} />
@@ -436,7 +437,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
         )}
         <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-surface p-1.5 pl-3.5 focus-within:border-accent">
           <label className="sr-only" htmlFor="composer">
-            Message your tutor
+            Message Pip
           </label>
           <textarea
             id="composer"

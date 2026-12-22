@@ -112,12 +112,12 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
     await expect(page.getByText(`Question ${k + 1} of ${qs.length}`)).toBeVisible();
     if (k === 0) {
       // his own question before answering: the tutor answers it without giving the answer away, then skip
-      await page.getByRole('button', { name: 'Ask the tutor' }).click();
+      await page.getByRole('button', { name: 'Ask Pip' }).click();
       // ready-made questions for a question he hasn't answered yet
       await expect(page.getByRole('button', { name: 'Give me a hint' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'What did I do wrong?' })).toHaveCount(0);
       await page.screenshot({ path: `test-results/quiz-tutor-open-${info.project.name}.png` });
-      const ask = page.getByLabel('Your question for the tutor');
+      const ask = page.getByLabel('Your question for Pip');
       await expect(ask).toBeFocused();
       // Enter is a new line in this box (he may be typing code); Ctrl/Cmd+Enter or Ask sends
       await ask.fill('what does n + 1');
@@ -159,7 +159,7 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
         await page.getByRole('button', { name: 'Lock in answer' }).click();
         await expect(status.filter({ hasText: 'Not quite' })).toBeVisible();
         missed++;
-        await page.getByRole('button', { name: 'Ask the tutor' }).click();
+        await page.getByRole('button', { name: 'Ask Pip' }).click();
         await page.getByRole('button', { name: 'What did I do wrong?' }).click();
         await expect(page.getByText('You read the number as a position, but it is a key.')).toBeVisible();
         expect(asks.at(-1).learnerText).toContain('I answered: nope');

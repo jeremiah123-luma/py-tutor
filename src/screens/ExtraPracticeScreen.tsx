@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import type { ExtraSet } from '../curriculum/extra-practice';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
+import { Masthead } from '../ui/Masthead';
 
 export type ExtraBest = Record<string, { right: number; total: number }>;
 
@@ -29,15 +30,11 @@ export function ExtraPracticeScreen({ sets, best, inProgress, written, onOpen, o
         />
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
-        <motion.p {...rise(0)} className="text-sm text-ink-3">
-          {total} questions in {sets.length} sets
-        </motion.p>
-        <motion.h1 {...rise(0)} className="mt-1 font-voice text-2xl font-medium tracking-[-0.02em] md:text-3xl">
-          Extra practice
-        </motion.h1>
-        <motion.p {...rise(1)} className="mt-3 max-w-[60ch] text-[0.9375rem] text-ink-2">
-          Open-ended sets for when the lessons are done. Say exactly what the code prints, or write the code and let the tests check it. Ints, floats and strings come up throughout.
-        </motion.p>
+        <motion.div {...rise(0)}>
+          <Masthead title="Extra practice" kicker={`${total} questions in ${sets.length} sets`} tint="var(--tag-pink)" mood="think">
+            For when you want more. Say what the code prints, or write it yourself and let the tests check it.
+          </Masthead>
+        </motion.div>
         <ul className="mt-8 flex flex-col gap-3" aria-label="Sets">
           {sets.map((s, i) => {
             const b = best[s.id];
@@ -48,7 +45,7 @@ export function ExtraPracticeScreen({ sets, best, inProgress, written, onOpen, o
               <motion.li key={s.id} {...rise(2 + i)}>
                 <button
                   onClick={() => onOpen(s.id)}
-                  className={`lift press group flex w-full items-center gap-4 rounded-2xl border bg-surface p-5 text-left border-line hover:border-line-strong`}
+                  className={`lift press group flex w-full items-center gap-4 rounded-2xl border bg-surface p-5 text-left border-line hover:border-tag-pink/60`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

@@ -266,7 +266,7 @@ describe('hints are free until the written ones run out', () => {
 });
 
 describe('Check my code is always free; the tutor explains only when he asks', () => {
-  it('no check calls the AI; Ask the tutor about this calls it once per failed check', async () => {
+  it('no check calls the AI; Ask Pip about this calls it once per failed check', async () => {
     const concept = Object.values(concepts)[0]!;
     const lesson = concept.lessons[0];
     const calls: TutorAsk[] = [];

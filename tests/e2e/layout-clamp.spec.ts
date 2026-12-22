@@ -1,7 +1,7 @@
 // A panel size dragged on a tall window must not push the code pane off the bottom of a shorter one: on a laptop
 // the lesson page does not scroll, so anything past the window's edge could not be reached.
 import { expect, test } from '@playwright/test';
-import { signInApi, skipTour } from './account';
+import { openWhole, signInApi, skipTour } from './account';
 
 test('saved panel sizes are held to the window', async ({ page }, info) => {
   test.skip(info.project.name !== 'laptop', 'the panels are only resizable on a laptop');
@@ -11,7 +11,7 @@ test('saved panel sizes are held to the window', async ({ page }, info) => {
   await page.addInitScript(() => localStorage.setItem('py-tutor.layout', JSON.stringify({ sh: 1400, lw: 3000, ch: 1400 })));
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await page.getByRole('button', { name: /Line by line/ }).first().click(); // a step that shows the code pane
   await page.locator('[data-tour="lesson-editor"]').waitFor();
   await page.waitForTimeout(800);
@@ -38,7 +38,7 @@ test('a long problem leaves the tutor chat on screen', async ({ page }, info) =>
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openWhole(page);
   await page.getByRole('button', { name: /Try it/ }).first().click();
   await page.locator('[data-tour="lesson-editor"]').waitFor();
   await page.waitForTimeout(800);

@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/app.css';
 import App from './App';
+import { PipSheet } from './screens/PipSheet';
+import { SceneSheet } from './screens/SceneSheet';
 import { unlockSfx } from './ui/sfx';
 import { hideSplash } from './ui/splash';
 
@@ -13,9 +15,11 @@ if (theme === 'dark' || theme === 'light') document.documentElement.dataset.them
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {location.hash === '#pip' ? <PipSheet /> : location.hash === '#scenes' ? <SceneSheet /> : <App />}
   </StrictMode>,
 );
+
+if (location.hash === '#pip' || location.hash === '#scenes') hideSplash();
 
 // Never leave the start-up screen up if something in start-up hangs.
 window.setTimeout(hideSplash, 8000);

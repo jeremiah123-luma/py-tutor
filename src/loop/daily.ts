@@ -42,24 +42,3 @@ export function week(days: Days | undefined, today: Date = new Date()): { day: s
     return { day, letter: 'SMTWTFS'[d.getDay()], state: days?.[day] ? 'done' : frozen.includes(day) ? 'frozen' : 'open' };
   });
 }
-
-/** Two questions for today: missed or starred first, then ones already covered, then the new lesson's own. */
-export function pickQuestions(review: string[], covered: string[], fresh: string[], random: () => number = Math.random): { ids: string[]; fromFresh: boolean } {
-  const ids = review.slice(0, 2);
-  const pool = covered.filter((id) => !ids.includes(id));
-  while (ids.length < 2 && pool.length) ids.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
-  // nothing behind them yet: ask about the idea they are about to read
-  const fromFresh = ids.length === 0;
-  for (const id of fresh) if (ids.length < 2 && !ids.includes(id)) ids.push(id);
-  return { ids, fromFresh };
-}
-
-/** Today's new idea: the lesson Continue would open, or the next one after it that hasn't been met or mastered. */
-export function pickLesson(course: string[], next: string, seen: (key: string) => boolean): string {
-  const from = Math.max(0, course.indexOf(next));
-  for (let i = 0; i < course.length; i++) {
-    const key = course[(from + i) % course.length];
-    if (!seen(key)) return key;
-  }
-  return next;
-}

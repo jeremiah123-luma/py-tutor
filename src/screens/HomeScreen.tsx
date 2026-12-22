@@ -5,7 +5,8 @@ import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, Git
 import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
-import { Week } from './DailyScreen';
+import { Week } from '../ui/Week';
+import { PARTS } from '../loop/bites';
 import { PathView } from './PathView';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
@@ -25,6 +26,8 @@ export interface HomeScreenProps {
   onStart: (id: ConceptId) => void;
   /** Open one lesson: a stone on the path. */
   onLesson?: (id: ConceptId, index: number) => void;
+  /** Open a lesson whole, from its first step, in place of its next short part. */
+  onFull?: (id: ConceptId, index: number) => void;
   onDrill?: () => void;
   /** Extra practice: open-ended sets beyond the lessons. */
   onExtra?: () => void;
@@ -34,7 +37,7 @@ export interface HomeScreenProps {
   onVisualize?: () => void;
   /** Every rule and trap on one page. */
   onCheatSheet?: () => void;
-  /** Ask the tutor something from the home prompt; opens the current lesson with the question. */
+  /** Ask Pip something from the home prompt; opens the current lesson with the question. */
   onAsk?: (text: string) => void;
   continueLabel?: string;
   /** The lesson Continue opens (for the hero previews). */
@@ -51,7 +54,7 @@ export interface HomeScreenProps {
   tutorExtras?: React.ReactNode;
   onUnstar?: (key: string) => void;
   /** "Today's 3 minutes": the streak, the last seven days, and the way in. */
-  daily?: { streak: number; doneToday: boolean; started: boolean; week: { day: string; letter: string; state: 'done' | 'frozen' | 'open' }[]; onOpen: () => void };
+  daily?: { streak: number; doneToday: boolean; week: { day: string; letter: string; state: 'done' | 'frozen' | 'open' }[]; /** the part of the lesson that is next (1 to 4) and that lesson's title */ part: number; lesson: string; /** whole days since they last did anything */ away: number; onOpen: () => void };
 }
 
 const ICONS: Record<string, typeof BookOpen> = {
@@ -138,7 +141,7 @@ function TopicsMenu({
           <Menu.Portal forceMount>
             <Menu.Content forceMount asChild align="start" sideOffset={6} collisionPadding={12}>
               <motion.div
-                className="z-50 max-h-[min(70svh,34rem)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-line-strong bg-[#161616] p-2 text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] outline-none"
+                className="z-50 max-h-[min(70svh,34rem)] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-line-strong bg-surface p-2 text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] outline-none"
                 style={{ transformOrigin: 'var(--radix-dropdown-menu-content-transform-origin)' }}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.94, y: -6 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -348,6 +351,8 @@ export function HomeScreen(p: HomeScreenProps) {
           next={p.next}
           continueLabel={p.continueLabel}
           onLesson={p.onLesson}
+          onFull={p.onFull}
+          name={p.name}
           onPractice={p.onPractice}
           daily={p.daily}
           review={p.review}
@@ -423,13 +428,13 @@ export function HomeScreen(p: HomeScreenProps) {
         >
           <div className="flex items-center gap-2 p-2.5 pl-5">
             <label htmlFor="ask" className="sr-only">
-              Ask the tutor
+              Ask Pip
             </label>
             <input
               id="ask"
               value={ask}
               onChange={(e) => setAsk(e.target.value)}
-              placeholder="Ask the tutor anything…"
+              placeholder="Ask Pip anything…"
               autoComplete="off"
               className="h-12 min-w-0 flex-1 bg-transparent text-md placeholder:text-ink-3 focus-visible:outline-none"
             />
@@ -470,10 +475,12 @@ export function HomeScreen(p: HomeScreenProps) {
             <motion.li {...rise(1)} className="sm:col-span-2" data-tour="home-daily">
               <button onClick={p.daily.onOpen} className="lift press flex w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-4 text-left hover:border-line-strong">
                 <Flame className={`size-8 shrink-0 ${p.daily.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={1.75} aria-hidden="true" />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-md font-semibold">{p.daily.doneToday ? 'Done for today' : p.daily.started ? 'Finish today’s 3 minutes' : 'Today’s 3 minutes'}</span>
+                <span className="min-w-[11rem] flex-1">
+                  <span className="block text-md font-semibold">{p.daily.doneToday ? 'Done for today' : 'Today: about 3 minutes'}</span>
                   <span className="block text-sm text-ink-2">
-                    {p.daily.streak > 0 ? `${p.daily.streak}-day streak` : '2 questions, 1 new idea, 1 bit of code'}
+                    {p.daily.streak > 0 ? `${p.daily.streak}-day streak · ` : ''}
+                    {p.daily.doneToday ? 'Next: ' : ''}
+                    {p.daily.lesson}, part {p.daily.part} of {PARTS}
                   </span>
                 </span>
                 <Week week={p.daily.week} />

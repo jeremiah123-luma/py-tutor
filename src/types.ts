@@ -221,6 +221,8 @@ export interface Progress {
   days?: Record<string, true>;
   /** Lessons already met as a day's new idea, keyed "concept/subskill", so the next day brings the next one. */
   taught?: Record<string, true>;
+  /** Short lessons: how many of a lesson's four parts are finished (1 to 4), keyed "concept/subskill". */
+  parts?: Record<string, number>;
   updatedAt: number;
 }
 
@@ -238,7 +240,7 @@ export interface SessionState {
   lastGrade?: GradeResult;
   /** The exact code lastGrade graded: once the editor holds something else, those results are out of date. */
   gradedCode?: string;
-  /** The tutor already explained lastGrade (he tapped "Ask the tutor about this"). */
+  /** The tutor already explained lastGrade (he tapped "Ask Pip about this"). */
   gradeExplained?: boolean;
   busy: 'idle' | 'thinking' | 'running';
   /** Written hints already shown (free, no AI call), per question. After these run out, Hint asks the tutor. */

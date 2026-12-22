@@ -26,8 +26,9 @@ test('the path starts at the start of the course, lets you jump, and keeps the O
   await page.getByRole('button', { name: new RegExp(`^${later.title}`) }).click();
   await expect(start).toHaveCount(0); // one card at a time
   await page.getByRole('button', { name: `Jump to this lesson: ${later.title}` }).click();
+  await expect(page.getByRole('progressbar', { name: 'Part 1 of 4' })).toBeVisible();
   await expect(page.getByText(later.title).filter({ visible: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Back to home' }).first().click();
+  await page.getByRole('button', { name: 'Leave this part' }).click();
 
   // the unit's review stone runs every question in the topic
   await page.getByRole('button', { name: new RegExp(`^Unit review: ${basics.title}`) }).click();
@@ -36,9 +37,9 @@ test('the path starts at the start of the course, lets you jump, and keeps the O
 
   // the Overview is still there, and Home remembers which one they left on
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: /tutor/i }).or(page.getByPlaceholder('Ask the tutor anything…'))).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /tutor/i }).or(page.getByPlaceholder('Ask Pip anything…'))).toBeVisible();
   await page.reload();
-  await expect(page.getByPlaceholder('Ask the tutor anything…')).toBeVisible();
+  await expect(page.getByPlaceholder('Ask Pip anything…')).toBeVisible();
   await page.getByRole('button', { name: 'Path', exact: true }).click();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
   expect(errors).toEqual([]);

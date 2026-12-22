@@ -22,7 +22,7 @@ export const levelOf = (q: DrillQuestion): 1 | 2 | 3 => q.level ?? 2;
 export const LEVELS = [
   { n: 1, name: 'Warm-up', line: 'One step: read it, say what it prints.' },
   { n: 2, name: 'Core', line: 'A loop or a method call to trace.' },
-  { n: 3, name: 'Exam-hard', line: 'Nested data, files, several steps.' },
+  { n: 3, name: 'Hard', line: 'Nested data, files, several steps.' },
 ] as const;
 
 /**

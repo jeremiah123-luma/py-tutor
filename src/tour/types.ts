@@ -6,6 +6,8 @@ export interface TourStep {
   target?: string;
   title: string;
   body: string;
+  /** Pip shows on this card, in this mood */
+  pip?: 'wave' | 'think' | 'cheer' | 'idle';
   /** where the card sits relative to the target; default 'auto' */
   placement?: 'auto' | 'top' | 'bottom' | 'left' | 'right';
 }

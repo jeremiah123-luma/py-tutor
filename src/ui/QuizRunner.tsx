@@ -15,6 +15,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Button, Spinner } from './primitives';
 import type { QuizHelpExtra, QuizHelpMode } from '../loop/quizHelp';
 import { TutorText } from './Conversation';
+import { PipFace } from './Pip';
 
 export interface QuizRunnerProps {
   questions: DrillQuestion[];
@@ -318,8 +319,8 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         ]
   ).filter((c) => !said.has(c.label));
   const tutorBtn = help && !open && (
-    <Button variant="ghost" size={answered ? undefined : 'sm'} onClick={() => openChat(q)} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
-      Ask the tutor
+    <Button variant="ghost" size={answered ? undefined : 'sm'} onClick={() => openChat(q)} icon={<PipFace size={22} />}>
+      Ask Pip
     </Button>
   );
   return (
@@ -355,14 +356,14 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
         />
       </div>
       {open && (
-        <div className="rounded-xl border border-line-strong bg-surface p-4" role="region" aria-label="The tutor">
+        <div className="rounded-xl border border-line-strong bg-surface p-4" role="region" aria-label="Pip">
           <div className="mb-3 flex items-center justify-between gap-3">
             <p className="flex items-center gap-2 text-sm font-medium text-accent">
-              <img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />
-              The tutor
+              <PipFace size={22} />
+              Pip
               {open.busy && <Spinner />}
             </p>
-            <button type="button" onClick={stopAid} aria-label="Close the tutor" className="press grid size-8 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink">
+            <button type="button" onClick={stopAid} aria-label="Close Pip’s chat" className="press grid size-8 place-items-center rounded-lg text-ink-3 hover:bg-surface-2 hover:text-ink">
               <X className="size-4" strokeWidth={1.75} aria-hidden="true" />
             </button>
           </div>
@@ -419,11 +420,11 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
                 else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
               }}
               placeholder="Ask anything about this question"
-              aria-label="Your question for the tutor"
+              aria-label="Your question for Pip"
               spellCheck={false}
               className="min-w-0 flex-1 resize-none rounded-2xl border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] leading-snug outline-none placeholder:text-ink-3 focus-visible:border-accent"
             />
-            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to the tutor" title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Send (⌘ Enter)' : 'Send (Ctrl Enter)'} icon={<ArrowUp className="size-4" strokeWidth={2} />}>
+            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to Pip" title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Send (⌘ Enter)' : 'Send (Ctrl Enter)'} icon={<ArrowUp className="size-4" strokeWidth={2} />}>
               Ask
             </Button>
           </form>

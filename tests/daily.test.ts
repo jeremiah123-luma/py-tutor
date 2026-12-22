@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayKey, pickLesson, pickQuestions, streak, week, type Days } from '../src/loop/daily';
+import { dayKey, streak, week, type Days } from '../src/loop/daily';
 import { cleanProgress, mergeProgress, sameProgress } from '../src/loop/mergeProgress';
 
 const today = new Date(2026, 11, 22, 23, 50);
@@ -25,25 +25,6 @@ describe('streak', () => {
   });
   it('shows the last seven days, oldest first', () => {
     expect(week(ago(0, 2), today).map((d) => d.state)).toEqual(['open', 'open', 'open', 'open', 'done', 'frozen', 'done']);
-  });
-});
-
-describe('today’s questions', () => {
-  it('takes missed or starred first, then covered ones', () => {
-    expect(pickQuestions(['a'], ['a', 'b'], ['z'], () => 0)).toEqual({ ids: ['a', 'b'], fromFresh: false });
-  });
-  it('asks about the new lesson when there is nothing behind them', () => {
-    expect(pickQuestions([], [], ['x', 'y', 'z'])).toEqual({ ids: ['x', 'y'], fromFresh: true });
-  });
-});
-
-describe('today’s new idea', () => {
-  const course = ['a/1', 'a/2', 'b/1'];
-  it('moves on from one already met, wraps round, and settles on the next one when all are met', () => {
-    expect(pickLesson(course, 'a/1', () => false)).toBe('a/1');
-    expect(pickLesson(course, 'a/1', (k) => k === 'a/1')).toBe('a/2');
-    expect(pickLesson(course, 'b/1', (k) => k === 'b/1')).toBe('a/1');
-    expect(pickLesson(course, 'a/2', () => true)).toBe('a/2');
   });
 });
 

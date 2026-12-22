@@ -51,7 +51,7 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
   // select line 2
   await page.locator('.cm-line').nth(1).click({ clickCount: 3 });
   await page.screenshot({ path: `test-results/new-ask-tip-${info.project.name}.png` });
-  const tab = page.getByRole('button', { name: 'Ask the tutor about the selected code' });
+  const tab = page.getByRole('button', { name: 'Ask Pip about the selected code' });
   await expect(tab).toHaveText('Ask about this');
   await tab.click();
   await expect(page.getByText('Line 2', { exact: true })).toBeVisible();
@@ -104,7 +104,7 @@ test('the Ask tab sits on the line under the pointer, follows it, and asks about
   const lines = page.locator('.cm-line');
   const top = async (l: ReturnType<typeof page.locator>) => (await l.boundingBox())!;
   await lines.nth(0).hover({ position: { x: 40, y: 8 } });
-  const tab1 = page.getByRole('button', { name: 'Ask the tutor about line 1' });
+  const tab1 = page.getByRole('button', { name: 'Ask Pip about line 1' });
   await expect(tab1).toBeVisible();
   await page.waitForTimeout(250);
   // on the right edge of the editor, level with line 1
@@ -117,7 +117,7 @@ test('the Ask tab sits on the line under the pointer, follows it, and asks about
   await expect(page.locator('.cm-ask-tab')).toHaveAttribute('data-on', '0');
   // it follows to line 4
   await lines.nth(3).hover({ position: { x: 40, y: 8 } });
-  const tab4 = page.getByRole('button', { name: 'Ask the tutor about line 4' });
+  const tab4 = page.getByRole('button', { name: 'Ask Pip about line 4' });
   await expect(tab4).toBeVisible();
   await page.waitForTimeout(250);
   t = await top(tab4); l = await top(lines.nth(3));
@@ -154,7 +154,7 @@ test('stop an answer, send a message again, edit it, copy it, and paste from any
   await openLesson(page, lesson.title);
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
   const composer = page.locator('#composer');
-  const talk = page.getByLabel('Conversation with your tutor').locator('ol'); // the messages, not the box
+  const talk = page.getByLabel('Your chat with Pip').locator('ol'); // the messages, not the box
 
   // Stop: the Send button turns into Stop while the answer is on its way
   await composer.fill('frist question');
@@ -188,7 +188,7 @@ test('stop an answer, send a message again, edit it, copy it, and paste from any
   if (info.project.name === 'laptop') {
     // Copy the tutor's answer
     await talk.getByText(/Answer 3 to/).hover();
-    await page.getByRole('button', { name: 'Copy the tutor’s answer' }).click();
+    await page.getByRole('button', { name: 'Copy Pip’s answer' }).click();
     await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Answer 3 to: first question');
     // the keyboard works in the editor: select all, copy, paste twice

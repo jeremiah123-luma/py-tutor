@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { Button } from './primitives';
 import { sfx } from './sfx';
 import type { TourScreen, TourStep } from '../tour/types';
+import { Pip } from './Pip';
 
 /* ---------- Pure layout math ---------- */
 
@@ -571,6 +572,7 @@ export function Tour({ steps, screen, onDone }: { steps: TourStep[]; screen: Tou
               />
             </div>
           </div>
+          {step.pip && <Pip mood={step.pip} size={96} className="-mt-1 self-center" />}
           <div className="flex flex-col gap-1.5">
             <h2 id={titleId} aria-label={step.title} className="font-voice text-md font-semibold tracking-[-0.01em] text-ink">
               {step.title.split(' ').map((w, k, all) => (
