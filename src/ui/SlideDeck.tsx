@@ -85,6 +85,22 @@ export function SlideDeck({
   const [dir, setDir] = useState(1);
   const reduce = useReducedMotion();
   const last = i === slides.length - 1;
+  // the whole lesson on one page, for someone who reads faster than they click; remembered for every lesson
+  const [all, setAll] = useState(() => {
+    try {
+      return localStorage.getItem('py-tutor.learn') === 'all';
+    } catch {
+      return false;
+    }
+  });
+  const readAll = (on: boolean) => {
+    setAll(on);
+    try {
+      localStorage.setItem('py-tutor.learn', on ? 'all' : 'slides');
+    } catch {
+      /* storage blocked: it lasts until the page closes */
+    }
+  };
   // a new lesson starts at its own saved slide (0 unless he had stopped part-way through it)
   const shown = useRef(text);
   useEffect(() => {
@@ -111,7 +127,7 @@ export function SlideDeck({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, [contenteditable="true"]')) return;
+      if (all || t.closest('input, textarea, [contenteditable="true"]')) return;
       if (e.key === 'ArrowRight') go(1);
       if (e.key === 'ArrowLeft') go(-1);
     };
@@ -124,11 +140,32 @@ export function SlideDeck({
       {/* bands of colour flowing round a dark stage with a lit rim */}
       <Halo className="-z-10" />
       {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}
-      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 lg:flex-row lg:items-center">
+      <div className={`relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 lg:flex-row ${all ? 'lg:my-9 lg:min-h-0 lg:items-start lg:overflow-y-auto lg:py-4' : 'lg:items-center'}`}>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center">
         <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
         <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art ? 'max-lg:pr-28' : ''}`}>{title}</h2>
 
+        {all ? (
+          <>
+            <ol className="mt-6 flex max-w-[40rem] flex-col gap-4">
+              {slides.map((line, k) => (
+                <li key={k}>
+                  <p className="text-lg leading-relaxed text-ink">{rich(line)}</p>
+                  {terms?.[k]?.map((t) => (
+                    <p key={t.term} className="term-pill mt-3 max-w-[34rem]">
+                      <span className="term-word">{t.term}</span>
+                      <span>{rich(t.means)}</span>
+                    </p>
+                  ))}
+                </li>
+              ))}
+            </ol>
+            <Button variant="primary" size="lg" className="mt-10 self-start" onClick={onDone} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+              Show me an example
+            </Button>
+          </>
+        ) : (
+          <>
         <div className="relative mt-8 min-h-[12rem] md:min-h-[14rem]">
           <AnimatePresence mode="wait" custom={dir} initial={false}>
             <motion.div
@@ -175,6 +212,18 @@ export function SlideDeck({
           <Button variant="primary" size="lg" onClick={() => go(1)} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
             {last ? 'Show me an example' : 'Next'}
           </Button>
+        </div>
+          </>
+        )}
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+          <Button variant="ghost" size="sm" onClick={() => readAll(!all)}>
+            {all ? 'One idea at a time' : 'Read it all on one page'}
+          </Button>
+          {!all && !last && (
+            <Button variant="ghost" size="sm" onClick={onDone}>
+              Skip to the example
+            </Button>
+          )}
         </div>
         {/* the button keeps its place while the tutor is open, so nothing under the slide jumps */}
         <Button variant="ghost" className={`mt-5 self-center transition-opacity duration-150 ${tutor ? 'pointer-events-none opacity-0 max-lg:hidden' : ''}`} tabIndex={tutor ? -1 : undefined} aria-hidden={tutor ? true : undefined} onClick={onAsk} icon={<img src="/art/o-logo.webp" alt="" aria-hidden="true" draggable={false} className="h-5 w-auto" />}>
