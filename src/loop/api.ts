@@ -51,6 +51,10 @@ export interface Account {
   username: string;
   admin: boolean;
   passkeys: number;
+  /** There is a recovery code for a forgotten password. */
+  recovery?: boolean;
+  /** False: made with Google and never given a password. */
+  password?: boolean;
   /** The connected Google account's email, if any. */
   google?: string | null;
   /** When the account was made, and the last "What's new" it was shown. */
@@ -122,7 +126,7 @@ async function postJSON<T>(url: string, body?: unknown): Promise<T> {
   const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
   const j = (await r.json().catch(() => ({}))) as T & { error?: string; field?: string };
   // signed out in the middle of using it (not a wrong password on the sign-in screen)
-  if (r.status === 401 && !/^\/api\/(auth|passkey\/login)\//.test(url)) window.dispatchEvent(new Event('py-tutor:locked'));
+  if (r.status === 401 && !/^\/api\/(auth|passkey\/login|account\/password)/.test(url)) window.dispatchEvent(new Event('py-tutor:locked'));
   if (!r.ok) throw Object.assign(new Error(j.error ?? `Something went wrong (${r.status}). Try again.`), { field: j.field, status: r.status });
   return j;
 }
@@ -150,7 +154,39 @@ export async function me(): Promise<{ user: Account; usage: Usage; feedbackNew?:
 }
 /** The first sign-up page: is this username free, and is the password long enough? Makes nothing. */
 export const checkSignUp = (b: { username: string; password: string }) => postJSON<{ ok: true }>('/api/auth/signup/check', b);
-export const signUp = (b: { name: string; username: string; password: string; code?: string }) => postJSON<{ user: Account }>('/api/auth/signup', b);
+export const signUp = (b: { name: string; username: string; password: string; code?: string }) => postJSON<{ user: Account; recovery: string }>('/api/auth/signup', b);
+// ---------- forgot your password ----------
+type Reset = { user: Account; recovery: string };
+export const resetWithCode = (b: { username: string; code: string; password: string }) => postJSON<Reset>('/api/auth/reset/code', b);
+export const askForReset = (b: { username: string; contact: string }) => postJSON<{ ok: true }>('/api/auth/reset/ask', b);
+export const checkResetLink = (token: string) => postJSON<{ username: string; name: string }>('/api/auth/reset/check', { token });
+export const resetWithLink = (b: { token: string; password: string }) => postJSON<Reset>('/api/auth/reset/link', b);
+/** Signed in: a new password, or (without one) just a new recovery code. */
+export const changePassword = (b: { current?: string; credential?: string; password?: string }) => postJSON<Reset>('/api/account/password', b);
+
+// ---------- friend streaks ----------
+export interface FriendStreak {
+  id: string;
+  name: string;
+  /** days in a row both of them did something */
+  streak: number;
+  /** they did something today */
+  today: boolean;
+  /** I nudged them today / they nudged me */
+  nudged: boolean;
+  nudgedMe: boolean;
+}
+export async function friendStreaks(day: string): Promise<FriendStreak[]> {
+  const r = await fetch(`/api/friends?day=${day}`);
+  if (!r.ok) throw new Error(`friends ${r.status}`);
+  return ((await r.json()) as { friends: FriendStreak[] }).friends;
+}
+export const friendInvite = () => postJSON<{ token: string }>('/api/friends/invite');
+export const friendFrom = (token: string) => postJSON<{ name: string }>('/api/friends/from', { token });
+export const friendAccept = (token: string, day: string) => postJSON<{ name: string; already: boolean }>('/api/friends/accept', { token, day });
+export const friendRemove = (id: string) => postJSON<{ ok: true }>(`/api/friends/${encodeURIComponent(id)}/remove`);
+export const friendNudge = (id: string, day: string) => postJSON<{ ok: true }>(`/api/friends/${encodeURIComponent(id)}/nudge`, { day });
+
 export const signIn = (b: { username: string; password: string }) => postJSON<{ user: Account }>('/api/auth/login', b);
 /** "What's new" was shown: remember it on the account so no other device shows it again. */
 export const newsSeen = (id: string) => postJSON<{ user: Account }>('/api/news/seen', { id });
@@ -261,6 +297,8 @@ export interface AdminOverview {
   allowance: { perPerson: number; active: number };
   users: (Account & { bonus: number; spentToday: number; lastSeen: string | null; createdAt: number })[];
   requests: { id: string; name: string; username: string; at: number; spentToday: number; allowance: number; status: 'pending' | 'approved' | 'declined'; granted?: number }[];
+  /** people who forgot their password and asked for a link */
+  resets: { id: string; userId: string; name: string; username: string; contact: string; at: number }[];
 }
 export async function adminOverview(): Promise<AdminOverview> {
   const r = await fetch('/api/admin/overview');
@@ -273,6 +311,8 @@ export async function adminInsights(days: 7 | 30 | 90): Promise<import('../../wo
   if (!r.ok) throw new Error(`admin ${r.status}`);
   return r.json();
 }
+export const makeResetLink = (userId: string) => postJSON<{ token: string }>(`/api/admin/reset/${encodeURIComponent(userId)}`);
+export const closeResetAsk = (id: string) => postJSON<{ ok: true }>(`/api/admin/reset-asks/${encodeURIComponent(id)}/done`);
 export const reviewRequest = (id: string, action: 'approve' | 'decline', amount?: number) => postJSON(`/api/admin/requests/${id}`, { action, amount });
 
 const EMPTY_META: TutorMeta = { verdict: 'none', nailed: [], fix: [], highlightLines: [], next: 'stay' };

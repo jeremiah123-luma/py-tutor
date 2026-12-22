@@ -113,7 +113,7 @@ test('the admin sees feedback in the inbox, with a count on the profile picture'
     const j = await res.json();
     await r.fulfill({ json: { ...j, user: { ...j.user, admin: true }, feedbackNew: items.filter((f) => f.status === 'new').length } });
   });
-  await page.route('**/api/admin/overview', (r) => r.fulfill({ json: { date: '2026-12-01', budget: 40, monthSpent: 3.2, allowance: { perPerson: 1.29, active: 4 }, users: [], requests: [] } }));
+  await page.route('**/api/admin/overview', (r) => r.fulfill({ json: { date: '2026-12-01', budget: 40, monthSpent: 3.2, allowance: { perPerson: 1.29, active: 4 }, users: [], requests: [], resets: [] } }));
   await page.route('**/api/admin/feedback', (r) => r.fulfill({ json: { items } }));
   await page.route('**/api/admin/feedback/*', async (r) => {
     const id = r.request().url().split('/').pop()!;

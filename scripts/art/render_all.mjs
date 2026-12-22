@@ -17,9 +17,12 @@ const RES = 560, SAMPLES = 128;
 
 const glyphs = [...new Set(Object.values(art).map(([g]) => g))];
 // objects used outside the lessons: Home cards and score screens (src/curriculum/art.ts, uiArt)
-const EXTRA = ['stopwatch', 'eye', 'trophy', 'star', 'target', 'logo'];
+const EXTRA = ['stopwatch', 'eye', 'trophy', 'star', 'target', 'logo', 'chest', 'chestopen'];
 const objects = [...new Set([...Object.values(art).map(([, o]) => o), ...EXTRA])];
-const files = { glyphs: Object.fromEntries(glyphs.map((g, i) => [g, `g-${i}`])), objects: Object.fromEntries(objects.map((o) => [o, `o-${o}`])) };
+// a glyph keeps the number it already has, or the pictures on disk would end up under the wrong names
+const had = JSON.parse(readFileSync(join(root, 'src/curriculum/art-files.json'), 'utf8')).glyphs;
+let last = Math.max(-1, ...Object.values(had).map((n) => Number(n.slice(2))));
+const files = { glyphs: Object.fromEntries(glyphs.map((g) => [g, had[g] ?? `g-${++last}`])), objects: Object.fromEntries(objects.map((o) => [o, `o-${o}`])) };
 writeFileSync(join(root, 'src/curriculum/art-files.json'), JSON.stringify(files, null, 2) + '\n');
 
 const jobs = [...glyphs.map((g) => [`glyph:${g}`, files.glyphs[g]]), ...objects.map((o) => [o, files.objects[o]])];

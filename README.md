@@ -9,7 +9,9 @@ A Python tutor that makes you write the code. It starts at your first variable a
 | The big three | Dictionaries, Files, Classes |
 | The rest | Basics, Strings and lists, Branching, For loops, Functions, String methods, While loops, Exceptions |
 
-Every lesson runs through the same loop: a plain definition, an example, a line-by-line walkthrough, a talk-through where you explain your approach in your own words, then you write the code and real tests grade it, looping until you have it down. After a pass there's a **Quick check**, and the best score sticks.
+Home is one path of 74 lessons and nothing on it is locked. Each lesson comes in three parts: **The idea** (guess what a tiny program prints, read how it works, run it, answer a couple of questions), **Write it** (your own code, graded by real tests), and **Make it stick** (the common mistakes and more questions). The whole lesson is also there on one screen, with a line-by-line walkthrough and a **Quick check** whose best score sticks.
+
+There are points, a daily quest, a weekly goal, streaks with a friend, and one optional reminder a day. A missed day a week is forgiven, and a wrong answer never locks anyone out.
 
 The lesson screen has an editor, a console that takes program input up front, and tests that show expected vs. actual output with whitespace visible. There is also a timed **practice test**, open-ended **extra practice** sets, a cheat sheet, and a visualizer that steps through any program.
 
@@ -42,5 +44,8 @@ Tests: `npm test` (runtime, grader, every lesson's reference and wrong solutions
 npx wrangler kv namespace create KV        # put the id in wrangler.jsonc
 npx wrangler secret put ANTHROPIC_API_KEY
 npx wrangler secret put ADMIN_CODE
+node scripts/vapid.mjs                     # once: the two keys daily reminders are signed with
+npx wrangler secret put VAPID_PUBLIC_KEY
+npx wrangler secret put VAPID_PRIVATE_KEY
 npm run deploy
 ```

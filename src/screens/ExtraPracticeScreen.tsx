@@ -7,6 +7,7 @@ import type { ExtraSet } from '../curriculum/extra-practice';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 import { Masthead } from '../ui/Masthead';
+import { uiArt } from '../curriculum/art';
 
 export type ExtraBest = Record<string, { right: number; total: number }>;
 
@@ -31,7 +32,7 @@ export function ExtraPracticeScreen({ sets, best, inProgress, written, onOpen, o
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
         <motion.div {...rise(0)}>
-          <Masthead title="Extra practice" kicker={`${total} questions in ${sets.length} sets`} tint="var(--tag-pink)" mood="think">
+          <Masthead title="Extra practice" kicker={`${total} questions in ${sets.length} sets`} art={uiArt('target')}>
             For when you want more. Say what the code prints, or write it yourself and let the tests check it.
           </Masthead>
         </motion.div>

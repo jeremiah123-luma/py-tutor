@@ -15,14 +15,18 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { usernameFromEmail, verifyGoogleToken } from './google';
 import { concepts } from '../src/curriculum';
 import { withMore } from '../src/curriculum/more';
-import { RESTORE_SECONDS, USERNAME_RE, Store, b64u, checkPassword, hashPassword, normUsername, randomId, type User } from './accounts';
+import { RESTORE_SECONDS, USERNAME_RE, Store, b64u, checkPassword, checkRecovery, hashPassword, hashRecovery, newRecoveryCode, normUsername, randomId, type User } from './accounts';
 import { claudeCost, nyDate, type ClaudeUsage } from './budget';
 import { Ledger } from './ledger';
 import { cleanTutorRequest, tutorParams } from './prompt';
 import { STATUSES, addFeedback, deleteFeedback, feedbackShot, listFeedback, myFeedback, newFeedbackCount, setFeedbackStatus, type FeedbackStatus } from './feedback';
 import { cleanProgress, mergeProgress } from '../src/loop/mergeProgress';
+import { streak } from '../src/loop/daily';
+import { frozenBank } from '../src/loop/points';
+import { cleanSub, sendPush, type PushKeys, type PushMessage } from './push';
+import { due, goodTz, QUIET_LIMIT } from './reminders';
 
-type Env = {
+type Env = PushKeys & {
   /** Only for local tests: a shorter restore window than the real 15 minutes. */
   RESTORE_SECONDS?: string;
   ANTHROPIC_API_KEY: string;
@@ -108,7 +112,8 @@ function startSession(c: C, token: string) {
 const TOURS_ON_ACCOUNT = Date.UTC(2026, 11, 3, 2, 15); // 9:15 PM Eastern Dec 2 2026: a past moment, never a future one
 const TOURS = ['intro', 'home', 'lesson'];
 const toursOf = (u: User) => u.tours ?? (u.createdAt < TOURS_ON_ACCOUNT ? TOURS : []);
-const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, google: u.google?.email ?? null, createdAt: u.createdAt, news: u.news ?? null, tours: toursOf(u) });
+const firstName = (u: User) => u.name.trim().split(/\s+/)[0]!.slice(0, 24);
+const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, recovery: !!u.recovery, password: !u.noPw, google: u.google?.email ?? null, createdAt: u.createdAt, news: u.news ?? null, tours: toursOf(u) });
 
 /**
  * Passkeys belong to the address the person is actually on. The browser's Origin header is that address; the
@@ -180,11 +185,12 @@ app.post('/api/auth/signup', async (c) => {
   if (username.startsWith('e2e-') && !isLocal(c)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
   if (password.length < 8) return c.json({ error: 'Use at least 8 characters for your password.', field: 'password' }, 400);
   if (await store.userByName(username)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
-  const user: User = { id: randomId(12), username, name, admin, createdAt: Date.now(), pw: await hashPassword(password), passkeys: [] };
+  const recovery = newRecoveryCode();
+  const user: User = { id: randomId(12), username, name, admin, createdAt: Date.now(), pw: await hashPassword(password), recovery: await hashRecovery(recovery), passkeys: [] };
   if (!(await store.createUser(user))) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
   await noteFail(store, `signup:${ip}`);
   startSession(c, await store.newSession(user.id));
-  return c.json({ user: publicUser(user) });
+  return c.json({ user: publicUser(user), recovery });
 });
 
 app.post('/api/auth/login', async (c) => {
@@ -215,6 +221,91 @@ app.post('/api/auth/logout', async (c) => {
   if (t) await c.get('store').endSession(t);
   deleteCookie(c, SID, { path: '/' });
   return c.json({ ok: true });
+});
+
+// ---------- forgot your password ----------
+// Two ways back in: the recovery code shown when the account was made, or a one-time link the admin makes for
+// someone who asks. Neither ever says whether a username exists.
+
+const RESET_WRONG = 'That username and recovery code don’t match.';
+/** Several tries at once can outrun a KV counter, so the limiter counts too. */
+async function slowDown(c: C, key: string) {
+  if (await tooManyTries(c.get('store'), key)) return true;
+  return !!c.env.LOGIN_LIMITER && new URL(c.req.url).hostname !== 'localhost' && !(await c.env.LOGIN_LIMITER.limit({ key })).success;
+}
+/** A new password: every other session is over, any link lying around stops working, and there is a fresh code. */
+async function newPassword(c: C, user: User, password: string) {
+  const store = c.get('store');
+  const recovery = newRecoveryCode();
+  user.pw = await hashPassword(password);
+  user.recovery = await hashRecovery(recovery);
+  user.signOutBefore = Date.now();
+  delete user.noPw;
+  await store.saveUser(user);
+  await store.book.dropReset(user.id);
+  startSession(c, await store.newSession(user.id));
+  return { user: publicUser(user), recovery };
+}
+const shortPassword = (p: string) => (p.length < 8 ? { error: 'Use at least 8 characters for your password.', field: 'password' } : null);
+
+app.post('/api/auth/reset/code', async (c) => {
+  const store = c.get('store');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { username?: string; code?: string; password?: string };
+  const username = normUsername(String(b.username ?? ''));
+  const ip = c.req.header('cf-connecting-ip') ?? 'local';
+  const key = `reset:${username}:${ip}`;
+  if ((await slowDown(c, key)) || (await tooManyTries(store, `resetip:${ip}`, 40))) return c.json({ error: 'Too many tries. Wait 15 minutes and try again.' }, 429);
+  const bad = shortPassword(String(b.password ?? ''));
+  if (bad) return c.json(bad, 400);
+  const user = username ? await store.userByName(username) : null;
+  // no such account, or no code on it, takes as long as a wrong code
+  if (!user?.recovery) await hashPassword('x');
+  if (!user || !(await checkRecovery(user, String(b.code ?? '')))) {
+    await noteFail(store, key);
+    await noteFail(store, `resetip:${ip}`);
+    return c.json({ error: RESET_WRONG, field: 'code' }, 401);
+  }
+  return c.json(await newPassword(c, user, String(b.password)));
+});
+
+app.post('/api/auth/reset/ask', async (c) => {
+  const store = c.get('store');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { username?: string; contact?: string };
+  const username = normUsername(String(b.username ?? ''));
+  const contact = String(b.contact ?? '').trim().slice(0, 120);
+  const ip = c.req.header('cf-connecting-ip') ?? 'local';
+  if ((await slowDown(c, `ask:${ip}`))) return c.json({ error: 'Too many tries. Wait 15 minutes and try again.' }, 429);
+  if (!username) return c.json({ error: 'Enter your username.', field: 'username' }, 400);
+  if (contact.length < 5) return c.json({ error: 'Add an email or phone number, so we can send you the link.', field: 'contact' }, 400);
+  await noteFail(store, `ask:${ip}`);
+  const user = await store.userByName(username);
+  if (user) await store.book.askReset({ id: randomId(9), userId: user.id, name: user.name, username: user.username, contact, at: Date.now() });
+  return c.json({ ok: true });
+});
+
+/** The page behind a link: does it still work, and whose is it (the username, so they learn it again). */
+app.post('/api/auth/reset/check', async (c) => {
+  const { token } = ((await c.req.json().catch(() => null)) ?? {}) as { token?: string };
+  const id = token ? await c.get('store').book.resetFor(String(token)) : null;
+  const user = id ? await c.get('store').user(id) : null;
+  return user ? c.json({ username: user.username, name: user.name }) : c.json({ error: 'This link has been used or has run out. Ask for a new one.' }, 410);
+});
+app.post('/api/auth/reset/link', async (c) => {
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { token?: string; password?: string };
+  const bad = shortPassword(String(b.password ?? ''));
+  if (bad) return c.json(bad, 400);
+  const id = b.token ? await c.get('store').book.resetFor(String(b.token), true) : null;
+  const user = id ? await c.get('store').user(id) : null;
+  if (!user) return c.json({ error: 'This link has been used or has run out. Ask for a new one.' }, 410);
+  return c.json(await newPassword(c, user, String(b.password)));
+});
+
+/** Who sent this friend link: only a first name, and only to someone who has the link. */
+app.post('/api/friends/from', async (c) => {
+  const { token } = ((await c.req.json().catch(() => null)) ?? {}) as { token?: string };
+  const id = token ? await c.get('store').book.invitedBy(String(token)) : null;
+  const user = id ? await c.get('store').user(id) : null;
+  return user ? c.json({ name: firstName(user) }) : c.json({ error: 'This link has run out. Ask your friend for a new one.' }, 410);
 });
 
 app.post('/api/passkey/login/options', async (c) => {
@@ -311,6 +402,7 @@ app.post('/api/auth/google', async (c) => {
       admin: false,
       createdAt: Date.now(),
       pw: await hashPassword(randomId(24)), // no password: this account signs in with Google (a passkey can be added)
+      noPw: true,
       passkeys: [],
       google: { sub: g.sub, email: g.email },
     };
@@ -423,6 +515,150 @@ app.post('/api/account/delete', async (c) => {
   setCookie(c, RID, token, { httpOnly: true, secure: new URL(c.req.url).protocol === 'https:', sameSite: 'Lax', path: '/', maxAge: seconds });
   return c.json({ ok: true, restoreUntil: until });
 });
+
+// Set or change the password while signed in, and get a new recovery code either way. It has to really be them: the
+// current password, or signing in again with the Google account that is already connected.
+app.post('/api/account/password', async (c) => {
+  const store = c.get('store');
+  const u = (await store.user(c.get('user').id)) ?? c.get('user');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { current?: string; credential?: string; password?: string };
+  const key = `pw:${u.id}`;
+  if (await slowDown(c, key)) return c.json({ error: 'Too many tries. Wait 15 minutes and try again.' }, 429);
+  let ok = false;
+  if (b.credential && c.env.GOOGLE_CLIENT_ID) {
+    const g = await verifyGoogleToken(String(b.credential), c.env.GOOGLE_CLIENT_ID).catch(() => null);
+    ok = !!g && !!u.google && g.sub === u.google.sub;
+    if (!ok) return c.json({ error: 'That isn’t the Google account connected to this one.', field: 'current' }, 401);
+  } else ok = !!b.current && (await checkPassword(u, String(b.current)));
+  if (!ok) {
+    await noteFail(store, key);
+    return c.json({ error: 'That isn’t your current password.', field: 'current' }, 401);
+  }
+  if (b.password !== undefined) {
+    const bad = shortPassword(String(b.password));
+    return bad ? c.json(bad, 400) : c.json(await newPassword(c, u, String(b.password)));
+  }
+  const recovery = newRecoveryCode();
+  u.recovery = await hashRecovery(recovery);
+  await store.saveUser(u);
+  return c.json({ user: publicUser(u), recovery });
+});
+
+// ---------- friend streaks ----------
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+/** Their own calendar day, as their browser says it; anything more than a day off is ignored. */
+const dayFrom = (v: unknown) => (typeof v === 'string' && DAY_RE.test(v) && Math.abs(Date.parse(v) - Date.now()) < 2 * 86_400_000 ? v : nyDate());
+async function progressOf(store: Store, id: string) {
+  try {
+    return cleanProgress(JSON.parse((await store.raw().get(`progress:${id}`)) ?? 'null'));
+  } catch {
+    return cleanProgress(null);
+  }
+}
+
+app.get('/api/friends', async (c) => {
+  const store = c.get('store');
+  const me = c.get('user');
+  const day = dayFrom(c.req.query('day'));
+  const list = await store.book.friends(me.id);
+  if (!list.length) return c.json({ friends: [] });
+  const [mine, nudges] = await Promise.all([progressOf(store, me.id), store.book.nudges(list.map((f) => f.pid))]);
+  const out = await Promise.all(
+    list.map(async (f) => {
+      const [u, theirs] = await Promise.all([store.user(f.id), progressOf(store, f.id)]);
+      if (!u) return null;
+      // a day counts when both of them finished something on it, from the day they paired up
+      const both = Object.fromEntries(Object.keys(theirs.days ?? {}).filter((d) => d >= f.since && mine.days?.[d]).map((d) => [d, true as const]));
+      const n = nudges[`nudge:${f.pid}`] ?? {};
+      return { id: f.pid, name: firstName(u), streak: streak(both, new Date(`${day}T12:00:00`)).count, today: !!theirs.days?.[day], nudged: n[me.id] === day, nudgedMe: n[f.id] === day };
+    }),
+  );
+  return c.json({ friends: out.filter((x) => x) });
+});
+app.post('/api/friends/invite', async (c) => c.json({ token: await c.get('store').book.invite(c.get('user').id) }));
+app.post('/api/friends/accept', async (c) => {
+  const store = c.get('store');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { token?: string; day?: string };
+  const from = await store.book.invitedBy(String(b.token ?? ''));
+  const them = from ? await store.user(from) : null;
+  const r = them ? await store.book.befriend(String(b.token), c.get('user').id, dayFrom(b.day)) : 'gone';
+  const said = {
+    gone: 'This link has run out. Ask your friend for a new one.',
+    self: 'That’s your own link. Send it to a friend.',
+    full: 'You already have five friend streaks. End one to start another.',
+    'theirs-full': `${them ? firstName(them) : 'Your friend'} already has five friend streaks.`,
+  };
+  if (r === 'ok' || r === 'already') return c.json({ ok: true, name: firstName(them!), already: r === 'already' });
+  return c.json({ error: said[r] }, r === 'gone' ? 410 : 409);
+});
+app.post('/api/friends/:id/remove', async (c) => {
+  await c.get('store').book.unfriend(c.get('user').id, c.req.param('id'));
+  return c.json({ ok: true });
+});
+app.post('/api/friends/:id/nudge', async (c) => {
+  const store = c.get('store');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { day?: string };
+  const to = await store.book.nudge(c.get('user').id, c.req.param('id'), dayFrom(b.day));
+  if (!to) return c.json({ error: 'You already nudged them today.' }, 409);
+  // it also shows on their Home, so it works for someone without reminders on
+  const r = await store.book.reminder(to);
+  if (r) c.executionCtx.waitUntil(pushTo(c.env, store, to, r.subs, { title: `${firstName(c.get('user'))} says hi`, body: 'One part each today keeps your friend streak going.', tag: 'friend' }));
+  return c.json({ ok: true });
+});
+
+// ---------- reminders ----------
+
+async function pushTo(env: Env, store: Store, id: string, subs: { endpoint: string; p256dh: string; auth: string }[], msg: PushMessage) {
+  const got = await Promise.all(subs.map((s) => sendPush(s, msg, env)));
+  const gone = subs.filter((_, i) => got[i] === 'gone').map((s) => s.endpoint);
+  if (gone.length) await store.book.dropSubs(id, gone);
+  return got.includes('ok');
+}
+
+app.get('/api/reminders', async (c) => {
+  if (!c.env.VAPID_PUBLIC_KEY || !c.env.VAPID_PRIVATE_KEY) return c.json({ key: null });
+  const r = await c.get('store').book.reminder(c.get('user').id);
+  return c.json({ key: c.env.VAPID_PUBLIC_KEY, hour: r?.hour ?? null, stopped: (r?.quiet ?? 0) >= QUIET_LIMIT });
+});
+app.post('/api/reminders', async (c) => {
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { sub?: unknown; hour?: number; tz?: string };
+  const sub = cleanSub(b.sub, c.env.PUSH_TEST_HOST);
+  const hour = Math.floor(Number(b.hour));
+  if (!sub || !goodTz(b.tz) || !(hour >= 6 && hour <= 22)) return c.json({ error: 'This browser’s reminders didn’t check out. Try again.' }, 400);
+  await c.get('store').book.setReminder(c.get('user').id, sub, hour, b.tz);
+  return c.json({ ok: true });
+});
+app.post('/api/reminders/off', async (c) => {
+  const store = c.get('store');
+  const r = await store.book.reminder(c.get('user').id);
+  // off means off, on every device they turned them on for
+  if (r) await store.book.dropSubs(c.get('user').id, r.subs.map((s) => s.endpoint));
+  return c.json({ ok: true });
+});
+
+/** Every hour: whoever picked this hour, hasn't done today, and hasn't gone quiet. */
+export async function remind(env: Env, now = new Date()) {
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return 0;
+  const store = new Store(env.KV, env.LEDGER.get(env.LEDGER.idFromName('class')));
+  const all = await store.book.allReminders();
+  let sent = 0;
+  for (let i = 0; i < all.length; i += 10) {
+    await Promise.all(
+      all.slice(i, i + 10).map(async ([id, r]) => {
+        try {
+          if (!due(r, undefined, [], now)) return; // not their hour, or already sent: no need to read their progress
+          const [u, p] = await Promise.all([store.user(id), progressOf(store, id)]);
+          const d = u && due(r, p.days, frozenBank(p), now);
+          if (d && (await store.book.reminded(id, d.set.last!, d.set)) && (await pushTo(env, store, id, r.subs, d.msg))) sent++;
+        } catch (e) {
+          console.error('reminder failed', e);
+        }
+      }),
+    );
+  }
+  return sent;
+}
 
 // Forget every passkey on this account (for example ones made on the old address, which can't sign in anymore).
 // The password still works, and a new passkey can be added right after.
@@ -617,7 +853,7 @@ app.get('/api/admin/overview', async (c) => {
     const batch = await Promise.all(ids.slice(i, i + 20).map((id) => store.user(id)));
     for (const u of batch) if (u) users.push({ ...publicUser(u), ...table[u.id], createdAt: u.createdAt });
   }
-  return c.json({ date, budget: budget(c), monthSpent: await store.monthSpent(date), allowance, users, requests: (await store.requests()).reverse() });
+  return c.json({ date, budget: budget(c), monthSpent: await store.monthSpent(date), allowance, users, requests: (await store.requests()).reverse(), resets: (await store.book.resetAsks()).reverse() });
 });
 
 // How it's going: what students use, where they get stuck, what breaks. ?days=7 (default), 30 or 90.
@@ -659,6 +895,17 @@ app.get('/api/admin/feedback/:id/shot', async (c) => {
   if (!b64) return c.json({ error: 'not found' }, 404);
   const bytes = Uint8Array.from(atob(b64), (ch) => ch.charCodeAt(0));
   return new Response(bytes, { headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } });
+});
+
+// A one-time link for someone who forgot their password. The admin sends it to them; we never message anybody.
+app.post('/api/admin/reset/:user', async (c) => {
+  const u = await c.get('store').user(c.req.param('user'));
+  if (!u) return c.json({ error: 'not found' }, 404);
+  return c.json({ token: await c.get('store').book.makeReset(u.id), username: u.username });
+});
+app.post('/api/admin/reset-asks/:id/done', async (c) => {
+  await c.get('store').book.closeResetAsk(c.req.param('id'));
+  return c.json({ ok: true });
 });
 
 app.post('/api/admin/requests/:id', async (c) => {
@@ -726,4 +973,9 @@ app.on(['GET', 'HEAD'], '/pip/clips/*', (c) => (c.env.ASSETS ? serveVideo(c.env.
 app.all('*', (c) => (c.env.ASSETS ? c.env.ASSETS.fetch(c.req.raw) : c.notFound()));
 
 export { Ledger };
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled(_: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(remind(env));
+  },
+};

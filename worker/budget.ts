@@ -4,9 +4,9 @@
 // and the month can never run past its budget. Admins are not capped and don't count against it.
 // Checks, written hints and Visualize run in the browser and never touch this.
 
-/** Prices in US dollars: exact token prices for Claude (Opus 5.5). */
+/** Prices in US dollars: token prices for the tutor's model (Claude Sonnet 5.5, platform.claude.com pricing, December 2026). Change them with DEFAULT_MODEL. */
 export const PRICES = {
-  claude: { input: 4 / 1e6, output: 20 / 1e6, cacheRead: 0.2 / 1e6, cacheWrite: 5 / 1e6 },
+  claude: { input: 2 / 1e6, output: 10 / 1e6, cacheRead: 0.1 / 1e6, cacheWrite: 2.5 / 1e6 },
 };
 
 export interface ClaudeUsage {

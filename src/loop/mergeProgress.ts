@@ -1,12 +1,16 @@
 // Merging progress from two devices (or an old tab and a new one). Used by the Worker on every save and by the
 // app when it loads, so nothing earned anywhere is ever lost: mastery and the typed pass are kept if either side
 // has them, and the side with more attempts on a lesson has the newer streak.
-import type { LoopStep, Progress, QuizScore, Spot, SubskillProgress } from '../types';
+import type { LoopStep, Progress, QuizScore, Spot, SubskillProgress, Tally } from '../types';
 import { betterQuiz } from './quizScore';
 import { CONCEPT_IDS, emptyConcepts } from '../curriculum/ids';
 
 const CONCEPTS = CONCEPT_IDS;
 const LOOP_STEPS = new Set(['define', 'example', 'walkthrough', 'talkthrough', 'feedback', 'doit', 'check', 'mastered', 'quiz']);
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const COUNTS = ['parts', 'right', 'run', 'best', 'code', 'clean'] as const;
+const count = (x: unknown, max: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(max, Math.floor(x))) : 0);
 
 function cleanSub(v: unknown): SubskillProgress | null {
   if (!v || typeof v !== 'object') return null;
@@ -85,6 +89,20 @@ export function cleanProgress(v: unknown): Progress {
       const n = Math.floor(Number(v));
       if (n >= 1 && n <= 4 && /^[\w-]{1,30}\/[\w-]{1,40}$/.test(k)) (out.parts ??= {})[k] = n;
     }
+  if (o.tally && typeof o.tally === 'object') {
+    const days = Object.entries(o.tally as Record<string, any>).filter(([k, v]) => DAY.test(k) && v && typeof v === 'object').sort(([a], [b]) => b.localeCompare(a)).slice(0, 400);
+    days.forEach(([k, v], i) => {
+      const t: Tally = { pts: count(v.pts, 5000) };
+      if (i < 14) {
+        for (const f of COUNTS) if (count(v[f], 5000)) t[f] = count(v[f], 5000);
+        if (v.quest === true) t.quest = true;
+      }
+      (out.tally ??= {})[k] = t;
+    });
+  }
+  if (o.goal && count(o.goal.n, 1000) >= 10) out.goal = { n: count(o.goal.n, 1000), at: time(o.goal.at) };
+  if (o.freezes && typeof o.freezes === 'object')
+    for (const [k, v] of Object.entries(o.freezes).sort(([, a], [, b]) => String(b).localeCompare(String(a))).slice(0, 120)) if (/^(unit|week)-[\w-]{1,30}$/.test(k) && typeof v === 'string' && DAY.test(v)) (out.freezes ??= {})[k] = v;
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -141,6 +159,24 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   for (const k of new Set([...Object.keys(a.days ?? {}), ...Object.keys(b.days ?? {})])) (out.days ??= {})[k] = true;
   for (const k of new Set([...Object.keys(a.taught ?? {}), ...Object.keys(b.taught ?? {})])) (out.taught ??= {})[k] = true;
   for (const k of new Set([...Object.keys(a.parts ?? {}), ...Object.keys(b.parts ?? {})])) (out.parts ??= {})[k] = Math.max(own(a.parts, k) ?? 0, own(b.parts, k) ?? 0);
+  // a day on two devices: the higher of each number, never the sum (each device already started from the other's copy)
+  for (const k of new Set([...Object.keys(a.tally ?? {}), ...Object.keys(b.tally ?? {})])) {
+    const x = own(a.tally, k), y = own(b.tally, k);
+    if (!x || !y) {
+      (out.tally ??= {})[k] = (x ?? y)!;
+      continue;
+    }
+    const t: Tally = { pts: Math.max(x.pts, y.pts) };
+    for (const f of COUNTS) if (x[f] || y[f]) t[f] = Math.max(x[f] ?? 0, y[f] ?? 0);
+    if (x.quest || y.quest) t.quest = true;
+    // a run ended by a miss stays ended: the side that has answered more is the newer one
+    if (x.run !== y.run) t.run = ((y.right ?? 0) >= (x.right ?? 0) && b.updatedAt >= a.updatedAt ? y.run : x.run) ?? 0;
+    (out.tally ??= {})[k] = t;
+  }
+  const goal = a.goal && b.goal ? (b.goal.at >= a.goal.at ? b.goal : a.goal) : (a.goal ?? b.goal);
+  if (goal) out.goal = goal;
+  // a freeze is earned once, on the first day either side has for it
+  for (const k of new Set([...Object.keys(a.freezes ?? {}), ...Object.keys(b.freezes ?? {})])) (out.freezes ??= {})[k] = [own(a.freezes, k), own(b.freezes, k)].filter((d): d is string => !!d).sort()[0]!;
   for (const f of ['misses', 'qstars', 'slips'] as const) {
     for (const k of new Set([...Object.keys(a[f] ?? {}), ...Object.keys(b[f] ?? {})])) {
       const x = own<{ at: number }>(a[f], k), y = own<{ at: number }>(b[f], k);
@@ -151,5 +187,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return out;
 }
 
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts'] as const;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts', 'tally', 'goal', 'freezes'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

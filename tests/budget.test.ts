@@ -45,8 +45,8 @@ describe('class budget', () => {
   });
 
   it('prices a Claude reply from its token counts', () => {
-    expect(claudeCost({ input_tokens: 1_000_000 })).toBeCloseTo(4);
-    expect(claudeCost({ output_tokens: 1000, cache_read_input_tokens: 3000 })).toBeCloseTo(0.0206);
+    expect(claudeCost({ input_tokens: 1_000_000 })).toBeCloseTo(2);
+    expect(claudeCost({ output_tokens: 1000, cache_read_input_tokens: 3000 })).toBeCloseTo(0.0103);
   });
 
   it('uses New York dates', () => {

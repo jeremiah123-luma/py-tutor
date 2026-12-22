@@ -50,6 +50,11 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
   await setCode(page, 'capitals = {"France": "Paris"}\nprint(capitals["France"])');
   // select line 2
   await page.locator('.cm-line').nth(1).click({ clickCount: 3 });
+  if (info.project.name === 'iphone') {
+    // a finger's tap has no triple click: put the cursor on the line, then stretch the selection over it
+    await page.keyboard.press('Meta+ArrowLeft');
+    await page.keyboard.press('Shift+Meta+ArrowRight');
+  }
   await page.screenshot({ path: `test-results/new-ask-tip-${info.project.name}.png` });
   const tab = page.getByRole('button', { name: 'Ask Pip about the selected code' });
   await expect(tab).toHaveText('Ask about this');

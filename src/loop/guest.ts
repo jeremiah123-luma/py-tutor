@@ -3,6 +3,7 @@
 import type { ConceptId, Progress } from '../types';
 import { withPart } from './bites';
 import { dayKey } from './daily';
+import { earn, PTS } from './points';
 import { withDay, withLast } from './progress';
 
 export interface Guest {
@@ -48,5 +49,8 @@ export function withGuest(p: Progress, g: Guest): Progress {
   const place = p.updatedAt ? p : withLast(p, g.concept, g.subskill, 'define');
   if (!g.done) return place;
   const kept = (Array.isArray(g.also) ? g.also : []).reduce((q, x) => withPart(q, x.concept, x.subskill, 1), place);
-  return withPart(withDay(kept, /^\d{4}-\d\d-\d\d$/.test(g.day) ? g.day : dayKey(), `${g.concept}/${g.subskill}`), g.concept, g.subskill, 1);
+  const day = /^\d{4}-\d\d-\d\d$/.test(g.day) ? g.day : dayKey();
+  const out = withPart(withDay(kept, day, `${g.concept}/${g.subskill}`), g.concept, g.subskill, 1);
+  // the points its last screen showed, unless this account had already done that part
+  return out.parts?.[`${g.concept}/${g.subskill}`] !== p.parts?.[`${g.concept}/${g.subskill}`] ? earn(out, { pts: PTS.part, parts: 1 }, day) : out;
 }

@@ -75,7 +75,7 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
   return (
     <Shell clock={null} label={null} onExit={onExit} title={practice?.title}>
       <motion.div {...rise(0)}>
-        <Masthead tint={practice ? 'var(--tag-pink)' : '#fcd34d'} title={practice ? practice.title : 'Practice test'} kicker={practice ? `${total} questions, no clock` : `${total} questions, ${drill.minutes} minutes`} mood={practice ? 'think' : 'cheer'}>
+        <Masthead art={uiArt(practice ? 'stairs' : 'stopwatch')} title={practice ? practice.title : 'Practice test'} kicker={practice ? `${total} questions, no clock` : `${total} questions, ${drill.minutes} minutes`}>
           {practice
             ? drill.coding.length
               ? `${drill.short.length} where you type exactly what the code prints, then ${drill.coding.length} you write yourself.`

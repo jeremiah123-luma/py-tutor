@@ -5,6 +5,7 @@ import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
 import { PracticePrompt } from './PracticePrompt';
 import { Pip, type PipMood } from './Pip';
+import { PARTS } from '../loop/bites';
 
 export interface LessonStageProps {
   lesson: Lesson;
@@ -65,13 +66,12 @@ function Voice({ children }: { children: React.ReactNode }) {
   return <p className="max-w-[46ch] font-voice text-lg leading-[1.4] whitespace-pre-line tracking-[-0.01em] text-ink">{children}</p>;
 }
 
-/** Pip beside a short line of his, at the top of the Write it part. */
+/** Pip beside a short line, at the top of the Write it part. */
 function PipSays({ mood, children }: { mood: PipMood; children: React.ReactNode }) {
-  // room above for his hop when he cheers
   return (
-    <div className={`flex items-end gap-3 ${mood === 'cheer' ? 'mt-4' : ''}`}>
-      <Pip mood={mood} size={72} className="shrink-0" />
-      <p className="fun pb-2 text-lg leading-snug font-medium text-accent">{children}</p>
+    <div className="flex items-center gap-3">
+      <Pip mood={mood} size={36} />
+      <p className="text-lg leading-snug font-medium tracking-[-0.02em]">{children}</p>
     </div>
   );
 }
@@ -300,7 +300,7 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
           <Meta>
             <span className="inline-flex items-center gap-1.5 text-ok">
               {(extra || nextPart) && <Check className="size-4" strokeWidth={2.5} aria-hidden="true" />}
-              All tests pass.{nextPart ? ` Part ${nextPart.part} of 4 done.` : ''}
+              All tests pass.{nextPart ? ` Part ${nextPart.part} of ${PARTS} done.` : ''}
             </span>
           </Meta>
           <Voice>

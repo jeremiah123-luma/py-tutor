@@ -4,7 +4,7 @@
 //   uname:<username>     -> user id
 //   cred:<passkey id>    -> user id
 //   google:<sub>         -> user id (Sign in with Google)
-//   sess:<token>         -> user id (60 days)
+//   sess:<token>         -> user id | when it started (60 days)
 //   allow:<date>         that day's per-person allowance, fixed once computed
 import type { Err, Ev } from './insights';
 import { dailyAllowance, daysLeftInMonth, isCapped, nyDate } from './budget';
@@ -32,6 +32,12 @@ export interface User {
   news?: string;
   /** The first-run tours this person has finished ('intro', 'home', 'lesson'), on any device. */
   tours?: string[];
+  /** The recovery code that opens the account when the password is forgotten, hashed like a password. */
+  recovery?: { salt: string; hash: string; iter: number };
+  /** Made with Google and never given a password. */
+  noPw?: boolean;
+  /** The password was changed then: every session started before it is over. */
+  signOutBefore?: number;
   /** Connected Google account (Sign in with Google). */
   google?: { sub: string; email: string };
   /** Set when the owner deleted the account. It can't be used from this moment; it is erased for good at purgeAt. */
@@ -103,14 +109,30 @@ export async function hashPassword(password: string) {
   return { salt: b64u.from(salt), hash: await pbkdf2(password, salt, ITER), iter: ITER };
 }
 
-export async function checkPassword(user: User, password: string): Promise<boolean> {
-  const got = await pbkdf2(password, b64u.to(user.pw.salt), user.pw.iter);
+async function matches(secret: string, kept: User['pw']): Promise<boolean> {
+  const got = await pbkdf2(secret, b64u.to(kept.salt), kept.iter);
   // constant-time compare
-  if (got.length !== user.pw.hash.length) return false;
+  if (got.length !== kept.hash.length) return false;
   let diff = 0;
-  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ user.pw.hash.charCodeAt(i);
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ kept.hash.charCodeAt(i);
   return diff === 0;
 }
+export const checkPassword = (user: User, password: string) => matches(password, user.pw);
+
+// ---------- recovery codes ----------
+
+// 30 letters and numbers, without the look-alikes (0 and O, 1, I and L, U and V)
+const CODE = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+/** Four groups of four, about 78 bits: too many to guess, short enough to write on paper. */
+export function newRecoveryCode(): string {
+  let s = '';
+  while (s.length < 16) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 240 && s.length < 16) s += CODE[b % 30];
+  return s.match(/.{4}/g)!.join('-');
+}
+/** However they typed it: any case, spaces or dashes anywhere. */
+const plainCode = (s: string) => s.toUpperCase().replace(/[^0-9A-Z]/g, '');
+export const hashRecovery = (code: string) => hashPassword(plainCode(code));
+export const checkRecovery = async (user: User, code: string) => plainCode(code).length === 16 && !!user.recovery && (await matches(plainCode(code), user.recovery));
 
 /** What the Ledger needs to know about an account. */
 export const meta = (u: User) => ({ admin: !!u.admin, test: u.username.startsWith('e2e-') });
@@ -207,13 +229,19 @@ export class Store {
 
   async newSession(userId: string) {
     const token = randomId(32);
-    await this.kv.put(`sess:${token}`, userId, { expirationTtl: SESSION_TTL });
+    await this.kv.put(`sess:${token}`, `${userId}|${Date.now()}`, { expirationTtl: SESSION_TTL });
     return token;
   }
   async sessionUser(token: string | undefined) {
     if (!token) return null;
-    const id = await this.kv.get(`sess:${token}`);
-    return id ? this.user(id) : null;
+    const [id, at] = ((await this.kv.get(`sess:${token}`)) ?? '').split('|');
+    const u = id ? await this.user(id) : null;
+    // signed in before the password was last changed: that session is over (older sessions carry no time at all)
+    return u && Number(at ?? 0) >= (u.signOutBefore ?? 0) ? u : null;
+  }
+  /** The Ledger, for the lists that live only there: reset links, friends, reminders. */
+  get book() {
+    return this.ledger;
   }
   endSession(token: string) {
     return this.kv.delete(`sess:${token}`);

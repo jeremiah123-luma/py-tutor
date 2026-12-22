@@ -1,25 +1,26 @@
-/* Tokens. One theme: a deep violet night (never flat black), white primary actions, violet accent, pastel aurora hero. */
+/* Tokens. One theme: dark studio (near-black surfaces, white primary actions, violet accent, pastel aurora hero). */
 :root {
-  --paper: #191033;
-  --surface: #251946;
-  --surface-2: #31225C;
-  --seg-on: #48347F;
-  --ink: #FAF7FF;
-  --ink-2: #C6BBE0;
-  --ink-3: #A79ACA;
-  --line: #35265F;
-  --line-strong: #4F3C86;
+  --paper: #111111;
+  --surface: #1A1A1A;
+  --surface-2: #222222;
+  --seg-on: #2F2F2F;
+  --ink: #F5F5F5;
+  --ink-2: #A8A8A8;
+  --ink-3: #8C8C8C;
+  --line: #262626;
+  --line-strong: #363636;
   --accent: #A78BFA;
+  --unit: #A78BFA;
   --accent-hover: #C4B5FD;
   --on-accent: #14092B;
   --ok: #4ADE80;
-  --hl: #4A3390;
-  --nail-bg: #12382C;
+  --hl: #33255A;
+  --nail-bg: #12271B;
   --fix: #FBBF24;
-  --fix-bg: #3D2C14;
+  --fix-bg: #2A2110;
   --err: #F87171;
-  --err-bg: #40182F;
-  --code-bg: #120B27;
+  --err-bg: #2B1515;
+  --code-bg: #151515;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px rgb(0 0 0 / 0.35);
 
   /* tag chips */
@@ -32,16 +33,14 @@
   --syn-keyword: #C4B5FD;
   --syn-string: #86EFAC;
   --syn-number: #FCD34D;
-  --syn-comment: #9D90C0;
+  --syn-comment: #8C8C8C;
   --syn-func: #93C5FD;
   --syn-name: #F5F5F5;
 
-  /* Friendly and rounded, not a plain system-looking sans. Voice: headings, lesson text and prompts. UI: everything
-     small. Fun: Pip's lines and celebrations. Code keeps Geist Mono. */
-  --font-voice: 'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif;
-  --font-ui: 'Nunito Variable', system-ui, sans-serif;
-  --font-fun: 'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif;
-  /* the opening intro: its scenes are measured to Geist's letter widths */
+  --font-voice: 'Geist Variable', system-ui, sans-serif;
+  --font-ui: 'Geist Variable', system-ui, sans-serif;
+  /* Pip's lines and celebrations, and the opening intro: the same Geist, by name, so either can change on its own */
+  --font-fun: 'Geist Variable', system-ui, sans-serif;
   --font-intro: 'Geist Variable', system-ui, sans-serif;
   --font-code: 'Geist Mono Variable', ui-monospace, monospace;
 

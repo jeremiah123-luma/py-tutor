@@ -17,11 +17,37 @@
 //
 // On first start it copies the old KV values in, and once it lists every account record in KV so nobody is missed.
 import { DurableObject } from 'cloudflare:workers';
-import { purgeKv, type CreditRequest, type User } from './accounts';
+import { purgeKv, randomId, type CreditRequest, type User } from './accounts';
+import type { Reminder } from './reminders';
+import type { Sub } from './push';
 import { applyCharge, daysBetween, nyDate } from './budget';
 import { addToDay, forget, type DayUse, type Err, type ErrLog, type Ev } from './insights';
 
 type Env = { KV: KVNamespace };
+
+/** Someone forgot their password and asked for a link. */
+export interface ResetAsk {
+  id: string;
+  userId: string;
+  name: string;
+  username: string;
+  /** where they said to send it; forgotten once the request is dealt with */
+  contact: string;
+  at: number;
+}
+/** One side of a friend streak. `pid` names the pair, so nobody ever sees anybody's account id. */
+export interface Friend {
+  pid: string;
+  id: string;
+  since: string;
+}
+export const MAX_FRIENDS = 5;
+const DAY = 86_400_000;
+/** Only the hash of a reset link is kept, so reading the storage can't open an account. */
+async function hashed(token: string) {
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 type Meta = { admin: boolean; test: boolean };
 
 /** storage.get/put/delete take at most 128 keys at a time. */
@@ -130,7 +156,13 @@ export class Ledger extends DurableObject<Env> {
     const ids = await this.userIds();
     const reqs = ((await s.get<CreditRequest[]>('reqs')) ?? []).filter((r) => r.userId !== id);
     await s.put({ users: ids.filter((x) => x !== id), reqs });
-    const keys = [`meta:${id}`, `seen:${id}`, `bonus:${id}`];
+    const resetAsks = ((await s.get<ResetAsk[]>('resetasks')) ?? []).filter((r) => r.userId !== id);
+    await s.put({ resetasks: resetAsks });
+    // off every friend's list, and their reminders, invite and links with them
+    for (const f of await this.friends(id)) await this.unfriend(id, f.pid);
+    const invite = await s.get<string>(`myinvite:${id}`);
+    const link = await s.get<string>(`myreset:${id}`);
+    const keys = [`meta:${id}`, `seen:${id}`, `bonus:${id}`, `friends:${id}`, `push:${id}`, `myinvite:${id}`, `myreset:${id}`, ...(invite ? [`invite:${invite}`] : []), ...(link ? [`reset:${link}`] : [])];
     if ((await s.get<string>(`name:${username}`)) === id) keys.push(`name:${username}`);
     keys.push(...(await s.list({ prefix: `spend:${id}:` })).keys());
     for (let i = 0; i < keys.length; i += 100) await s.delete(keys.slice(i, i + 100));
@@ -271,6 +303,125 @@ export class Ledger extends DurableObject<Env> {
     const live = (this.inFlight.get(userId) ?? []).filter((t) => t !== ticket);
     if (live.length) this.inFlight.set(userId, live);
     else this.inFlight.delete(userId);
+  }
+
+  // ---- forgotten passwords ----
+  async resetAsks(): Promise<ResetAsk[]> {
+    return ((await this.ctx.storage.get<ResetAsk[]>('resetasks')) ?? []).filter((r) => Date.now() - r.at < 14 * DAY);
+  }
+  /** One open request per person: asking again replaces it. */
+  async askReset(r: ResetAsk) {
+    await this.ctx.storage.put('resetasks', [...(await this.resetAsks()).filter((x) => x.userId !== r.userId), r].slice(-200));
+  }
+  async closeResetAsk(id: string) {
+    await this.ctx.storage.put('resetasks', (await this.resetAsks()).filter((x) => x.id !== id));
+  }
+  /** A one-time link for one person, good for a day. A new one cancels the one before. */
+  async makeReset(userId: string): Promise<string> {
+    const s = this.ctx.storage;
+    const old = await s.get<string>(`myreset:${userId}`);
+    if (old) await s.delete(`reset:${old}`);
+    const token = randomId(32);
+    const h = await hashed(token);
+    await s.put({ [`reset:${h}`]: { userId, until: Date.now() + DAY }, [`myreset:${userId}`]: h });
+    return token;
+  }
+  /** Whose link this is, if it still works. With `use`, it stops working. */
+  async resetFor(token: string, use = false): Promise<string | null> {
+    const s = this.ctx.storage;
+    const key = `reset:${await hashed(token)}`;
+    const r = await s.get<{ userId: string; until: number }>(key);
+    if (!r) return null;
+    const live = r.until > Date.now();
+    if (use || !live) await s.delete([key, `myreset:${r.userId}`]);
+    return live ? r.userId : null;
+  }
+  /** The password was changed some other way: a link still lying around must not work. */
+  async dropReset(userId: string) {
+    const h = await this.ctx.storage.get<string>(`myreset:${userId}`);
+    if (h) await this.ctx.storage.delete([`reset:${h}`, `myreset:${userId}`]);
+  }
+
+  // ---- friend streaks ----
+  async friends(id: string): Promise<Friend[]> {
+    return (await this.ctx.storage.get<Friend[]>(`friends:${id}`)) ?? [];
+  }
+  /** Their invite link, good for a week; the same one until it runs out. */
+  async invite(id: string): Promise<string> {
+    const s = this.ctx.storage;
+    const old = await s.get<string>(`myinvite:${id}`);
+    const live = old ? await s.get<{ id: string; until: number }>(`invite:${old}`) : undefined;
+    if (old && live && live.until > Date.now() + DAY) return old;
+    if (old) await s.delete(`invite:${old}`);
+    const token = randomId(12);
+    await s.put({ [`invite:${token}`]: { id, until: Date.now() + 7 * DAY }, [`myinvite:${id}`]: token });
+    return token;
+  }
+  async invitedBy(token: string): Promise<string | null> {
+    const i = await this.ctx.storage.get<{ id: string; until: number }>(`invite:${token}`);
+    return i && i.until > Date.now() ? i.id : null;
+  }
+  async befriend(token: string, id: string, day: string): Promise<'ok' | 'gone' | 'self' | 'already' | 'full' | 'theirs-full'> {
+    const from = await this.invitedBy(token);
+    if (!from) return 'gone';
+    if (from === id) return 'self';
+    const [mine, theirs] = [await this.friends(id), await this.friends(from)];
+    if (mine.some((f) => f.id === from)) return 'already';
+    if (mine.length >= MAX_FRIENDS) return 'full';
+    if (theirs.length >= MAX_FRIENDS) return 'theirs-full';
+    const pid = randomId(9);
+    await this.ctx.storage.put({ [`friends:${id}`]: [...mine, { pid, id: from, since: day }], [`friends:${from}`]: [...theirs, { pid, id, since: day }] });
+    return 'ok';
+  }
+  async unfriend(id: string, pid: string) {
+    const mine = await this.friends(id);
+    const f = mine.find((x) => x.pid === pid);
+    if (!f) return;
+    await this.ctx.storage.put({ [`friends:${id}`]: mine.filter((x) => x.pid !== pid), [`friends:${f.id}`]: (await this.friends(f.id)).filter((x) => x.pid !== pid) });
+    await this.ctx.storage.delete(`nudge:${pid}`);
+  }
+  /** One nudge a day each way. Null: not friends, or already nudged. */
+  async nudge(id: string, pid: string, day: string): Promise<string | null> {
+    const f = (await this.friends(id)).find((x) => x.pid === pid);
+    if (!f) return null;
+    const got = (await this.ctx.storage.get<Record<string, string>>(`nudge:${pid}`)) ?? {};
+    if (got[id] === day) return null;
+    await this.ctx.storage.put(`nudge:${pid}`, { ...got, [id]: day });
+    return f.id;
+  }
+  /** For each pair: the day each side last nudged the other. */
+  async nudges(pids: string[]) {
+    return Object.fromEntries(await this.getMany<Record<string, string>>(pids.map((p) => `nudge:${p}`)));
+  }
+
+  // ---- reminders ----
+  async reminder(id: string): Promise<Reminder | null> {
+    return (await this.ctx.storage.get<Reminder>(`push:${id}`)) ?? null;
+  }
+  /** Turn them on for this browser, or change the hour. Coming back to it starts the count of unanswered ones again. */
+  async setReminder(id: string, sub: Sub, hour: number, tz: string) {
+    const r = await this.reminder(id);
+    // a browser belongs to whoever turned them on last: two people on one phone never get each other's
+    for (const [k, other] of await this.ctx.storage.list<Reminder>({ prefix: 'push:' }))
+      if (k !== `push:${id}` && other.subs.some((x) => x.endpoint === sub.endpoint)) await this.dropSubs(k.slice(5), [sub.endpoint]);
+    await this.ctx.storage.put(`push:${id}`, { ...r, hour, tz, quiet: 0, subs: [...(r?.subs ?? []).filter((x) => x.endpoint !== sub.endpoint), sub].slice(-6) });
+  }
+  async dropSubs(id: string, endpoints: string[]) {
+    const r = await this.reminder(id);
+    if (!r) return;
+    const subs = r.subs.filter((x) => !endpoints.includes(x.endpoint));
+    if (subs.length) await this.ctx.storage.put(`push:${id}`, { ...r, subs });
+    else await this.ctx.storage.delete(`push:${id}`);
+  }
+  async allReminders(): Promise<[string, Reminder][]> {
+    return [...(await this.ctx.storage.list<Reminder>({ prefix: 'push:' }))].map(([k, r]) => [k.slice(5), r]);
+  }
+  /** Written before it is sent, so a run that dies half-way can't send the same one twice. */
+  async reminded(id: string, day: string, set: Pick<Reminder, 'last' | 'quiet' | 'line'>): Promise<boolean> {
+    const r = await this.reminder(id);
+    if (!r || r.last === day) return false;
+    await this.ctx.storage.put(`push:${id}`, { ...r, ...set });
+    return true;
   }
 
   // ---- "Ask for more" ----

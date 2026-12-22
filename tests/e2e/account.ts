@@ -6,12 +6,25 @@ export const E2E = {
   password: process.env.E2E_PASSWORD ?? 'e2e-local-password',
 };
 
+/** On the iPhone size every click is a finger's tap, as it is on a phone. (The test browser's mouse also lands in the
+ *  wrong place when the Mac has a second screen plugged in.) */
+export function fingers(page: Page) {
+  if (page.context().browser()?.browserType().name() !== 'webkit') return;
+  const proto = Object.getPrototypeOf(page.locator('body')) as { click: unknown; tap: (o?: object) => Promise<void>; fingers?: boolean };
+  if (proto.fingers) return;
+  proto.fingers = true;
+  proto.click = function (this: { tap: (o?: object) => Promise<void> }, o?: object) {
+    return this.tap(o);
+  };
+}
+
 // One sign-in per test process, reused by every test after it. Each sign-in writes a session to Cloudflare KV, and
 // the free plan allows 1,000 writes a day: a full live check that signed in for every test used most of that.
 const sessions = new Map<string, Awaited<ReturnType<import('@playwright/test').BrowserContext['cookies']>>>();
 
 /** Sign in through the API (sets the session cookie), creating the test account the first time. */
 export async function signInApi(page: Page, who = E2E.username) {
+  fingers(page);
   const kept = sessions.get(who);
   if (kept) {
     await page.context().addCookies(kept);
@@ -31,6 +44,7 @@ export async function signInApi(page: Page, who = E2E.username) {
 
 /** Skip the first-run tutorial in tests that aren't about it. */
 export async function skipTour(page: Page) {
+  fingers(page);
   await page.addInitScript(() => {
     try {
       localStorage.setItem('py-tutor.tour.skip-all', '1');
@@ -72,18 +86,21 @@ export async function overview(page: Page) {
 /** Open a lesson whole (its own six steps) from the path on Home: tap its stone, then the link in the card under it. */
 export async function openLesson(page: Page, title: string) {
   const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const go = page.getByRole('button', { name: new RegExp(`: ${esc}$`, 'i') });
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor(); // the path is up
-  if (!(await go.isVisible())) await page.getByRole('button', { name: new RegExp(`^${esc}(,|$)`) }).click();
-  await go.waitFor();
-  // a lesson not finished yet opens one short part at a time; the whole lesson is the link under the button
+  await page.locator('[data-tour="home-continue"]').waitFor(); // Home is up
+  const stone = page.getByRole('button', { name: new RegExp(`^${esc}(,|$)`) });
+  // units already behind them are folded to a line each
+  for (const fold of await page.getByRole('button', { name: /^Show unit/ }).all()) if (!(await stone.count())) await fold.click();
+  await stone.first().click();
   const whole = page.getByRole('button', { name: 'Open the whole lesson' });
+  const go = page.locator('ol').getByRole('button', { name: new RegExp(`: ${esc}$`, 'i') });
+  await go.waitFor();
   if (await whole.isVisible()) await whole.click();
   else await go.click();
 }
 
 /** Open the lesson the path is on, whole (its own six steps), in place of its next short part. */
 export async function openWhole(page: Page) {
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
+  await page.locator('[data-tour="home-continue"]').waitFor();
+  await page.getByRole('button', { name: /, next up$/ }).click();
   await page.getByRole('button', { name: 'Open the whole lesson' }).click();
 }

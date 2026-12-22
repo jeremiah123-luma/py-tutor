@@ -22,6 +22,7 @@ import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 import { codeOnScreen, isWriting, runFilesFor, showsOwnCode } from '../loop/engine';
 import { sceneFor } from '../curriculum/scenes';
+import { PARTS } from '../loop/bites';
 
 export interface LessonScreenProps {
   /** The Learn slide he stopped on, and a way to save it as he moves. */
@@ -113,7 +114,7 @@ export function LessonScreen(p: LessonScreenProps) {
   );
   // A question asked from Home opens here with the Ask Pip panel already showing it.
   const [askOpen, setAskOpen] = useState(!!p.startAsk);
-  // short lessons: Try it shows its place among the four parts; "All steps" brings the lesson's own tabs back
+  // short lessons: Try it shows its place among the parts; "All steps" brings the lesson's own tabs back
   const [whole, setWhole] = useState(false);
   const mounted = useRef(false);
   // Any step change (or switching lessons) closes the player, so its line never fights the walkthrough's.
@@ -209,10 +210,10 @@ export function LessonScreen(p: LessonScreenProps) {
           p.nextPart && !whole && (writing || session.step === 'check' || session.step === 'mastered') ? (
           <div data-tour="lesson-steps" className="write-bar flex items-center gap-3 border-b border-line px-4 py-2.5">
             <p className="shrink-0 text-sm text-ink-2">
-              Part {p.nextPart.part} of 4 <span className="font-semibold text-ink">· Write it</span>
+              Part {p.nextPart.part} of {PARTS} <span className="font-semibold text-ink">· Write it</span>
             </p>
-            <ol className="flex min-w-0 flex-1 gap-1.5" aria-label={`Part ${p.nextPart.part} of 4`}>
-              {[1, 2, 3, 4].map((k) => (
+            <ol className="flex min-w-0 flex-1 gap-1.5" aria-label={`Part ${p.nextPart.part} of ${PARTS}`}>
+              {Array.from({ length: PARTS }, (_, i) => i + 1).map((k) => (
                 <li key={k} className={`h-1.5 flex-1 rounded-full ${k < p.nextPart!.part || (k === p.nextPart!.part && session.step !== 'doit') ? 'bg-accent' : k === p.nextPart!.part ? 'bg-accent/45' : 'bg-line-strong'}`} />
               ))}
             </ol>

@@ -46,6 +46,10 @@ import { BiteScreen } from './screens/BiteScreen';
 import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart, type PartKept } from './loop/bites';
 import { isPerfect } from './loop/quizScore';
 import { dayKey, streak, week } from './loop/daily';
+import { PTS, chestOpened, earn, frozenBank, news, openChest, questFor, tallyOf, totalPoints, weekPoints, withGoal, type Earned } from './loop/points';
+import { openedWith } from './loop/links';
+import { remindOffHere } from './loop/remind';
+import { PasswordSheet } from './ui/Recovery';
 import { MixUps, TestMe } from './ui/TestMe';
 import { isMade, madeByNumber, makeProblem, nextLevel } from './loop/made';
 import { FeedbackScreen } from './screens/FeedbackScreen';
@@ -93,8 +97,6 @@ const REVIEW = REVIEW_POOL();
 const QUESTIONS = new Map([...drillBank, ...Object.values(PRACTICE).flat(), ...extraSets.flatMap((s) => s.short)].map((q) => [q.id, q]));
 const SUBSKILLS = Object.fromEntries(CONCEPTS.map((c) => [c.id, c.lessons.map((l) => l.subskill)]));
 
-/** The path's unit colours, in order (a short lesson wears its unit's). */
-const UNIT_TINTS = ['var(--tag-violet)', 'var(--tag-blue)', 'var(--tag-pink)', 'var(--tag-green)'];
 /** Whole days since they last did anything (0 = today or never). */
 function awayDays(days: Progress['days'], today: string): number {
   const last = Object.keys(days ?? {}).sort().pop();
@@ -105,7 +107,7 @@ function awayDays(days: Progress['days'], today: string): number {
 let runnerSingleton: PyRunner | null = null;
 const runner = () => (runnerSingleton ??= browserRunner());
 
-/** Finished: all four parts (a lesson mastered before there were parts counts). The one meaning of "done" everywhere. */
+/** Finished: all of its parts (a lesson mastered before there were parts counts). The one meaning of "done" everywhere. */
 const isDone = (p: Progress, c: ConceptId, s: string) => partsDone(p, c, s) >= PARTS;
 /** Something was really done in it: a part finished, code checked. Opening a lesson to look at it doesn't count. */
 const worked = (p: Progress, c: ConceptId, s: string) => partsDone(p, c, s) > 0 || sub(p, c, s).attempts > 0 || !!p.taught?.[`${c}/${s}`];
@@ -175,6 +177,9 @@ export default function App() {
   const [screen, setScreen] = useState<Screen>('home');
   const [practice, setPractice] = useState<ConceptId | null>(null);
   const [connectGoogle, setConnectGoogle] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  /** Opened from a "pick a new password" link: that page comes first, signed in or not. */
+  const [resetLink, setResetLink] = useState(openedWith.reset);
   const [linking, setLinking] = useState(false);
   // Connect Google shows only when Google sign-in is set up
   const [googleOn, setGoogleOn] = useState(false);
@@ -223,6 +228,22 @@ export default function App() {
     setProgressState(p);
     void saveProgress(p);
   }, []);
+
+  // Points for something just finished, on top of the progress it made. The quest and the week's goal say so when they
+  // are reached, except inside a short lesson, whose last screen shows them.
+  const award = useCallback(
+    (p: Progress, e: Earned, quiet = false) => {
+      const next = earn(p, e);
+      const got = news(p, next);
+      setProgress(next);
+      if (quiet) return;
+      if (got.quest) toast.success(`Daily quest done, +${PTS.quest} points`, { description: got.quest.title });
+      if (got.week) toast.success('Weekly goal reached', { description: 'You earned a streak freeze. It covers a day you miss.' });
+    },
+    [setProgress],
+  );
+  /** A finished set of questions: a point for each right answer, ten at most. */
+  const awardSet = (p: Progress, right: number) => award(withToday(p), { pts: Math.min(PTS.set, right) });
 
   const enter = useCallback(async (u: Account) => {
     setAccount(u);
@@ -323,11 +344,22 @@ export default function App() {
         getProgress: () => progressRef.current,
         setProgress,
         draft: draftStore(account?.id ?? '', conceptId, slot),
-        passed: isExtraMore(more) && !isMade(more)
+        passed: more
           ? (() => {
               const local = passedStore(account?.id ?? '', conceptId, slot);
-              // the account remembers that it passed; the code itself stays on this device
-              return { load: local.load, save: (code: string) => { local.save(code); if (code) setProgress(withExtraPassed(progressRef.current, more)); } };
+              // the account remembers that an Extra practice problem passed; the code itself stays on this device
+              const kept = isExtraMore(more) && !isMade(more);
+              return {
+                load: local.load,
+                save: (code: string) => {
+                  const first = !!code && !local.load() && !progressRef.current.extraPassed?.[more];
+                  local.save(code);
+                  if (!code) return;
+                  const p = kept ? withExtraPassed(progressRef.current, more) : progressRef.current;
+                  if (first) award(p, { pts: PTS.extra, code: 1 });
+                  else if (p !== progressRef.current) setProgress(p);
+                },
+              };
             })()
           : passedStore(account?.id ?? '', conceptId, slot),
         work,
@@ -356,7 +388,7 @@ export default function App() {
       setScreen('lesson');
       return s;
     },
-    [setProgress, account],
+    [setProgress, award, account],
   );
 
   /** Stops the tutor. */
@@ -489,21 +521,24 @@ export default function App() {
         track(on ? 'star:on' : 'star:off', id);
         setProgress(withQuestionStar(progressRef.current, id, on));
       },
-      answered: (id: string, correct: boolean) => setProgress(withAnswer(progressRef.current, id, correct)),
+      answered: (id: string, correct: boolean) => award(withAnswer(progressRef.current, id, correct), { answer: correct }, screen === 'bite'),
     }),
-    [progress.qstars, setProgress],
+    [progress.qstars, setProgress, award, screen],
   );
-  // Short lessons: a stone on the path opens the next of its four parts. Parts 1, 3 and 4 are short screens; part 2 is
+  // Short lessons: a stone on the path opens the next of its three parts. Parts 1 and 3 are short screens; part 2 is
   // the lesson's own Try it. Where they were inside a part is kept on this device.
   const [bite, setBite] = useState<{ concept: ConceptId; index: number; part: number; run: number } | null>(null);
   const biteAt = saved<{ key: string; at: number; kept?: PartKept }>(`py-tutor.bite.${account?.id ?? ''}`);
-  /** Which of part 3's questions were right first time, so part 4 can give the lesson's whole Quick check score. */
+  /** Which of part 1's questions were right first time, so the last part can give the lesson's whole Quick check score. */
   const biteClean = saved<Record<string, string[]>>(`py-tutor.bite-clean.${account?.id ?? ''}`);
   const today = dayKey();
   // whether today already counted when this part was opened (its last screen shows the streak growing or not)
   const biteDay = useRef(false);
+  // today's points, quest and freezes when it was opened, so the last screen can say what this part added
+  const biteFrom = useRef<Progress>(progress);
   const openBite = (concept: ConceptId, index: number, part: number) => {
     biteDay.current = !!progressRef.current.days?.[dayKey()];
+    biteFrom.current = progressRef.current;
     track('bite:start', `${concept}:${part}`);
     runner();
     stopEverything();
@@ -559,7 +594,11 @@ export default function App() {
       return;
     }
     if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') {
-      if (o.bite && o.bite !== WRITE_PART && o.bite <= PARTS) return openBite(c.id, o.index, o.bite);
+      if (o.bite && o.bite !== WRITE_PART && o.bite <= PARTS) {
+        // the page was closed on a part's last screen: it is done, so Home is the place to be
+        if (partsDone(progressRef.current, c.id, c.lessons[o.index]!.subskill) < o.bite) openBite(c.id, o.index, o.bite);
+        return;
+      }
       startLesson(c.id, o.index);
       if (o.write) setWriteMode(true); // it was part 2 of a short lesson, not the whole lesson
     }
@@ -574,13 +613,13 @@ export default function App() {
     else if (screen === 'home' || screen === 'lesson') store.clear();
   }, [screen, session, unlocked, account, writeMode, bite]);
 
-  // Passing the lesson's own Try it is part 2 of its four parts.
+  // Passing the lesson's own Try it is part 2 of its three parts.
   const passedStep = !!session && !extraNow && (state?.more ?? 0) === 0 && (state?.step === 'check' || state?.step === 'mastered');
   useEffect(() => {
     if (!passedStep || !session) return;
     const p = withPart(progressRef.current, session.concept.id, session.lesson.subskill, WRITE_PART);
-    if (p !== progressRef.current) setProgress(p);
-  }, [passedStep, session, setProgress]);
+    if (p !== progressRef.current) award(p, { pts: PTS.write, parts: 1, code: 1 });
+  }, [passedStep, session, award]);
 
   const nextSkill = () => {
     if (!session) return;
@@ -716,10 +755,17 @@ export default function App() {
       toastOptions={{ style: { fontFamily: 'var(--font-ui)', background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)' } }}
     />
   );
-  if (!unlocked)
+  if (!unlocked || resetLink)
     return (
       <>
-        <AuthScreen onSignedIn={(u) => enter(u)} run={(code, files) => runner().run(code, [], files, false)} warm={() => void runner()} />
+        <AuthScreen
+          resetToken={resetLink}
+          onResetClosed={() => setResetLink(null)}
+          onSignedIn={async (u) => {
+            await enter(u);
+            setResetLink(null);
+          }}
+          run={(code, files) => runner().run(code, [], files, false)} warm={() => void runner()} />
         {toaster}
       </>
     );
@@ -738,6 +784,8 @@ export default function App() {
     };
   };
 
+  const dayNow = streak(progress.days, undefined, frozenBank(progress));
+  const quest = questFor(today);
   const doneCount = CONCEPTS.reduce((n, c) => n + doneIn(progress, c), 0);
   const lessonCount = CONCEPTS.reduce((n, c) => n + c.lessons.length, 0);
   const profile = {
@@ -750,6 +798,8 @@ export default function App() {
     usage,
     done: doneCount,
     total: lessonCount,
+    points: totalPoints(progress),
+    onPassword: () => setPasswordOpen(true),
     onAddPasskey: async () => {
       try {
         setAccount(await addPasskey());
@@ -808,6 +858,7 @@ export default function App() {
     onSignOut: async () => {
       stopEverything();
       await flushProgress(); // anything still waiting to upload belongs to this account
+      await remindOffHere().catch(() => undefined); // this device stops getting their reminders
       await signOut(); // finish signing out first, so a quick sign-in right after can't have its new session cleared
       setAccount(null);
       setProgressUser('');
@@ -883,14 +934,26 @@ export default function App() {
               <TestMe topics={CONCEPTS.map((c) => ({ id: c.id, title: c.title }))} initial={progress.last?.concept ?? 'dictionaries'} onMake={testMe} />
             </>
           }
-          daily={{
-            streak: streak(progress.days).count,
-            doneToday: streak(progress.days).doneToday,
-            week: week(progress.days),
+          today={{
+            streak: dayNow.count,
+            doneToday: dayNow.doneToday,
+            week: week(progress.days, undefined, frozenBank(progress)),
             part: nextPart(progress, cont.concept, contLesson.subskill),
             lesson: contLesson.title,
             away: awayDays(progress.days, today),
+            freezes: dayNow.bank,
+            quest: { title: quest.title, have: quest.have(tallyOf(progress, today)), of: quest.of },
+            points: weekPoints(progress, today),
+            goal: progress.goal?.n,
+            onGoal: (n) => award(withGoal(progressRef.current, n), {}),
             onOpen: () => openStone(cont.concept, cont.index),
+          }}
+          opened={CONCEPTS.filter((c) => chestOpened(progress, c.id)).map((c) => c.id)}
+          onChest={(id) => {
+            if (chestOpened(progressRef.current, id)) return;
+            track('chest:open', id);
+            setProgress(openChest(progressRef.current, id));
+            toast.success(`+${PTS.chest} points and a streak freeze`, { description: `You finished ${conceptMap[id]!.title}.` });
           }}
           review={toReview.length}
           onReview={openReview}
@@ -1035,14 +1098,14 @@ export default function App() {
           quizHelp={(q, mode, given, onText, signal, extra) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal, extra)}
           onQuizScore={(right, of) => {
             const p = recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of);
-            // the whole lesson's Quick check is every question parts 3 and 4 ask, so with Try it passed the lesson is done
-            setProgress(partsDone(p, session.concept.id, session.lesson.subskill) >= WRITE_PART ? withPart(p, session.concept.id, session.lesson.subskill, PARTS) : p);
+            // the whole lesson's Quick check is every question the short parts ask, so with Try it passed the lesson is done
+            awardSet(partsDone(p, session.concept.id, session.lesson.subskill) >= WRITE_PART ? withPart(p, session.concept.id, session.lesson.subskill, PARTS) : p, right);
           }}
           nextPart={
             !writeMode || extraNow || madeNow || (state.more ?? 0) > 0 || partsDone(progress, session.concept.id, session.lesson.subskill) >= PARTS
               ? undefined
               : (() => {
-                  const part = Math.max(3, partsDone(progress, session.concept.id, session.lesson.subskill) + 1);
+                  const part = PARTS;
                   return { label: `Next: ${PART_NAMES[part - 1]}`, part: WRITE_PART, go: () => openBite(session.concept.id, state.lessonIndex, part) };
                 })()
           }
@@ -1054,7 +1117,7 @@ export default function App() {
 
       {screen === 'practice' && practice && conceptMap[practice] && (
         <Reveal key={`practice-${practice}-${visit}`}>
-          <PracticeScreen ahead={doneIn(progress, conceptMap[practice]!) < conceptMap[practice]!.lessons.length} concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={practiceFrom === 'cheat' ? backToCheat : goHome} backLabel={practiceFrom === 'cheat' ? 'Cheat sheet' : 'Home'} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
+          <PracticeScreen onFinish={(right) => awardSet(progressRef.current, right)} ahead={doneIn(progress, conceptMap[practice]!) < conceptMap[practice]!.lessons.length} concept={conceptMap[practice]!} questions={PRACTICE[practice]} onExit={practiceFrom === 'cheat' ? backToCheat : goHome} backLabel={practiceFrom === 'cheat' ? 'Cheat sheet' : 'Home'} saveKey={`py-tutor.practice.${account?.id ?? ''}.${practice}`}
             help={(q, mode, given, onText, signal, extra) => quizHelp({ concept: practice, subskill: QUIZ_LESSON[q.id] ?? conceptMap[practice]!.lessons[0].subskill }, q, mode, given, onText, signal, extra)}
           />
         </Reveal>
@@ -1106,44 +1169,52 @@ export default function App() {
         const key = `${concept.id}/${lesson.subskill}`;
         const questions = quizFor(concept.id, lesson.subskill);
         const mine = new Set(questions.map((q) => q.id));
-        // one question from an earlier lesson that was missed or starred opens part 3
-        const warm = bite.part === 3 ? toReview.map((id) => QUESTIONS.get(id)).find((q) => q && !mine.has(q.id)) : undefined;
+        // one question from an earlier lesson that was missed or starred opens the last part
+        const warm = bite.part === PARTS ? toReview.map((id) => QUESTIONS.get(id)).find((q) => q && !mine.has(q.id)) : undefined;
         const keptAt = biteAt.load();
-        const day = streak(progress.days);
-        const u = CONCEPTS.findIndex((c) => c.id === concept.id);
+        const was = biteFrom.current;
+        const tally = tallyOf(progress, today);
         return (
           <Reveal key={`bite-${key}-${bite.part}-${bite.run}`}>
             <BiteScreen
               concept={concept}
               lesson={lesson}
               part={bite.part}
-              tint={UNIT_TINTS[u % UNIT_TINTS.length]!}
+              earned={{
+                pts: Math.max(0, tally.pts - tallyOf(was, today).pts),
+                quest: { title: quest.title, have: Math.min(quest.of, quest.have(tally)), of: quest.of, justDone: !!tally.quest && !tallyOf(was, today).quest },
+                freeze: news(was, progress, today).week,
+              }}
               name={account?.name?.trim().split(/\s+/)[0]}
               perfect={isPerfect(progress.quiz?.[concept.id]?.[lesson.subskill])}
               questions={questions}
               warmup={warm}
               startAt={keptAt?.key === `${key}/${bite.part}` ? keptAt.at : 0}
               kept={keptAt?.key === `${key}/${bite.part}` ? keptAt.kept : undefined}
-              streak={day.count}
+              streak={dayNow.count}
               doneToday={biteDay.current}
-              week={week(progress.days)}
+              week={week(progress.days, undefined, frozenBank(progress))}
               files={runFilesFor(lesson)}
               run={(code, files) => runner().run(code, [], files, false)}
               onAt={(at, kept) => biteAt.save({ key: `${key}/${bite.part}`, at, kept })}
               onDone={(score) => {
                 biteAt.clear();
                 track('bite:done', `${concept.id}:${bite.part}`);
+                const isNew = partsDone(progressRef.current, concept.id, lesson.subskill) < bite.part;
                 let p = withPart(withDay(progressRef.current, dayKey(), key), concept.id, lesson.subskill, bite.part);
                 // where Continue goes from here (a lesson jumped to on the path becomes the one being worked on)
                 if (bite.part === 1) p = withLast(p, concept.id, lesson.subskill, 'define');
-                if (bite.part === 3) biteClean.save({ ...biteClean.load(), [key]: score.clean });
+                if (bite.part === 1) biteClean.save({ ...biteClean.load(), [key]: score.clean });
                 if (bite.part === PARTS && questions.length) {
                   // the lesson's Quick check score: both halves, right on the first go
                   const first = (biteClean.load() ?? {})[key];
                   const right = new Set([...(first ?? []), ...score.clean].filter((id) => mine.has(id))).size;
-                  if (first || !questions.slice(0, 3).length) p = recordQuiz(p, concept.id, lesson.subskill, right, questions.length);
+                  if (first) p = recordQuiz(p, concept.id, lesson.subskill, right, questions.length);
                 }
-                setProgress(p);
+                const clean = score.of > 0 && score.firstTry === score.of;
+                // done again after it already counted: no points the second time
+                if (isNew) award(p, { pts: PTS.part + (clean ? PTS.clean : 0), parts: 1, clean: clean ? 1 : 0 }, true);
+                else setProgress(p);
               }}
               onNext={() => {
                 if (bite.part + 1 === WRITE_PART) openWrite(concept.id, bite.index);
@@ -1184,7 +1255,7 @@ export default function App() {
               onAgain={() => openExtra(set.id, true, only)}
               onRetry={(ids) => openExtra(set.id, true, ids)}
               onScore={(right, total) => {
-                setProgress(withToday(progressRef.current));
+                awardSet(progressRef.current, right);
                 // part of a set is not a score for the set
                 if (only) return;
                 const all = extraBestStore.load() ?? {};
@@ -1208,6 +1279,7 @@ export default function App() {
           grade={(code, problem) => runner().grade(code, problem.tests, [])}
           store={saved<SavedDrill>(`py-tutor.drill.${account?.id ?? ''}`)}
           resume={drillResume}
+          onScore={(right) => awardSet(progressRef.current, right)}
           onExit={goHome}
           conceptTitle={(id) => conceptMap[id]?.title ?? id}
         />
@@ -1295,6 +1367,7 @@ export default function App() {
         />
       )}
 
+      <PasswordSheet open={passwordOpen} account={account} onClose={() => setPasswordOpen(false)} onChanged={(u) => setAccount((a) => (a && a.id === u.id ? { ...a, ...u } : a))} />
       <CapDialog open={cap.open} usage={cap.usage} onClose={() => setCap({ open: false })} />
 
       {toaster}

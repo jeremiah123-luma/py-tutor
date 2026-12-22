@@ -20,7 +20,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-continue',
     placement: 'bottom',
     title: 'Start here',
-    body: 'The glowing stone is your next lesson. Each lesson is four short parts: the idea, your own code, then two quick rounds of questions.',
+    body: 'This always opens your next part. Each lesson has three: the idea, your own code, then questions to make it stick. The path below shows them all.',
   },
   {
     id: 'home-daily',

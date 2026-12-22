@@ -88,6 +88,8 @@
     "trophy": "o-trophy",
     "star": "o-star",
     "target": "o-target",
-    "logo": "o-logo"
+    "logo": "o-logo",
+    "chest": "o-chest",
+    "chestopen": "o-chestopen"
   }
 }

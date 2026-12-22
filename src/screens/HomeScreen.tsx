@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Flame, Route, LayoutGrid } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Route, LayoutGrid } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
-import { Week } from '../ui/Week';
-import { PARTS, partsDone } from '../loop/bites';
+import type { TodayInfo } from '../ui/Today';
+import { Pip } from '../ui/Pip';
+import { PART_MINUTES, PART_NAMES, PARTS, partsDone } from '../loop/bites';
 import { PathView } from './PathView';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
@@ -55,8 +56,11 @@ export interface HomeScreenProps {
   /** "Things you keep mixing up" and "Test me on ___". */
   tutorExtras?: React.ReactNode;
   onUnstar?: (key: string) => void;
-  /** "Today's 3 minutes": the streak, the last seven days, and the way in. */
-  daily?: { streak: number; doneToday: boolean; week: { day: string; letter: string; state: 'done' | 'frozen' | 'open' }[]; /** the part of the lesson that is next (1 to 4) and that lesson's title */ part: number; lesson: string; /** whole days since they last did anything */ away: number; onOpen: () => void };
+  /** The streak, the quest, the week's goal and the way into the next part. */
+  today?: TodayInfo;
+  /** Units whose chest has been opened, and opening one. */
+  opened?: ConceptId[];
+  onChest?: (id: ConceptId) => void;
 }
 
 const ICONS: Record<string, typeof BookOpen> = {
@@ -77,7 +81,7 @@ function LessonBars({ id, names, progress, quiz, delay }: { id: ConceptId; names
       {names.map((n, i) => {
         const parts = partsDone(progress, id, n);
         const all = parts >= PARTS;
-        const h = all ? 1 : parts ? 0.2 + 0.2 * parts : progress.concepts[id]?.[n]?.attempts ? 0.3 : 0;
+        const h = all ? 1 : parts ? 0.25 + 0.22 * parts : progress.concepts[id]?.[n]?.attempts ? 0.3 : 0;
         const perfect = isPerfect(quiz?.[n]);
         return (
           <div key={n} className="flex h-full flex-1 flex-col justify-end">
@@ -206,7 +210,27 @@ function useGreeting(name: string, returning: boolean) {
   return g;
 }
 
-// Home has two faces: the path (the course as one road, the default) and the overview (every tool and topic card).
+/** What Pip says when tapped. All true. */
+const FACTS = [
+  'Python is named after Monty Python, the comedy group. No snakes involved.',
+  'Type “import this” into Python and it prints a poem.',
+  'Python counts from 0, so the first item in a list is number 0.',
+  '"ha" * 3 gives you "hahaha". That’s real Python.',
+  'my_list[-1] is the last item. Counting backwards starts at -1.',
+  '“pip” is also the command that installs Python packages. Great name.',
+  'Everybody gets error messages. Read the last line first, it’s the useful one.',
+];
+
+/** The line under the headline: where they stand today. */
+function pipLine(d: TodayInfo | undefined, fresh: boolean): string {
+  if (!d || fresh) return 'Read a little, then write a lot.';
+  if (d.doneToday) return d.streak > 1 ? `${d.streak} days in a row. Want one more part?` : 'That’s today done. Want one more part?';
+  if (d.away >= 2) return 'Let’s pick up where you stopped.';
+  if (d.streak > 0) return `One part today makes it ${d.streak + 1} days in a row.`;
+  return 'One part today starts a streak.';
+}
+
+// Home has two faces under the same top (greeting, ask box, Continue): the path (the course as one road, the default) and the overview (every tool and topic card).
 const VIEW_KEY = 'py-tutor.home.view';
 type HomeView = 'path' | 'overview';
 function savedView(): HomeView {
@@ -219,6 +243,8 @@ function savedView(): HomeView {
 
 export function HomeScreen(p: HomeScreenProps) {
   const [ask, setAsk] = useState('');
+  // tap Pip for something true about Python, a different one each time
+  const [fact, setFact] = useState(-1);
   const [view, setView] = useState<HomeView>(() => (p.onLesson ? savedView() : 'overview'));
   const show = (v: HomeView, then?: () => void) => {
     setView(v);
@@ -351,46 +377,10 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
-      {view === 'path' && p.onLesson && (
-        <PathView
-          concepts={p.concepts}
-          progress={p.progress}
-          next={p.next}
-          continueLabel={p.continueLabel}
-          onLesson={p.onLesson}
-          onFull={p.onFull}
-          name={p.name}
-          onPractice={p.onPractice}
-          daily={p.daily}
-          review={p.review}
-          onReview={p.onReview}
-          starred={p.starred?.length}
-          onStarred={() => show('overview', () => document.getElementById('redo-later')?.scrollIntoView({ behavior: 'smooth' }))}
-        />
-      )}
-      {view === 'overview' && (
-      <>
-      <Aurora className="px-5 pt-14 pb-32 text-center md:pt-20 md:pb-36">
-        <ul className="mb-7 flex flex-wrap justify-center gap-2" aria-label="At a glance">
-          {[
-            { icon: Layers, text: `${p.concepts.reduce((n, c) => n + c.lessons.length, 0)} lessons` },
-            { icon: Sparkles, text: 'Runs in your browser' },
-          ].map(({ icon: Icon, text }, i) => (
-            <motion.li
-              key={text}
-              initial={reduce ? false : { opacity: 0, y: 12, scale: 0.94 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.05 + i * 0.08, ease: EASE }}
-            >
-              <span
-                className="glass inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-sm font-medium text-[#1d1530]"
-              >
-                <Icon className="size-4 opacity-70" strokeWidth={2} aria-hidden="true" />
-                {text}
-              </span>
-            </motion.li>
-          ))}
-        </ul>
+      <Aurora className="px-5 pt-9 pb-28 text-center md:pt-14 md:pb-32">
+        <button type="button" aria-label="Tap Pip for a fact" onClick={() => setFact((n) => n + 1)} className="pip-tap mb-4 rounded-full">
+          <Pip key={fact} mood={fact >= 0 ? 'cheer' : (p.today?.away ?? 0) >= 2 && !p.today?.doneToday ? 'sleep' : 'idle'} size={52} />
+        </button>
         <motion.p
           className="mb-2.5 text-[0.9375rem] font-medium text-[#3a3340] md:text-base"
           initial={reduce ? false : { opacity: 0, y: 8, filter: 'blur(6px)' }}
@@ -399,7 +389,7 @@ export function HomeScreen(p: HomeScreenProps) {
         >
           {greeting}
         </motion.p>
-        <h1 className="font-voice text-[2.75rem] leading-[1.02] md:text-[4.5rem]" aria-label={headline}>
+        <h1 className="font-voice text-[2.75rem] leading-[1.02] md:text-[4.25rem]" aria-label={headline}>
           {headline.split(' ').map((w, i) => (
             <motion.span
               key={`${w}-${i}`}
@@ -415,16 +405,17 @@ export function HomeScreen(p: HomeScreenProps) {
           ))}
         </h1>
         <motion.p
-          className="mx-auto mt-4 max-w-[38ch] text-base text-[#3a3340] md:text-md"
+          aria-live="polite"
+          className="mx-auto mt-3.5 max-w-[42ch] text-base text-balance text-[#3a3340] md:text-md"
           initial={reduce ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
         >
-          Read a little, then write a lot.
+          {fact >= 0 ? FACTS[fact % FACTS.length] : pipLine(p.today, !p.progress.updatedAt)}
         </motion.p>
       </Aurora>
 
-      <main className="mx-auto -mt-20 max-w-4xl px-4 pb-24 md:px-6">
+      <main className="mx-auto -mt-[4.5rem] max-w-4xl px-4 pb-24 md:px-6">
         <motion.form
           {...(reduce ? {} : { initial: { opacity: 0, y: 24, scale: 0.98 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { duration: 0.7, delay: 0.25, ease: EASE } })}
           onSubmit={(e) => {
@@ -460,40 +451,50 @@ export function HomeScreen(p: HomeScreenProps) {
 
         {p.news}
 
-        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
-          <motion.li {...rise(0)} className="sm:col-span-2">
-            <button
-              data-tour="home-continue"
-              onClick={p.onContinue}
-              className="lift press ht-host group flex w-full items-center gap-4 rounded-2xl bg-ink p-4 pr-5 text-left text-paper [--ht:rgb(167_139_250/0.55)] hover:shadow-[0_12px_40px_-8px_rgb(167_139_250/0.45)]"
-            >
-              <span className="halftone halftone-corner" aria-hidden="true" />
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-paper text-ink" aria-hidden="true">
-                <Play className="size-5 translate-x-px" strokeWidth={2} fill="currentColor" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm text-paper/60">{started ? 'Continue:' : 'Start:'}</span>
-                <span className="block truncate text-md font-semibold tracking-[-0.02em]">{(p.continueLabel ?? '').replace(/^(Start|Continue): /, '')}</span>
-              </span>
-              <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
-            </button>
-          </motion.li>
-          {p.daily && (
-            <motion.li {...rise(1)} className="sm:col-span-2" data-tour="home-daily">
-              <button onClick={p.daily.onOpen} className="lift press flex w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-4 text-left hover:border-line-strong">
-                <Flame className={`size-8 shrink-0 ${p.daily.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={1.75} aria-hidden="true" />
-                <span className="min-w-[11rem] flex-1">
-                  <span className="block text-md font-semibold">{p.daily.doneToday ? 'Today counts. Nice!' : 'Today: about 3 minutes'}</span>
-                  <span className="block text-sm text-ink-2">
-                    {p.daily.streak > 0 ? `${p.daily.streak}-day streak · ` : ''}
-                    {p.daily.doneToday ? 'Next: ' : ''}
-                    {p.daily.lesson}, part {p.daily.part} of {PARTS}
-                  </span>
+        <motion.div {...rise(0)} className="mt-4">
+          <button
+            data-tour="home-continue"
+            onClick={p.onContinue}
+            aria-label={p.continueLabel}
+            className="lift press ht-host group flex w-full items-center gap-4 rounded-2xl bg-ink p-4 pr-5 text-left text-paper [--ht:rgb(167_139_250/0.55)] hover:shadow-[0_12px_40px_-8px_rgb(167_139_250/0.45)]"
+          >
+            <span className="halftone halftone-corner" aria-hidden="true" />
+            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-paper text-ink" aria-hidden="true">
+              <Play className="size-5 translate-x-px" strokeWidth={2} fill="currentColor" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="line-clamp-2 text-md leading-snug font-semibold tracking-[-0.02em]">{(p.continueLabel ?? '').replace(/^(Start|Continue): /, '').replace(/^./, (x) => x.toUpperCase())}</span>
+              {p.today && (
+                <span className="block truncate text-sm text-paper/65">
+                  Part {p.today.part} of {PARTS}: {PART_NAMES[p.today.part - 1]}, {PART_MINUTES[p.today.part - 1]}
                 </span>
-                <Week week={p.daily.week} />
-              </button>
-            </motion.li>
-          )}
+              )}
+            </span>
+            <span className="hidden text-[0.9375rem] font-medium sm:block">{started ? 'Continue' : 'Start'}</span>
+            <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
+          </button>
+        </motion.div>
+
+        {view === 'path' && p.onLesson && (
+          <PathView
+            concepts={p.concepts}
+            progress={p.progress}
+            next={p.next}
+            onLesson={p.onLesson}
+            onFull={p.onFull}
+            onPractice={p.onPractice}
+            today={p.today}
+            opened={p.opened}
+            onChest={p.onChest}
+            review={p.review}
+            onReview={p.onReview}
+            starred={p.starred?.length}
+            onStarred={() => show('overview', () => document.getElementById('redo-later')?.scrollIntoView({ behavior: 'smooth' }))}
+          />
+        )}
+        {view === 'overview' && (
+        <>
+        <ul className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="Pick up a lesson">
           {(!!p.review || !!p.starred?.length) && (
             <motion.li {...rise(1)} className="flex flex-wrap gap-2 sm:col-span-2">
               {!!p.review && (
@@ -636,9 +637,9 @@ export function HomeScreen(p: HomeScreenProps) {
           </section>
         )}
 
+        </>
+        )}
       </main>
-      </>
-      )}
     </div>
   );
 }

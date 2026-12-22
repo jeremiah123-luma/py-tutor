@@ -130,7 +130,10 @@ test('a practice test comes back where it was left, with its answers, code and c
   expect(after).toBeLessThanOrEqual(before - 3); // the clock kept running while the page was closed
   expect(after).toBeGreaterThan(before - 30);
   await page.screenshot({ path: `test-results/exam-resumed-${info.project.name}.png` });
-  for (let i = 0; i < 16; i++) await page.getByRole('button', { name: /Back|Previous/ }).click();
+  for (let i = 16; i > 0; i--) {
+    await page.getByRole('button', { name: /Back|Previous/ }).click();
+    await expect(page.getByText(`${i} of 18`)).toBeVisible();
+  }
   await expect(page.getByText('1 of 18')).toBeVisible();
   await expect(page.locator('[role="status"][data-correct]')).toHaveText(verdict); // question 1 is still answered
 

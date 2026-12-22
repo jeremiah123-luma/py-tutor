@@ -198,6 +198,22 @@ export interface Slip {
   at: number;
 }
 
+/** What was done on one day. Only `pts` is kept for days more than two weeks back. */
+export interface Tally {
+  pts: number;
+  parts?: number;
+  /** short questions answered right, how many in a row now, and the day's best run */
+  right?: number;
+  run?: number;
+  best?: number;
+  /** programs that passed their tests */
+  code?: number;
+  /** parts finished with no misses */
+  clean?: number;
+  /** the day's quest was done */
+  quest?: boolean;
+}
+
 export interface Progress {
   concepts: Record<ConceptId, Record<string, SubskillProgress>>;
   /** The stopping place in each topic, so every topic picks up where it was left (not only the last one opened). */
@@ -221,8 +237,14 @@ export interface Progress {
   days?: Record<string, true>;
   /** Lessons already met as a day's new idea, keyed "concept/subskill", so the next day brings the next one. */
   taught?: Record<string, true>;
-  /** Short lessons: how many of a lesson's four parts are finished (1 to 4), keyed "concept/subskill". */
+  /** Short lessons: how many of a lesson's three parts are finished (1 to 3), keyed "concept/subskill". */
   parts?: Record<string, number>;
+  /** Points and what they were for, by day. */
+  tally?: Record<string, Tally>;
+  /** Points to reach each week, once chosen. */
+  goal?: { n: number; at: number };
+  /** Streak freezes, by what earned them ("unit-basics", "week-2026-12-21"), and the day it happened. */
+  freezes?: Record<string, string>;
   updatedAt: number;
 }
 

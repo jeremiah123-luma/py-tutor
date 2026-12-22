@@ -12,6 +12,7 @@ import { Button } from '../ui/primitives';
 import { FilePreview } from '../ui/FilePreview';
 import { TopBar } from '../ui/TopBar';
 import { Masthead } from '../ui/Masthead';
+import { uiArt } from '../curriculum/art';
 
 const short = (c: Concept) => c.title.replace(' and objects', '');
 
@@ -122,7 +123,7 @@ export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false
       </header>
 
       <main className="mx-auto max-w-4xl px-5 pt-8 pb-24 md:px-6 md:pt-12">
-        <Masthead title="Cheat sheet" tint="var(--tag-blue)">
+        <Masthead title="Cheat sheet" art={uiArt('page')}>
           Every rule and trap, on one page. Every example was run in real Python, so what you see is what it prints.
         </Masthead>
 

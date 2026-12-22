@@ -9,7 +9,7 @@ import { Splitter, usePanelLayout } from '../ui/Splitter';
 import { CodeEditor } from '../ui/CodeEditor';
 import { VizDiagram, describeStep } from '../ui/VizDiagram';
 import { runFilesFor } from '../loop/engine';
-import { Pip } from '../ui/Pip';
+import { uiArt } from '../curriculum/art';
 
 export interface VizInit {
   code: string;
@@ -393,8 +393,8 @@ export function VisualizeScreen({
           ) : (
             <div className="grid h-full place-items-center p-8 text-center">
               <div className="max-w-sm">
-                <Pip mood="think" size={120} className="mx-auto mb-4" />
-                <p className="fun text-xl font-semibold text-ink">See what your code does</p>
+                <img src={uiArt('eye')!} alt="" aria-hidden="true" draggable={false} className="mx-auto mb-4 size-28 object-contain" />
+                <p className="text-xl font-semibold tracking-[-0.02em] text-ink">See what your code does</p>
                 <p className="mt-1 text-ink-2">
                   Press Visualize, then step through it one line at a time. Every variable, list and object shows up here as it changes.
                 </p>

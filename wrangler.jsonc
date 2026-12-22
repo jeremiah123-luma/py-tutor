@@ -14,6 +14,8 @@
     { "name": "LOGIN_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "SIGNUP_LIMITER", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } }
   ],
+  // reminders: every hour, a few minutes past (worker/reminders.ts decides who, if anyone)
+  "triggers": { "crons": ["4 * * * *"] },
   "vars": {
     "MONTHLY_BUDGET_USD": "40",
     "ADMIN_EMAIL": "jms423@njit.edu",

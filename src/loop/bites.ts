@@ -1,36 +1,39 @@
-// Short lessons: every lesson opens in four parts, none longer than about three minutes, and code comes early.
-//   1 The idea     the idea in a few screens, the syntax on the worked example, then its lines put back in order
+// Short lessons: every lesson opens in three parts, each about five minutes, and code comes early.
+//   1 The idea     a guess at a tiny program, the idea beside its moving picture, how it is written beside code that runs,
+//                  the example line by line, its lines put back in order, then two questions
 //   2 Write it     the lesson's own Try it, on the lesson screen, with Pip to ask
-//   3 Watch out    the catches, then three questions
-//   4 Quick check  the last three questions; a clean run of all six earns the lesson's star
-// Parts 1, 3 and 4 are built here from what the lesson already has (Learn slides, worked example, Quick check).
+//   3 Make it stick  the catches, then the other four questions; all six right first time earns the lesson's star
+// Parts 1 and 3 are built here from what the lesson already has (Learn slides, worked example, Quick check).
 import type { DrillQuestion, Lesson, Progress, WalkNote } from '../types';
 import type { SceneStep } from '../curriculum/scenes';
+import type { Guess } from '../curriculum/guesses';
 import { toSlides } from '../ui/slides';
 import { checkShort } from './drill';
 
-export const PARTS = 4;
-export const PART_NAMES = ['The idea', 'Write it', 'Watch out', 'Quick check'] as const;
+export const PARTS = 3;
+export const PART_NAMES = ['The idea', 'Write it', 'Make it stick'] as const;
 /** The part that is the lesson's Try it (on the lesson screen, not a short one). */
 export const WRITE_PART = 2;
 /** Roughly how long each part takes, for the card on the path. */
-export const PART_MINUTES = ['about 3 min', 'your turn to code', 'about 2 min', 'about 2 min'] as const;
+export const PART_MINUTES = ['about 5 min', 'your turn to code', 'about 5 min'] as const;
 
 export type BiteItem =
-  | { kind: 'idea'; text: string }
-  /** The idea acted out, a tap at a time. */
-  | { kind: 'scene'; steps: SceneStep[] }
+  /** What does this print? Asked before any teaching, and never scored. */
+  | { kind: 'guess'; g: Guess; choices: string[] }
+  /** A few lines of the Learn text, beside the lesson's moving picture, its example ready to run, or its art. */
+  | { kind: 'learn'; about: 'idea' | 'syntax' | 'catch'; texts: string[]; scene?: SceneStep[] }
   /** The worked example with some lines lit and what they do. */
   | { kind: 'read'; notes: WalkNote[] }
   | { kind: 'question'; q: DrillQuestion; again?: boolean; warmup?: boolean }
   | { kind: 'order' };
 
-/** Learn slides shown before any code is written: the idea and how it is written. The rest are the catches. */
-const FIRST_IDEAS = 4;
-/** The picture comes after this many of them. */
-const BEFORE_SCENE = 2;
-/** Questions asked in part 3; part 4 gets the rest. */
-const FIRST_QUESTIONS = 3;
+/** Learn slides in part 1: the first two are the idea, the next three how it is written. The rest are the catches. */
+const IDEAS = 2;
+const FIRST_IDEAS = 5;
+/** Catches on one screen. */
+const CATCHES = 3;
+/** Questions asked in part 1; part 3 gets the rest. */
+const FIRST_QUESTIONS = 2;
 
 /** The syntax, on the lesson's example: its line notes on two screens at most, so part 1 stays short. */
 function readScreens(notes: WalkNote[]): WalkNote[][] {
@@ -41,18 +44,30 @@ function readScreens(notes: WalkNote[]): WalkNote[][] {
 }
 
 /**
- * What one part shows, in order. `part` is 1, 3 or 4 (2 is Try it). `warmup` is one question from an earlier lesson
- * that was missed or starred: it goes first, so old mistakes keep coming back.
+ * What one part shows, in order. `part` is 1 or 3 (2 is Try it). `warmup` is one question from an earlier lesson that was
+ * missed or starred: it goes first, so old mistakes keep coming back.
  */
-export function planPart(lesson: Lesson, questions: DrillQuestion[], part: number, warmup?: DrillQuestion, scene?: SceneStep[] | null): BiteItem[] {
+export function planPart(lesson: Lesson, questions: DrillQuestion[], part: number, warmup?: DrillQuestion, scene?: SceneStep[] | null, guess?: Guess | null): BiteItem[] {
   const slides = toSlides(lesson.define);
-  const cut = Math.min(FIRST_IDEAS, slides.length);
-  const idea = (text: string): BiteItem => ({ kind: 'idea', text });
   const ask = (qs: DrillQuestion[]): BiteItem[] => qs.map((q) => ({ kind: 'question', q }));
-  const first: BiteItem[] = warmup && !questions.some((q) => q.id === warmup.id) ? [{ kind: 'question', q: warmup, warmup: true }] : [];
-  if (part === 1) return [...slides.slice(0, Math.min(BEFORE_SCENE, cut)).map(idea), ...(scene ? [{ kind: 'scene', steps: scene } as BiteItem] : []), ...slides.slice(Math.min(BEFORE_SCENE, cut), cut).map(idea), ...readScreens(lesson.walkthrough).map<BiteItem>((notes) => ({ kind: 'read', notes })), ...(orderFor(lesson) ? [{ kind: 'order' } as BiteItem] : [])];
-  if (part === 3) return [...first, ...slides.slice(cut).map(idea), ...ask(questions.slice(0, FIRST_QUESTIONS))];
-  return [...first, ...ask(questions.slice(FIRST_QUESTIONS))];
+  const learn = (about: 'idea' | 'syntax' | 'catch', texts: string[], pic?: SceneStep[] | null): BiteItem[] => (texts.length ? [{ kind: 'learn', about, texts, ...(pic ? { scene: pic } : {}) }] : []);
+  if (part === 1)
+    return [
+      ...(guess ? [{ kind: 'guess', g: guess, choices: seeded([guess.right, ...guess.others], guess.code) } as BiteItem] : []),
+      ...learn('idea', slides.slice(0, IDEAS), scene),
+      ...learn('syntax', slides.slice(IDEAS, FIRST_IDEAS)),
+      ...readScreens(lesson.walkthrough).map<BiteItem>((notes) => ({ kind: 'read', notes })),
+      ...(orderFor(lesson) ? [{ kind: 'order' } as BiteItem] : []),
+      ...ask(questions.slice(0, FIRST_QUESTIONS)),
+    ];
+  const catches = slides.slice(FIRST_IDEAS);
+  const screens: string[][] = [];
+  for (let i = 0; i < catches.length; i += CATCHES) screens.push(catches.slice(i, i + CATCHES));
+  return [
+    ...(warmup && !questions.some((q) => q.id === warmup.id) ? [{ kind: 'question', q: warmup, warmup: true } as BiteItem] : []),
+    ...screens.flatMap((t) => learn('catch', t)),
+    ...ask(questions.slice(FIRST_QUESTIONS)),
+  ];
 }
 
 // ---------- tap the output together ----------
@@ -149,7 +164,7 @@ export const orderCode = (o: Order, pieces: string[]) => [...o.before, ...pieces
 export const partKey = (concept: string, subskill: string) => `${concept}/${subskill}`;
 
 /**
- * Parts of this lesson finished so far (0 to 4). Passing Try it is part 2. A lesson mastered before there were parts
+ * Parts of this lesson finished so far (0 to 3). Passing Try it is part 2. A lesson mastered before there were parts
  * counts as finished.
  */
 export function partsDone(p: Progress, concept: string, subskill: string): number {
@@ -159,7 +174,7 @@ export function partsDone(p: Progress, concept: string, subskill: string): numbe
   return Math.min(saved ?? 0, PARTS);
 }
 
-/** The part to open next: 1 to 4. */
+/** The part to open next: 1 to 3. */
 export const nextPart = (p: Progress, concept: string, subskill: string) => Math.min(PARTS, partsDone(p, concept, subskill) + 1);
 
 export function withPart(p: Progress, concept: string, subskill: string, part: number): Progress {

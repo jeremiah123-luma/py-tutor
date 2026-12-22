@@ -6,7 +6,7 @@ import { TopBar } from '../ui/TopBar';
 import { FeedbackInbox } from '../ui/FeedbackInbox';
 import { Insights } from '../ui/Insights';
 import { Button } from '../ui/primitives';
-import { adminOverview, reviewRequest, type AdminOverview } from '../loop/api';
+import { adminOverview, closeResetAsk, makeResetLink, reviewRequest, type AdminOverview } from '../loop/api';
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const GRANTS = [0.25, 0.5, 1];
@@ -117,6 +117,16 @@ export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; on
               )}
             </section>
 
+            {data.resets.length > 0 && (
+              <section className="flex flex-col gap-3" aria-label="Forgot their password">
+                <h2 className="text-lg font-semibold">Forgot their password ({data.resets.length})</h2>
+                <p className="text-sm text-ink-2">Anybody can type a username here, so only send a link if you’re sure this is them. It works once, for 24 hours.</p>
+                {data.resets.map((x) => (
+                  <ResetAsk key={x.id} ask={x} onDone={() => void load()} />
+                ))}
+              </section>
+            )}
+
             <section className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold">Everyone ({data.users.length})</h2>
               <div className="overflow-x-auto rounded-xl border border-line-strong">
@@ -150,6 +160,33 @@ export function AdminScreen({ onBack, onFeedbackRead }: { onBack: () => void; on
           </>
         )}
       </main>
+    </div>
+  );
+}
+
+function ResetAsk({ ask, onDone }: { ask: AdminOverview['resets'][number]; onDone: () => void }) {
+  const [link, setLink] = useState('');
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line-strong bg-surface p-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="font-medium">
+            {ask.name} <span className="font-normal text-ink-3">@{ask.username}</span>
+          </p>
+          <p className="text-sm break-words text-ink-2">
+            Send it to {ask.contact} · asked {new Date(ask.at).toLocaleDateString()}
+          </p>
+        </div>
+        <Button size="sm" onClick={() => makeResetLink(ask.userId).then((r) => setLink(`${location.origin}/#reset=${r.token}`), () => setFailed(true))}>
+          {link ? 'Make another' : 'Make a link'}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => closeResetAsk(ask.id).then(onDone, () => setFailed(true))}>
+          Done
+        </Button>
+      </div>
+      {link && <input readOnly value={link} aria-label="Reset link" onFocus={(e) => e.target.select()} className="h-10 w-full rounded-lg border border-line-strong bg-paper px-3 font-code text-sm" />}
+      {failed && <p className="text-sm text-err">That didn’t work. Try again.</p>}
     </div>
   );
 }

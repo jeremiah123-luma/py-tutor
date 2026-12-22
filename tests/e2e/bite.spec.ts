@@ -1,10 +1,11 @@
-// A lesson in four short parts, from the path: The idea (ideas, the syntax, lines in order), Write it (the lesson's
-// Try it), Watch out and Quick check (questions). A miss comes back once, leaving keeps the place, the day counts.
+// A lesson in three parts, from the path: The idea (a guess, the idea, the syntax, lines in order, first questions),
+// Write it (the lesson's Try it), Make it stick (the catches and the rest of the questions). A miss comes back once, leaving keeps the place, the day counts.
 import { expect, test, type Page } from '@playwright/test';
 import { basics } from '../../src/curriculum/basics';
 import { basicsQuiz } from '../../src/curriculum/quiz/basics';
 import { orderFor, planPart, tilesFor, type BiteItem } from '../../src/loop/bites';
 import { sceneFor } from '../../src/curriculum/scenes';
+import { guessFor } from '../../src/curriculum/guesses';
 import type { DrillQuestion } from '../../src/types';
 import { signInApi, skipTour, typeCode } from './account';
 
@@ -39,15 +40,19 @@ async function answer(page: Page, q: DrillQuestion, right: boolean) {
 async function doPart(page: Page, items: BiteItem[], shot: (name: string) => Promise<unknown>, miss?: string) {
   const seen = new Set<string>();
   for (const item of items) {
-    if (item.kind === 'scene') {
-      for (let s = 0; s < item.steps.length; s++) {
-        await expect(page.getByText(item.steps[s].say).filter({ visible: true }).first()).toBeVisible();
-        if (s === item.steps.length - 1) await shot('scene');
-        await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    if (item.kind === 'guess') {
+      await page.locator('[aria-label="Answers"] button').nth(item.choices.indexOf(item.g.right)).click();
+      await expect(page.getByText('Good guess!')).toBeVisible();
+      await shot('guess');
+      await page.getByRole('button', { name: 'Show me how it works' }).click();
+    } else if (item.kind === 'learn' || item.kind === 'read') {
+      const name = item.kind === 'learn' ? item.about : 'read';
+      if (name === 'syntax') {
+        await page.getByRole('button', { name: 'Run it', exact: true }).click(); // the example runs, right there
+        await expect(page.getByLabel('What it printed')).toBeVisible({ timeout: 90_000 });
       }
-    } else if (item.kind === 'idea' || item.kind === 'read') {
-      if (!seen.has(item.kind)) await shot(item.kind);
-      seen.add(item.kind);
+      if (!seen.has(name)) await shot(name);
+      seen.add(name);
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
     } else if (item.kind === 'order') {
       const order = orderFor(lesson)!;
@@ -81,29 +86,29 @@ async function doPart(page: Page, items: BiteItem[], shot: (name: string) => Pro
   }
 }
 
-test('a lesson in four short parts: ideas, code, questions, and the day counts', async ({ page }, info) => {
+test('a lesson in three parts: the idea, code, questions, and the day counts', async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
   const shot = (name: string) => page.screenshot({ path: `test-results/bite-${info.project.name}-${name}.png` });
-  const start = page.getByRole('button', { name: /^Start: / });
+  const start = page.locator('[data-tour="home-continue"]');
   await expect(start).toBeVisible();
-  await expect(page.getByText('Part 1 of 4:')).toBeVisible();
+  await expect(page.getByText('Part 1 of 3:')).toBeVisible();
   await page.waitForTimeout(2500); // the splash
   await shot('0-path');
   await start.click();
 
   // ---- part 1: The idea. Leave two screens in, and it opens on the same screen
-  const one = planPart(lesson, questions, 1, undefined, sceneFor('basics', lesson.subskill));
+  const one = planPart(lesson, questions, 1, undefined, sceneFor('basics', lesson.subskill), guessFor('basics', lesson.subskill));
   expect(one.map((i) => i.kind)).toContain('order');
-  const bar = page.getByRole('progressbar', { name: 'Part 1 of 4' });
+  const bar = page.getByRole('progressbar', { name: 'Part 1 of 3' });
   await expect(bar).toBeVisible();
   await page.waitForTimeout(1200);
   await doPart(page, one.slice(0, 2), (n) => shot(`1-${n}`));
   await page.getByRole('button', { name: 'Leave this part' }).click();
-  await page.getByRole('button', { name: /^(Start|Continue): / }).click();
+  await start.click();
   await expect(bar).toHaveAttribute('aria-valuenow', '2');
   await doPart(page, one.slice(2), (n) => shot(`1-${n}`));
   await expect(page.getByRole('heading', { name: /^You get it/ })).toBeVisible();
@@ -122,36 +127,29 @@ test('a lesson in four short parts: ideas, code, questions, and the day counts',
   await shot('2-write');
   await typeCode(page, lesson.doit.reference);
   await page.getByRole('button', { name: 'Check my code' }).click();
-  await expect(page.getByText('All tests pass. Part 2 of 4 done.')).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText('All tests pass. Part 2 of 3 done.')).toBeVisible({ timeout: 90_000 });
   await shot('2-passed');
 
-  // ---- part 3: Watch out. One miss, and it comes back at the end
-  await page.getByRole('button', { name: 'Next: Watch out' }).click();
+  // ---- part 3: Make it stick. One miss, and it comes back at the end, then the lesson is done
+  await page.getByRole('button', { name: 'Next: Make it stick' }).click();
   const three = planPart(lesson, questions, 3);
   const missed = three.find((i) => i.kind === 'question')!;
   if (missed.kind !== 'question') throw new Error('part 3 has no question');
-  await expect(page.getByRole('progressbar', { name: 'Part 3 of 4' })).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Part 3 of 3' })).toBeVisible();
   await page.waitForTimeout(1200);
   await doPart(page, three, (n) => shot(`3-${n}`), missed.q.id);
   await expect(page.getByText('One more look')).toBeVisible();
   await answer(page, missed.q, true);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Part 3 of 4 done' })).toBeVisible();
-
-  // ---- part 4: Quick check, and the lesson is done
-  await page.getByRole('button', { name: 'Next part: Quick check' }).click();
-  await expect(page.getByRole('progressbar', { name: 'Part 4 of 4' })).toBeVisible();
-  await page.waitForTimeout(1200);
-  await doPart(page, planPart(lesson, questions, 4), (n) => shot(`4-${n}`));
   await expect(page.getByRole('heading', { name: /^Lesson done/ })).toBeVisible();
   await page.waitForTimeout(900);
-  await shot('4-done');
+  await shot('3-done');
 
   // ---- Home: today counts, the stone is done, and the next lesson is up
   await page.getByRole('button', { name: 'Back to my path' }).click();
-  await expect(page.getByRole('button', { name: /^Today counts/ })).toBeVisible();
+  await expect(page.getByText('That’s today done. Want one more part?')).toBeVisible();
   await expect(page.getByRole('button', { name: `${lesson.title}, done` })).toBeVisible();
   await expect(page.getByRole('button', { name: new RegExp(`^${basics.lessons[1].title}.*next up$`) })).toBeVisible();
   await page.waitForTimeout(2500);
-  await shot('5-home');
+  await shot('4-home');
 });

@@ -1,7 +1,7 @@
 // Sign in / create account. Real <form>s with the right autocomplete fields so iPhone and Chrome
 // offer to save the username and password, plus passkeys (Face ID / Touch ID).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, Fingerprint, KeyRound, ShieldCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Fingerprint } from 'lucide-react';
 import { Button } from '../ui/primitives';
 import { Logo } from '../ui/TopBar';
 import { Aurora } from '../ui/Aurora';
@@ -9,57 +9,42 @@ import { Intro } from '../ui/Intro';
 import { introSeen, markIntroSeen } from '../intro/state';
 import { distortionWave, recentTap } from '../ui/wave';
 import { useScreenReveal } from '../ui/pageTransition';
-import { addPasskey, passkeysSupported, restorableUntil, restoreAccount, signIn, signInWithGoogle, signInWithPasskey, checkSignUp, signUp, type Account } from '../loop/api';
+import { addPasskey, passkeysSupported, restorableUntil, restoreAccount, signIn, signInWithGoogle, signInWithPasskey, checkSignUp, friendFrom, signUp, type Account } from '../loop/api';
 import { GoogleButton } from '../ui/GoogleButton';
 import { toast } from 'sonner';
 import { Pip } from '../ui/Pip';
+import { Field, inputCls, RecoveryCode, ResetPanel } from '../ui/Recovery';
+import { dropFriendLink, friendLink } from '../loop/links';
 import { loadGuest, type Guest } from '../loop/guest';
 import type { RunResult } from '../types';
 import { stillTrying, Welcome } from './Welcome';
 
 type Tab = 'signin' | 'signup';
 
-const inputCls =
-  'h-12 w-full rounded-md border border-line-strong bg-surface-2 px-4 text-md focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-err';
-
-function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[0.9375rem] text-ink-2">
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p id={`${id}-err`} className="text-sm text-err">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-sm text-ink-3">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 const passkeyCancelled = (e: unknown) => ['NotAllowedError', 'AbortError'].includes((e as Error)?.name);
 
-export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account) => void | Promise<void>; /** for the first short lesson, before there is an account */ run: (code: string, files?: Record<string, string>) => Promise<RunResult>; warm: () => void }) {
+export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }: { /** opened from a reset link */ resetToken?: string | null; onResetClosed?: () => void; onSignedIn: (u: Account) => void | Promise<void>; /** for the first short lesson, before there is an account */ run: (code: string, files?: Record<string, string>) => Promise<RunResult>; warm: () => void }) {
   // a short part finished before signing up (now, or on an earlier visit): the account they make keeps it
   const [guest, setGuest] = useState<Guest | null>(loadGuest);
-  const [trying, setTrying] = useState(stillTrying);
-  const [forgot, setForgot] = useState(false);
+  const [trying, setTrying] = useState(() => !resetToken && stillTrying());
+  const [forgot, setForgot] = useState(!!resetToken);
+  // opened from a friend's link: say who sent it
+  const [friend, setFriend] = useState('');
+  useEffect(() => {
+    const token = friendLink();
+    if (token) friendFrom(token).then((x) => setFriend(x.name), dropFriendLink);
+  }, []);
   const [about, setAbout] = useState(false);
   const [tab, setTab] = useState<Tab>(() => (loadGuest() ? 'signup' : 'signin'));
   const [busy, setBusy] = useState<'' | 'form' | 'passkey' | 'google'>('');
   const [error, setError] = useState<{ text: string; field?: string } | null>(null);
-  const [offer, setOffer] = useState<Account | null>(null); // just signed up: offer a passkey
+  const [offer, setOffer] = useState<{ user: Account; recovery: string; again: boolean } | null>(null); // just signed up, or reset
   const [f, setF] = useState(() => ({ name: loadGuest()?.name ?? '', username: '', password: '' }));
   // Create account is two pages: username and password, then the name
   const [page, setPage] = useState<'account' | 'name'>('account');
   const naming = tab === 'signup' && page === 'name';
   const canPasskey = passkeysSupported();
-  const [intro, setIntro] = useState(() => !introSeen() && !stillTrying());
+  const [intro, setIntro] = useState(() => !introSeen() && !stillTrying() && !resetToken);
   const cardRef = useRef<HTMLDivElement>(null);
   const revealRef = useScreenReveal<HTMLElement>();
   // Signing in opens the app out of the button that was tapped (Home's page transition).
@@ -74,11 +59,9 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
   const err = (field: string) => (error?.field === field ? error.text : undefined);
 
   const create = async () => {
-    const { user } = await signUp(f);
-    if (canPasskey) {
-      void distortionWave(cardRef.current, { origin: recentTap(), tone: 'success' });
-      setOffer(user);
-    } else await welcome(user);
+    const { user, recovery } = await signUp(f);
+    void distortionWave(cardRef.current, { origin: recentTap(), tone: 'success' });
+    setOffer({ user, recovery, again: false });
   };
 
   async function submit(e: React.FormEvent) {
@@ -172,19 +155,19 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
             <img key={name} src={`/art/o-${name}.webp`} alt="" draggable={false} />
           ))}
         </div>
-        <Pip mood={guest?.done ? 'cheer' : 'wave'} size={132} className="mx-auto mb-3" />
+        <Pip mood={guest?.done ? 'cheer' : 'wave'} size={64} className="mx-auto mb-4" />
         <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">{guest?.done ? `Keep it going${guest.name ? `, ${guest.name.split(/\s+/)[0]}` : ''}!` : 'Learn Python.'}</h1>
-        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
-        <button type="button" onClick={() => setTrying(true)} className="fun chunky mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-2xl px-7 text-lg font-semibold">
+        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : friend ? `${friend} wants to keep a streak with you. Try a lesson or make an account to start it.` : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
+        <button type="button" onClick={() => setTrying(true)} className="sun-go mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-xl px-7 text-base font-semibold">
           {guest?.done ? 'Try another lesson' : 'Try a lesson, no account'}
         </button>
-        <button type="button" aria-expanded={about} onClick={() => setAbout((x) => !x)} className="mt-4 text-sm font-medium text-[#111] underline underline-offset-4 hover:text-[#5b21b6]">
+        <button type="button" aria-expanded={about} onClick={() => setAbout((x) => !x)} className="mt-4 text-sm font-medium text-[#111] underline underline-offset-4 hover:no-underline">
           What is py-tutor?
         </button>
         {about && (
           <div className="mx-auto mt-3 max-w-[46ch] rounded-2xl bg-white/45 px-5 py-4 text-left text-[0.9375rem] leading-relaxed text-[#1d1530] animate-[stage-in_220ms_var(--ease-out)]">
-            <p>Python is the language behind a lot of websites, data work, games and AI, and it reads almost like English. py-tutor teaches it from zero in parts of about 3 minutes. You write the code, it runs right here, and I help when you’re stuck. It’s free.</p>
-            <button type="button" onClick={() => setIntro(true)} className="mt-2 font-semibold underline underline-offset-4 hover:text-[#5b21b6]">
+            <p>Python is the language behind a lot of websites, data work, games and AI, and it reads almost like English. py-tutor teaches it from zero in short parts, about five minutes each. You write the code, it runs right here, and I help when you’re stuck. It’s free.</p>
+            <button type="button" onClick={() => setIntro(true)} className="mt-2 font-semibold underline underline-offset-4 hover:no-underline">
               Watch the short intro
             </button>
           </div>
@@ -193,7 +176,20 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
 
       <div ref={cardRef} className="glow-ring relative z-10 mx-auto -mt-20 mb-12 w-[calc(100%-2rem)] max-w-md rounded-2xl bg-surface p-5 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)] animate-[rise-in_700ms_var(--ease-out)_both]">
         {offer ? (
-          <PasskeyOffer user={offer} onDone={(u) => void welcome(u)} />
+          <Ready user={offer.user} code={offer.recovery} again={offer.again} onDone={(u) => void welcome(u)} />
+        ) : forgot ? (
+          <ResetPanel
+            token={resetToken}
+            username={f.username}
+            onBack={() => {
+              setForgot(false);
+              onResetClosed?.();
+            }}
+            onDone={(x) => {
+              void distortionWave(cardRef.current, { origin: recentTap(), tone: 'success' });
+              setOffer({ ...x, again: true });
+            }}
+          />
         ) : (
           <>
             {!naming && (
@@ -225,9 +221,9 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
                     <p className="text-sm text-ink-3">
                       Step 2 of 2 · <span className="text-ink-2">@{f.username.trim().toLowerCase()}</span>
                     </p>
-                    <div className="mt-2 flex items-end gap-3">
-                      <Pip mood="wave" size={84} className="shrink-0" />
-                      <h2 className="fun pb-2 text-2xl leading-tight font-semibold">Hi, I’m Pip. What should I call you?</h2>
+                    <div className="mt-2 flex items-center gap-3">
+                      <Pip mood="wave" size={40} />
+                      <h2 className="text-xl leading-tight font-semibold tracking-[-0.02em]">Hi, I’m Pip. What should I call you?</h2>
                     </div>
                   </div>
                   <Field id="name" label="Your name or nickname" hint="A first name or a nickname is perfect. I’ll use it when we talk." error={err('name')}>
@@ -252,7 +248,7 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
                   className={inputCls}
                 />
               </Field>
-              <Field id="password" label="Password" error={err('password')} hint={tab === 'signup' ? 'At least 8 characters. We never ask for an email, so we can’t reset it for you: let your phone or browser save it.' : undefined}>
+              <Field id="password" label="Password" error={err('password')} hint={tab === 'signup' ? 'At least 8 characters. Next you’ll get a recovery code, in case you forget it.' : undefined}>
                 <input
                   id="password"
                   name="password"
@@ -270,10 +266,9 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
 
               {tab === 'signin' && (
                 <div className="-mt-1 text-sm">
-                  <button type="button" aria-expanded={forgot} onClick={() => setForgot((x) => !x)} className="text-ink-2 underline underline-offset-4 hover:text-ink">
+                  <button type="button" onClick={() => setForgot(true)} className="rounded text-ink-2 underline underline-offset-4 hover:text-ink">
                     Forgot your password?
                   </button>
-                  {forgot && <p className="mt-2 text-ink-2">Try the passwords saved on your phone or browser first. If you connected Google or added a passkey, those still get you in. We don’t have your email, so there’s no reset link.</p>}
                 </div>
               )}
 
@@ -365,55 +360,50 @@ export function AuthScreen({ onSignedIn, run, warm }: { onSignedIn: (u: Account)
   );
 }
 
-/** Right after sign-up: one tap to add a passkey so next time it's just Face ID. */
-function PasskeyOffer({ user, onDone }: { user: Account; onDone: (u: Account) => void }) {
+/** Right after sign-up (or a reset): the recovery code, and one tap to add a passkey so next time it's just Face ID. */
+function Ready({ user, code, again, onDone }: { user: Account; code: string; /** they already had an account */ again: boolean; onDone: (u: Account) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const first = user.name.split(/\s+/)[0];
+  const passkey = passkeysSupported() && !user.passkeys;
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
-        <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-accent" aria-hidden="true">
-          <ShieldCheck className="size-6" strokeWidth={1.75} />
-        </span>
+        <Pip mood="cheer" size={44} />
         <div>
-          <p className="text-lg font-semibold">You’re in, {first}.</p>
-          <p className="text-sm text-ink-2">Your account is ready.</p>
+          <p className="text-lg font-semibold">{again ? `You’re back in, ${first}.` : `You’re in, ${first}.`}</p>
+          <p className="text-sm text-ink-2">{again ? 'Your new password is saved, and there’s a new recovery code.' : 'Your account is ready. One thing to save first.'}</p>
         </div>
       </div>
-      <div className="rounded-xl bg-surface-2 p-4">
-        <p className="flex items-center gap-2 font-medium">
-          <KeyRound className="size-4 text-accent" strokeWidth={1.75} aria-hidden="true" /> Add a passkey?
-        </p>
-        <p className="mt-1.5 text-[0.9375rem] text-ink-2">Next time you sign in with Face ID or Touch ID instead of typing your password. Your password still works too.</p>
-      </div>
+      <RecoveryCode code={code} />
       {error && (
         <p role="alert" className="text-sm text-err">
           {error}
         </p>
       )}
-      <Button
-        variant="primary"
-        size="lg"
-        loading={busy}
-        className="justify-center"
-        icon={<Fingerprint className="size-5" strokeWidth={1.75} />}
-        onClick={async () => {
-          setBusy(true);
-          setError('');
-          try {
-            onDone(await addPasskey());
-          } catch (x) {
-            if (!passkeyCancelled(x)) setError('The passkey couldn’t be added. You can add one later from your profile.');
-          }
-          setBusy(false);
-        }}
-      >
-        Add a passkey
+      <Button variant="primary" size="lg" className="justify-center" disabled={busy} onClick={() => onDone(user)}>
+        I saved it, let’s go
       </Button>
-      <Button variant="ghost" size="lg" className="justify-center" disabled={busy} onClick={() => onDone(user)}>
-        Not now
-      </Button>
+      {passkey && (
+        <Button
+          size="lg"
+          loading={busy}
+          className="justify-center"
+          icon={<Fingerprint className="size-5" strokeWidth={1.75} />}
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              onDone(await addPasskey());
+            } catch (x) {
+              if (!passkeyCancelled(x)) setError('The passkey couldn’t be added. You can add one later from your profile.');
+            }
+            setBusy(false);
+          }}
+        >
+          Add a passkey too (Face ID or Touch ID)
+        </Button>
+      )}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import type { ExtraSet } from '../curriculum/extra-practice';
 import { Button } from '../ui/primitives';
 import { TopBar } from '../ui/TopBar';
 import { Masthead } from '../ui/Masthead';
+import { uiArt } from '../curriculum/art';
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -60,7 +61,7 @@ export function ExtraSetScreen({
       </header>
       <main className="mx-auto max-w-2xl px-5 pt-8 pb-16 md:px-8 md:pt-12 xl:max-w-3xl xl:pt-16">
         <motion.div {...rise(0)}>
-          <Masthead title={set.title} kicker={set.short.length ? (problems.length ? `${set.short.length} to read, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to read'}`) : `${problems.length} to write`} tint="var(--tag-pink)">
+          <Masthead title={set.title} kicker={set.short.length ? (problems.length ? `${set.short.length} to read, ${problems.length} to write` : `${set.short.length} ${allChoice ? 'questions' : 'to read'}`) : `${problems.length} to write`} art={uiArt('target')}>
             {set.blurb}
           </Masthead>
         </motion.div>

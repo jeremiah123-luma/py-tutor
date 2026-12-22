@@ -401,6 +401,46 @@ def tube(a, b, r=0.17):
     c.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
     ball(r, tuple(a)); ball(r, tuple(b))
 
+def gold():
+    m = bpy.data.materials.new('gold'); m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    b.inputs['Base Color'].default_value = (1, 0.55, 0.05, 1); b.inputs['Metallic'].default_value = 0.85; b.inputs['Roughness'].default_value = 0.24
+    e = b.inputs.get('Emission Color')
+    if e: e.default_value = (1, 0.45, 0.03, 1); b.inputs['Emission Strength'].default_value = 0.35
+    return m
+
+def chest(open_):
+    G = gold(); W, D, H = 1.9, 1.15, 0.8
+    if open_:   # an empty tub, so the coins have somewhere to sit
+        t = 0.12
+        box((W, D, t), (0, 0, -H + 0.06), bevel=0.05)
+        box((W, t, H), (0, -D / 2 + t / 2, -H / 2), bevel=0.05); box((W, t, H), (0, D / 2 - t / 2, -H / 2), bevel=0.05)
+        box((t, D, H), (-W / 2 + t / 2, 0, -H / 2), bevel=0.05); box((t, D, H), (W / 2 - t / 2, 0, -H / 2), bevel=0.05)
+    else:
+        box((W, D, H), (0, 0, -H / 2), bevel=0.1)
+    # the lid: half a barrel, hinged along the back edge
+    n = 28; r = D / 2
+    arc = [(r - r * math.cos(math.pi * i / n), 0.72 * r * math.sin(math.pi * i / n) + 0.1) for i in range(n + 1)]
+    lid = prism([(0, 0.0)] + arc + [(D, 0.0)], W, bevel=0.05)
+    bands = [prism([(-0.04, -0.02)] + [(D / 2 - (r + 0.05) * math.cos(math.pi * i / n), (0.72 * r + 0.05) * math.sin(math.pi * i / n) + 0.1) for i in range(n + 1)] + [(D + 0.04, -0.02)], 0.17, (0, 0, x), bevel=0.03, mat=G) for x in (-0.62, 0.62)]
+    hinge = bpy.data.objects.new('hinge', None); col.objects.link(hinge)
+    for o in [lid] + bands: o.parent = hinge
+    # outline X runs from the back edge to the front, outline Y is up, depth is along the chest
+    hinge.rotation_euler = Euler((math.radians(-68) if open_ else 0, 0, 0)); hinge.location = (0, D / 2, 0.02)
+    turn = bpy.data.objects.new('turn', None); col.objects.link(turn); turn.parent = hinge
+    turn.rotation_euler = Euler((X90, 0, -X90))
+    for o in [lid] + bands: o.parent = turn
+    parts.append(hinge)
+    for x in (-0.62, 0.62): box((0.17, D + 0.08, H + 0.04), (x, 0, -H / 2), bevel=0.04, mat=G) if not open_ else box((0.17, 0.1, H + 0.04), (x, -D / 2, -H / 2), bevel=0.04, mat=G)
+    box((0.36, 0.12, 0.42), (0, -D / 2 - 0.05, -0.1 if not open_ else -0.24), bevel=0.05, mat=G)
+    cyl(0.055, 0.06, (0, -D / 2 - 0.12, -0.08 if not open_ else -0.22), (X90, 0, 0), 0.01, mat=DARK)
+    if open_:
+        for i in range(34):
+            cyl(0.21, 0.07, (rnd.uniform(-0.68, 0.68), rnd.uniform(-0.3, 0.3), -0.22 + rnd.uniform(0, 0.28)), (rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), 0), 0.02, 40, mat=G)
+
+def o_chest(): chest(False)
+def o_chestopen(): chest(True)
+
 def o_logo():
     # the py-tutor mark: >_
     tube((-0.8, 0.55), (-0.1, 0.0), 0.23); tube((-0.1, 0.0), (-0.8, -0.55), 0.23)
@@ -416,7 +456,7 @@ elif PIECE in OBJECTS:
     OBJECTS[PIECE]()
     tilt = (math.radians(rnd.uniform(-24, -10)), math.radians(rnd.uniform(-18, 18)), math.radians(rnd.uniform(-34, 34)))
     FIXED = {'box': (34, 6, 30), 'nest': (-12, 6, -30), 'loop': (-14, 10, -24), 'return': (-16, -8, 18), 'stairs': (-16, 0, -28),
-             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20), 'logo': (-8, 0, -10)}
+             'stopwatch': (-10, 6, -18), 'eye': (-8, 4, -14), 'trophy': (-12, 4, -22), 'star': (-10, 8, 16), 'target': (-8, 0, -20), 'logo': (-8, 0, -10), 'chest': (20, 0, 26), 'chestopen': (24, 0, 26)}
     if PIECE in FIXED:
         tilt = tuple(math.radians(d) for d in FIXED[PIECE])
 else:
@@ -431,7 +471,8 @@ root.rotation_euler = Euler(tilt)
 bpy.context.view_layer.update()
 dg = bpy.context.evaluated_depsgraph_get()
 pts = []
-for o in parts:
+for o in col.all_objects:
+    if o.type != 'MESH': continue
     e = o.evaluated_get(dg)
     pts += [e.matrix_world @ Vector(c) for c in e.bound_box]
 lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))

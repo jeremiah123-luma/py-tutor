@@ -1,5 +1,5 @@
 // Draws one step of a lesson's picture on a bright stage: values drop into boxes, cells light up, pairs slide in.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, MotionConfig } from 'motion/react';
 import { ArrowRight, Check, Pause, Play, X } from 'lucide-react';
 import type { SceneStep, Shape } from '../curriculum/scenes';
@@ -182,7 +182,7 @@ export function SceneDots({ n, at, onAt }: { n: number; at: number; onAt: (i: nu
     <div className="flex justify-center" role="group" aria-label="Steps of the picture">
       {Array.from({ length: n }, (_, i) => (
         <button key={i} type="button" onClick={() => onAt(i)} aria-label={`Step ${i + 1} of ${n}`} aria-current={i === at ? 'step' : undefined} className="grid h-8 min-w-7 place-items-center">
-          <span className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === at ? 'w-6 bg-[var(--unit,var(--accent))]' : 'w-2 bg-line-strong'}`} />
+          <span className={`h-2 rounded-full transition-[width,background-color] duration-200 ${i === at ? 'w-6 bg-accent' : 'w-2 bg-line-strong'}`} />
         </button>
       ))}
     </div>
@@ -190,7 +190,7 @@ export function SceneDots({ n, at, onAt }: { n: number; at: number; onAt: (i: nu
 }
 
 /** The picture playing by itself, beside the lesson's words. */
-export function ScenePlayer({ steps, tint }: { steps: SceneStep[]; tint?: string }) {
+export function ScenePlayer({ steps }: { steps: SceneStep[] }) {
   const [at, setAt] = useState(0);
   const [on, setOn] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
@@ -200,9 +200,9 @@ export function ScenePlayer({ steps, tint }: { steps: SceneStep[]; tint?: string
     return () => clearTimeout(t);
   }, [on, at, steps]);
   return (
-    <figure className="w-full" style={{ '--unit': tint ?? 'var(--accent)' } as CSSProperties} aria-label="The idea, acted out">
+    <figure className="scene-player w-full" aria-label="The idea, acted out">
       <SceneStage step={steps[at]} />
-      <figcaption className="fun mt-4 min-h-[3.1em] text-center text-base leading-snug font-medium text-balance text-ink">{steps[at].say}</figcaption>
+      <figcaption className="mt-4 min-h-[3.1em] text-center text-base leading-snug text-balance text-ink-2">{steps[at].say}</figcaption>
       <div className="mt-1 flex items-center justify-center gap-1">
         <button type="button" onClick={() => setOn((o) => !o)} aria-label={on ? 'Pause the picture' : 'Play the picture'} className="press grid size-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink">
           {on ? <Pause className="size-4" strokeWidth={2.25} aria-hidden="true" /> : <Play className="size-4" strokeWidth={2.25} aria-hidden="true" />}

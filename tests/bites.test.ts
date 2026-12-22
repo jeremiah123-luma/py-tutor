@@ -1,8 +1,9 @@
-// Short lessons: every lesson in the course splits into four parts with nothing lost, the tiles can always spell the
+// Short lessons: every lesson in the course splits into three parts with nothing lost, the tiles can always spell the
 // answer, and the lines-in-order screen has a real program behind it.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { concepts, conceptOrder } from '../src/curriculum';
 import { quizFor } from '../src/curriculum/quiz';
+import { guessFor } from '../src/curriculum/guesses';
 import { checkShort, nextPart, orderCode, orderFor, PARTS, partsDone, planPart, tilesFor, tilesText, withPart, WRITE_PART } from '../src/loop/bites';
 import { runFilesFor } from '../src/loop/engine';
 import { cleanProgress, mergeProgress } from '../src/loop/mergeProgress';
@@ -16,22 +17,28 @@ const lessons = conceptOrder.flatMap((id) => concepts[id]!.lessons.map((lesson) 
 describe('a lesson in parts', () => {
   it('keeps every idea and every question, each exactly once', () => {
     for (const { id, lesson, questions } of lessons) {
-      const parts = [1, 3, 4].map((n) => planPart(lesson, questions, n));
-      const ideas = parts.flat().flatMap((i) => (i.kind === 'idea' ? [i.text] : []));
+      const parts = [1, 3].map((n) => planPart(lesson, questions, n));
+      const ideas = parts.flat().flatMap((i) => (i.kind === 'learn' ? i.texts : []));
       expect(ideas, `${id}/${lesson.subskill}`).toEqual(toSlides(lesson.define));
       const asked = parts.flat().flatMap((i) => (i.kind === 'question' ? [i.q.id] : []));
       expect(asked, `${id}/${lesson.subskill}`).toEqual(questions.map((q) => q.id));
     }
   });
 
-  it('gets to code fast: part 1 is short, shows the syntax on the example, and has no questions', () => {
+  it('opens every lesson on a guess, before any teaching', () => {
+    for (const { id, lesson, questions } of lessons) expect(planPart(lesson, questions, 1, undefined, null, guessFor(id, lesson.subskill))[0], lesson.subskill).toMatchObject({ kind: 'guess' });
+  });
+
+  it('part 1 teaches the idea and the syntax, reads the example, and asks something back', () => {
     for (const { id, lesson, questions } of lessons) {
       const one = planPart(lesson, questions, 1);
       const where = `${id}/${lesson.subskill}`;
-      expect(one.filter((i) => i.kind === 'idea').length, where).toBeLessThanOrEqual(6);
+      expect(one.flatMap((i) => (i.kind === 'learn' ? [i.about] : [])), where).toEqual(['idea', 'syntax']);
       expect(one.filter((i) => i.kind === 'read').length, where).toBeGreaterThanOrEqual(1);
       expect(one.filter((i) => i.kind === 'read').length, where).toBeLessThanOrEqual(2);
-      expect(one.some((i) => i.kind === 'question'), where).toBe(false);
+      expect(one.filter((i) => i.kind === 'question').length, where).toBe(2);
+      // full enough to be worth opening, short enough to finish in one go
+      expect(one.length, where).toBeGreaterThanOrEqual(5);
       expect(one.length, where).toBeLessThanOrEqual(9);
     }
   });

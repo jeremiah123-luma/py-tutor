@@ -1,5 +1,5 @@
-// Home opens on the path: the course as one road in teaching order. The next stone has its Start button open, any
-// other stone can be tapped to jump to it, each unit ends on a review, and the Overview is one tap away.
+// Home opens on the path: the course as one road in teaching order. Continue is at the top, any stone can be tapped to
+// jump to it, each unit ends on a review and a chest, and the Overview is one tap away.
 import { expect, test } from '@playwright/test';
 import { concepts, conceptOrder } from '../../src/curriculum';
 import { signInApi, skipTour } from './account';
@@ -12,22 +12,20 @@ test('the path starts at the start of the course, lets you jump, and keeps the O
   await signInApi(page);
   await page.goto('/');
 
-  // teaching order: unit 1 is the basics, and the glowing stone is its first lesson
+  // teaching order: unit 1 is the basics, and Continue is its first lesson
   expect(conceptOrder[0]).toBe('basics');
   const basics = concepts.basics!;
-  const units = page.getByRole('heading', { level: 2 });
-  await expect(units.first()).toHaveText(basics.title);
-  await expect(units).toHaveCount(conceptOrder.length);
-  const start = page.getByRole('button', { name: /^Start:/ });
-  await expect(start).toHaveAccessibleName(new RegExp(basics.lessons[0].title, 'i'));
+  await expect(page.locator('[data-tour="home-continue"]')).toHaveAccessibleName(new RegExp(`^Start: ${basics.lessons[0].title}`, 'i'));
+  await expect(page.getByRole('heading', { name: basics.title })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Unit review:/ })).toHaveCount(conceptOrder.length);
+  // a chest stays shut until its unit is finished
+  await expect(page.getByRole('button', { name: /chest: finish all/ }).first()).toBeDisabled();
 
   // nothing is locked: a stone further on opens its own card, and that opens the lesson
   const later = basics.lessons[3];
   await page.getByRole('button', { name: new RegExp(`^${later.title}`) }).click();
-  await expect(start).toHaveCount(0); // one card at a time
   await page.getByRole('button', { name: `Jump to this lesson: ${later.title}` }).click();
-  await expect(page.getByRole('progressbar', { name: 'Part 1 of 4' })).toBeVisible();
-  await expect(page.getByText(later.title).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByRole('progressbar', { name: 'Part 1 of 3' })).toBeVisible();
   await page.getByRole('button', { name: 'Leave this part' }).click();
 
   // the unit's review stone runs every question in the topic
@@ -37,28 +35,29 @@ test('the path starts at the start of the course, lets you jump, and keeps the O
 
   // the Overview is still there, and Home remembers which one they left on
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('textbox', { name: /tutor/i }).or(page.getByPlaceholder('Ask Pip anything…'))).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.reload();
-  await expect(page.getByPlaceholder('Ask Pip anything…')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('button', { name: 'Path', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Unit review:/ }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('coming back lands on the stone you are at, not the top of the course', async ({ page }) => {
-  const id = conceptOrder[4];
-  const c = concepts[id]!;
-  const lesson = c.lessons[2];
-  const progress = { concepts: { [id]: { [lesson.subskill]: { streak: 0, typedPass: false, attempts: 1, mastered: false } } }, updatedAt: Date.now(), last: { concept: id, subskill: lesson.subskill, step: 'doit' } };
-  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: progress }) : r.fulfill({ json: { ok: true } })));
+test('coming back: Continue is the lesson you are at, finished units fold, and their chest opens once', async ({ page }) => {
+  const [done, at] = [concepts[conceptOrder[0]]!, concepts[conceptOrder[1]]!];
+  const parts = Object.fromEntries(done.lessons.map((l) => [`${done.id}/${l.subskill}`, 3]));
+  let saved: { chests?: unknown } = {};
+  await page.route('**/api/progress', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: { concepts: {}, parts, updatedAt: Date.now() } });
+    saved = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true } });
+  });
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  const go = page.getByRole('button', { name: /^Continue:/ });
-  await expect(go).toHaveAccessibleName(new RegExp(lesson.title, 'i'));
-  await expect(go).toBeInViewport({ timeout: 15_000 });
-  // scrolled away, one button brings it back
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole('button', { name: 'Back to your next lesson' }).click();
-  await expect(go).toBeInViewport();
+  await expect(page.locator('[data-tour="home-continue"]')).toHaveAccessibleName(new RegExp(at.lessons[0].title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+  await page.getByRole('button', { name: `Show unit 1: ${done.title}` }).click();
+  await page.getByRole('button', { name: `Open the ${done.title} chest` }).click();
+  await expect(page.getByRole('button', { name: `${done.title} chest, opened` })).toBeDisabled();
+  await expect.poll(() => JSON.stringify(saved)).toContain('"unit-');
 });

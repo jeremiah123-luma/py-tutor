@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { GoogleG } from './GoogleButton';
 
@@ -14,6 +14,10 @@ export interface ProfileInfo {
   name: string;
   done: number;
   total: number;
+  /** All the points they have earned. */
+  points: number;
+  /** Open "Password and recovery code". */
+  onPassword?: () => void;
   username: string;
   admin: boolean;
   passkeys: number;
@@ -79,7 +83,7 @@ export function ProfileMenu() {
             <div className="flex items-center gap-2 text-sm">
               <Trophy className="size-4 text-accent" strokeWidth={1.75} aria-hidden="true" />
               <span className="tnum">
-                {p.done} of {p.total} lessons done
+                {p.done} of {p.total} lessons done · {p.points.toLocaleString()} points
               </span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-line-strong" aria-hidden="true">
@@ -113,6 +117,11 @@ export function ProfileMenu() {
           {!p.google && p.onConnectGoogle && (
             <Menu.Item onSelect={p.onConnectGoogle} className={item}>
               <GoogleG className="size-4" /> Connect Google sign-in
+            </Menu.Item>
+          )}
+          {p.onPassword && (
+            <Menu.Item onSelect={p.onPassword} className={item}>
+              <KeyRound className="size-4" strokeWidth={1.75} aria-hidden="true" /> Password and recovery code
             </Menu.Item>
           )}
           <SoundItem />
