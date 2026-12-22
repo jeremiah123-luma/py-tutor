@@ -9,7 +9,7 @@ test('Learn: Ask the tutor opens in the stage in place of the art, and closes ba
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Dictionaries/ }).first().click();
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   const stage = page.getByRole('region', { name: 'Lesson slides' });
   await expect(stage).toBeVisible();
   const laptop = info.project.name === 'laptop';
@@ -42,7 +42,7 @@ test('the tutor can show a small example as real code, and Enter in the box star
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Dictionaries/ }).first().click();
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
   const stage = page.getByRole('region', { name: 'Lesson slides' });
   await stage.getByRole('button', { name: 'Ask the tutor' }).click();
   const tutor = stage.getByRole('complementary', { name: 'Ask the tutor' });

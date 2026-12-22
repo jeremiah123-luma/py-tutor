@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { dictionariesQuiz } from '../../src/curriculum/quiz/dictionaries';
 import { dictionaries } from '../../src/curriculum/dictionaries';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, openLesson } from './account';
 
 test.skip(!process.env.E2E_SHOTS, 'set E2E_SHOTS=1 to record the score card video');
 test.use({ viewport: { width: 1280, height: 800 }, video: { mode: 'on', size: { width: 1280, height: 800 } } });
@@ -14,7 +14,7 @@ test('score card video', async ({ page }, info) => {
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Dictionaries/ }).first().click();
+  await openLesson(page, dictionaries.lessons[0].title);
   await page.getByRole('button', { name: /Quick check/ }).first().click();
   const qs = dictionariesQuiz[dictionaries.lessons[0].subskill];
   for (let k = 0; k < qs.length; k++) {

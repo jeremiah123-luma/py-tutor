@@ -20,7 +20,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
+import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -95,9 +95,8 @@ const runner = () => (runnerSingleton ??= browserRunner());
 
 /**
  * Where "Continue" goes, in order: the lesson in progress; the next unmastered lesson in the topic he's working
- * in; then the big three (lessons not tried, then tried but not mastered); then the earlier topics the
- * same way. So finishing a Basics lesson keeps him in Basics, and nobody is sent to Basics while a main topic
- * still has unmastered work.
+ * in; then the course in order (lessons not tried, then tried but not mastered). So finishing a Basics lesson
+ * keeps him in Basics.
  */
 function nextLesson(p: Progress): { concept: ConceptId; index: number } {
   const idx = (c: ConceptId, s: string) => conceptMap[c]?.lessons.findIndex((l) => l.subskill === s) ?? -1;
@@ -108,15 +107,13 @@ function nextLesson(p: Progress): { concept: ConceptId; index: number } {
     const j = open(conceptMap[p.last.concept]!, (s) => !s.mastered);
     if (j >= 0) return { concept: p.last.concept, index: j };
   }
-  for (const group of [CONCEPTS.filter((c) => FOCUS.includes(c.id)), CONCEPTS.filter((c) => !FOCUS.includes(c.id))]) {
-    for (const c of group) {
-      const i = open(c, (s) => s.attempts === 0);
-      if (i >= 0) return { concept: c.id, index: i };
-    }
-    for (const c of group) {
-      const i = open(c, (s) => !s.mastered);
-      if (i >= 0) return { concept: c.id, index: i };
-    }
+  for (const c of CONCEPTS) {
+    const i = open(c, (s) => s.attempts === 0);
+    if (i >= 0) return { concept: c.id, index: i };
+  }
+  for (const c of CONCEPTS) {
+    const i = open(c, (s) => !s.mastered);
+    if (i >= 0) return { concept: c.id, index: i };
   }
   return { concept: CONCEPTS[0].id, index: 0 };
 }
@@ -815,6 +812,7 @@ export default function App() {
           progress={progress}
           subskills={SUBSKILLS}
           onContinue={() => startLesson(cont.concept, cont.index)}
+          onLesson={(id, index) => startLesson(id, index)}
           onAsk={(text) => {
             track('home:ask');
             setAskFromHome(true);
@@ -1092,6 +1090,7 @@ export default function App() {
               onAgain={() => openExtra(set.id, true, only)}
               onRetry={(ids) => openExtra(set.id, true, ids)}
               onScore={(right, total) => {
+                setProgress(withToday(progressRef.current));
                 // part of a set is not a score for the set
                 if (only) return;
                 const all = extraBestStore.load() ?? {};

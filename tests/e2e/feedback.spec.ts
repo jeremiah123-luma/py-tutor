@@ -71,7 +71,7 @@ test('telling the tutor about a glitch opens a card that sends it, and it stays 
   await expect(card.getByText('Sent. Thank you.')).toBeVisible();
   const body = sent.at(-1);
   expect(body).toMatchObject({ kind: 'bug', source: 'tutor' });
-  expect(body.where).toMatchObject({ screen: 'lesson', concept: 'dictionaries', step: 'doit' });
+  expect(body.where).toMatchObject({ screen: 'lesson', concept: 'basics', step: 'doit' });
   expect(body.details.code).toBeTruthy();
   expect(body.details.turns.at(-1).role).toBe('tutor');
   await page.reload();

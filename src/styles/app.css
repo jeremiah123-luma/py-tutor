@@ -499,3 +499,63 @@ h1[tabindex="-1"]:focus,
 @media (prefers-reduced-motion: reduce) {
   .console-line, .console-chip, .console-cursor, .console-dots i { animation: none; }
 }
+
+/* The path: stepping stones. A stone is a dark disc with a coloured rim and a lip underneath it, so it presses down
+   like a real button; the colour is the unit's (--unit). */
+.stone {
+  position: relative; display: grid; place-items: center; width: 4.75rem; height: 4.75rem; border-radius: 9999px;
+  --rim: var(--line-strong); --lip: #0a0a0a; --face: var(--surface-2);
+  background: radial-gradient(circle at 50% 28%, color-mix(in srgb, var(--face) 82%, white), var(--face) 62%);
+  border: 2px solid var(--rim);
+  box-shadow: 0 7px 0 var(--lip), 0 18px 26px -10px rgb(0 0 0 / 0.7);
+  transition: transform 110ms var(--ease-out), box-shadow 110ms var(--ease-out), border-color 200ms var(--ease-out);
+}
+.stone:hover { --rim: color-mix(in srgb, var(--unit) 70%, var(--line-strong)); }
+.stone:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--lip), 0 6px 12px -8px rgb(0 0 0 / 0.7); }
+.stone-started { --rim: color-mix(in srgb, var(--unit) 55%, var(--line-strong)); --lip: color-mix(in srgb, var(--unit) 22%, #0a0a0a); }
+.stone-done { --rim: var(--unit); --lip: color-mix(in srgb, var(--unit) 48%, #0a0a0a); --face: color-mix(in srgb, var(--unit) 16%, #17171a); }
+.stone-current { --rim: var(--unit); --lip: color-mix(in srgb, var(--unit) 48%, #0a0a0a); --face: color-mix(in srgb, var(--unit) 22%, #17171a); width: 5.25rem; height: 5.25rem; }
+.stone-current::before {
+  content: ''; position: absolute; inset: -1.1rem; border-radius: inherit; z-index: -1; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--unit) 55%, transparent), transparent 68%);
+  animation: stone-glow 2.6s var(--ease-out) infinite alternate;
+}
+@keyframes stone-glow { from { opacity: 0.35; transform: scale(0.94); } to { opacity: 0.85; transform: scale(1.06); } }
+.stone-pic { width: 62%; height: 62%; object-fit: contain; filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5)); transition: transform 300ms var(--ease-out); }
+.stone:hover .stone-pic { transform: rotate(-6deg) scale(1.06); }
+.stone-open .stone-pic { filter: grayscale(0.85) brightness(0.8); opacity: 0.6; }
+.stone-open.stone-current .stone-pic, .stone-review .stone-pic { filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.5)); opacity: 1; }
+.stone-badge {
+  position: absolute; right: -0.2rem; bottom: -0.1rem; display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 9999px;
+  background: var(--unit); color: #111; border: 2px solid var(--paper);
+}
+.stone-review { width: 5.5rem; height: 5.5rem; border-style: dashed; }
+.stone-review.stone-done { border-style: solid; }
+
+/* The card under a stone: the lesson's name and its Start button, with a tip pointing back at the stone. */
+.path-card {
+  position: relative; padding: 0.9rem 1rem 1rem; border-radius: 1rem; background: var(--surface); border: 1px solid color-mix(in srgb, var(--unit) 38%, var(--line));
+  box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.8); animation: pop-in 220ms var(--ease-out);
+}
+.path-card::before {
+  content: ''; position: absolute; top: -0.45rem; left: calc(50% + var(--tip, 0rem) - 0.4rem); width: 0.8rem; height: 0.8rem; transform: rotate(45deg);
+  background: var(--surface); border-left: 1px solid color-mix(in srgb, var(--unit) 38%, var(--line)); border-top: 1px solid color-mix(in srgb, var(--unit) 38%, var(--line));
+}
+/* A button with a lip, for the few big ones: the unit's colour, dark text. */
+.chunky {
+  background: var(--unit, var(--accent)); color: #131118;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--unit, var(--accent)) 55%, #000);
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out), filter 160ms var(--ease-out);
+}
+.chunky:hover { filter: brightness(1.07); }
+.chunky:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--unit, var(--accent)) 55%, #000); }
+
+/* The unit's header: stays under the page header while its unit is on screen, then the next one takes over. */
+.path-banner-wrap { background: linear-gradient(var(--paper) 78%, transparent); }
+.path-banner {
+  background: color-mix(in srgb, var(--unit) 11%, var(--surface)); border: 1px solid color-mix(in srgb, var(--unit) 32%, var(--line));
+  --ht: var(--unit);
+}
+.path-art { opacity: 0.9; filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--unit) 35%, transparent)); animation: path-float 5.5s ease-in-out infinite alternate; }
+@keyframes path-float { from { transform: translate3d(0, -6px, 0) rotate(-4deg); } to { transform: translate3d(0, 8px, 0) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .stone-current::before, .path-art { animation: none; } }

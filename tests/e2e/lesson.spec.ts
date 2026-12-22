@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dictionaries } from '../../src/curriculum/dictionaries';
 import { toSlides } from '../../src/ui/SlideDeck';
-import { E2E, signInApi, skipTour, typeCode } from './account';
+import { E2E, signInApi, skipTour, typeCode, openLesson } from './account';
 
 const SEP = '␞';
 const lesson = dictionaries.lessons[0];
@@ -96,7 +96,7 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
   await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor();
   await page.waitForTimeout(1200); // let the entrance animations settle
   await expectFitsScreen(page, 'home');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, lesson.title);
 
   // Learn is slides only: big words, no editor or terminal yet.
   await expect(page.getByText(toSlides(lesson.define)[0])).toBeVisible();
@@ -163,7 +163,7 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
 test('Run uses program input, and a runaway loop is stopped', async ({ page }) => {
   await mockTutor(page);
   await unlock(page);
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, lesson.title);
   await throughSlides(page);
   await page.getByRole('button', { name: 'Go line by line' }).click();
   for (let i = 1; i < lesson.walkthrough.length; i++) await page.getByRole('button', { name: 'Next line' }).click();
@@ -248,7 +248,7 @@ test('Back from the Feedback page stays in the app', async ({ page }) => {
 test('visualize: step through code with frames, objects, and arrows', async ({ page }) => {
   await unlock(page);
   await page.getByRole('button', { name: 'Visualize' }).first().click();
-  await page.getByLabel('Load an example').selectOption({ index: 1 });
+  await page.getByLabel('Load an example').selectOption('dictionaries-0'); // one with objects to point at
   await page.getByRole('button', { name: 'Visualize', exact: true }).click();
   await expect(page.getByText('Ready to run line 1.')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Forward one step' }).click();
@@ -265,7 +265,7 @@ test('visualize: step through code with frames, objects, and arrows', async ({ p
 test('the tutor chat can be cleared, and Undo brings it back', async ({ page }) => {
   await mockTutor(page);
   await unlock(page);
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, lesson.title);
   await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
   await page.locator('#composer').fill('what is a key?');
   await page.locator('#composer').press('ControlOrMeta+Enter');
@@ -287,7 +287,7 @@ test('on a laptop the lesson page never scrolls past the window, however long th
   test.skip(info.project.name !== 'laptop', 'a phone page scrolls on purpose');
   await mockTutor(page);
   await unlock(page);
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, lesson.title);
   await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
   await page.getByRole('button', { name: 'Check my code' }).click(); // the starter fails every test: a long list
   await expect(page.getByText(/tests pass/).first()).toBeVisible({ timeout: 30_000 });

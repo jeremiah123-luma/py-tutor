@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dictionariesQuiz } from '../../src/curriculum/quiz/dictionaries';
 import { dictionaries } from '../../src/curriculum/dictionaries';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, openLesson } from './account';
 import type { DrillQuestion } from '../../src/types';
 
 async function answer(page: Page, q: DrillQuestion, right = true) {
@@ -32,7 +32,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
   // Open the first lesson and jump straight to Quick check from the step row
-  await page.getByRole('button', { name: /^Dictionaries/ }).first().click();
+  await openLesson(page, dictionaries.lessons[0].title);
   await page.getByRole('button', { name: /Quick check/ }).first().click();
   const lesson = dictionaries.lessons[0];
   const qs = dictionariesQuiz[lesson.subskill];
@@ -66,7 +66,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   // Home counts the perfect quiz, and Practice questions runs the whole topic
   await page.getByRole('button', { name: 'Back to home' }).first().click();
   await expect(page.getByText(`1/${dictionaries.lessons.length} perfect`).first()).toBeVisible();
-  await page.getByRole('button', { name: /Practice questions/ }).first().click();
+  await page.getByRole('button', { name: 'Practice questions: Dictionaries' }).click();
   const total = Object.values(dictionariesQuiz).flat().length;
   await expect(page.getByText(`Question 1 of ${total}`)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Dictionaries practice' })).toBeVisible();
@@ -94,7 +94,7 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, dictionaries.lessons[0].title);
   await page.getByRole('tab', { name: /Quick check/ }).or(page.getByRole('button', { name: /Quick check/ })).first().click();
   await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
   const laptop = info.project.name === 'laptop';
@@ -207,7 +207,7 @@ test('Quick check: Back shows the last question with its answer, and Next carrie
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, dictionaries.lessons[0].title);
   await page.getByRole('tab', { name: /Quick check/ }).or(page.getByRole('button', { name: /Quick check/ })).first().click();
   await expect(page.getByText(`Question 1 of ${qs.length}`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back', exact: true })).toHaveCount(0); // nothing to go back to yet

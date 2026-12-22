@@ -1,7 +1,7 @@
 // Starring a Try it problem: it shows on Home under Redo later, Redo opens it with the starter code (his old code
 // gone), and taking the star off removes it.
 import { expect, test } from '@playwright/test';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, openLesson } from './account';
 import { concepts } from '../../src/curriculum';
 
 test('star a Try it problem, redo it from scratch from Home, take the star off', async ({ page }, info) => {
@@ -19,8 +19,8 @@ test('star a Try it problem, redo it from scratch from Home, take the star off',
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Redo later' })).toHaveCount(0); // nothing starred yet
-  await page.getByRole('button', { name: new RegExp(`^${c.title}`) }).first().click();
+  await expect(page.getByRole('button', { name: /starred to redo/ })).toHaveCount(0); // nothing starred yet
+  await openLesson(page, lesson.title);
   await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
 
   // write something, then star it
@@ -36,8 +36,9 @@ test('star a Try it problem, redo it from scratch from Home, take the star off',
   await page.screenshot({ path: `test-results/stars-${info.project.name}-starred.png` });
   await expect.poll(() => saved.some((p) => p.stars?.[`basics/${lesson.subskill}/0`]?.on === true), { timeout: 10_000 }).toBe(true);
 
-  // Home lists it
+  // Home says so on the path, and that opens the list on the Overview
   await page.getByRole('button', { name: 'Back to home' }).first().click();
+  await page.getByRole('button', { name: '1 starred to redo' }).click();
   const list = page.getByRole('list', { name: 'Starred to redo' });
   await expect(list).toBeVisible();
   await expect(list).toContainText(lesson.title);
@@ -55,6 +56,7 @@ test('star a Try it problem, redo it from scratch from Home, take the star off',
   await page.getByRole('button', { name: 'Starred to redo' }).click();
   await expect(page.getByRole('button', { name: 'Star to redo later' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to home' }).first().click();
+  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Redo later' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });

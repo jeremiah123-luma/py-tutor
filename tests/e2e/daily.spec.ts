@@ -1,7 +1,7 @@
 // "Today's 3 minutes" from Home to the streak: the idea, two questions, one bit of code, and it stays done.
 import { expect, test } from '@playwright/test';
-import { dictionaries } from '../../src/curriculum/dictionaries';
-import { dictionariesQuiz } from '../../src/curriculum/quiz/dictionaries';
+import { basics } from '../../src/curriculum/basics';
+import { basicsQuiz } from '../../src/curriculum/quiz/basics';
 import { signInApi, skipTour, typeCode } from './account';
 
 test('today’s session counts a day, and is picked up where it was left', async ({ page }, info) => {
@@ -9,8 +9,8 @@ test('today’s session counts a day, and is picked up where it was left', async
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  const lesson = dictionaries.lessons[0];
-  const qs = dictionariesQuiz[lesson.subskill].slice(0, 2);
+  const lesson = basics.lessons[0]; // a new student starts at the start of the course
+  const qs = basicsQuiz[lesson.subskill].slice(0, 2);
   const shot = (name: string) => page.screenshot({ path: `test-results/daily-${info.project.name}-${name}.png`, fullPage: true });
   await page.getByRole('button', { name: /^Today’s 3 minutes/ }).click();
 

@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Flame } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Flame, Route, LayoutGrid } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
-import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
 import { Week } from './DailyScreen';
+import { PathView } from './PathView';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
 import { sfx } from '../ui/sfx';
@@ -23,6 +23,8 @@ export interface HomeScreenProps {
   subskills: Record<string, string[]>;
   onContinue: () => void;
   onStart: (id: ConceptId) => void;
+  /** Open one lesson: a stone on the path. */
+  onLesson?: (id: ConceptId, index: number) => void;
   onDrill?: () => void;
   /** Extra practice: open-ended sets beyond the lessons. */
   onExtra?: () => void;
@@ -101,7 +103,7 @@ function MasteryChart({ names, state, quiz, delay }: { names: string[]; state: P
 }
 
 /**
- * Every topic in one menu: the big three first, then the earlier topics, each with how many lessons are
+ * Every topic in one menu, in course order, each with how many lessons are
  * mastered. It grows out of its button, the topics slide in one after another, and the arrow turns.
  */
 function TopicsMenu({
@@ -118,8 +120,7 @@ function TopicsMenu({
   const [open, setOpen] = useState(false);
   const reduce = useReducedMotion();
   const groups = [
-    { label: 'The big three', items: concepts.filter((c) => FOCUS.includes(c.id)) },
-    { label: 'The rest of the course', items: concepts.filter((c) => !FOCUS.includes(c.id)) },
+    { label: 'The course, in order', items: concepts },
   ].filter((g) => g.items.length);
   let n = 0; // running index across both groups, for the stagger
   return (
@@ -199,8 +200,30 @@ function useGreeting(name: string, returning: boolean) {
   return g;
 }
 
+// Home has two faces: the path (the course as one road, the default) and the overview (every tool and topic card).
+const VIEW_KEY = 'py-tutor.home.view';
+type HomeView = 'path' | 'overview';
+function savedView(): HomeView {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'overview' ? 'overview' : 'path';
+  } catch {
+    return 'path';
+  }
+}
+
 export function HomeScreen(p: HomeScreenProps) {
   const [ask, setAsk] = useState('');
+  const [view, setView] = useState<HomeView>(() => (p.onLesson ? savedView() : 'overview'));
+  const show = (v: HomeView, then?: () => void) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* private mode */
+    }
+    window.scrollTo({ top: 0 });
+    if (then) requestAnimationFrame(() => requestAnimationFrame(then));
+  };
   const reduce = useReducedMotion();
   const perfectQuizzes = (id: ConceptId) => (p.subskills[id] ?? []).filter((s) => isPerfect(p.progress.quiz?.[id]?.[s])).length;
   // counted from the lesson list, so an old save under a renamed lesson can't show 4/3
@@ -228,8 +251,7 @@ export function HomeScreen(p: HomeScreenProps) {
     setAsk('');
   };
 
-  const focus = p.concepts.filter((c) => FOCUS.includes(c.id));
-  const earlier = p.concepts.filter((c) => !FOCUS.includes(c.id));
+  const focus = p.concepts;
   const topicCard = (c: Concept, i: number, compact = false) => {
         const Icon = ICONS[c.id] ?? BookOpen;
         const names = p.subskills[c.id] ?? [];
@@ -288,10 +310,21 @@ export function HomeScreen(p: HomeScreenProps) {
     <div className="min-h-dvh">
       <header className="sticky top-0 z-20 bg-paper [transform:translateZ(0)] md:bg-paper/80 md:backdrop-blur-xl">
         <TopBar crumbs={['Home']} />
-        <nav aria-label="Sections" className="flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
-          <span aria-current="page" className="tab flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] font-medium">
-            <Home className="size-4" strokeWidth={1.75} aria-hidden="true" /> Home
-          </span>
+        <nav aria-label="Sections" data-tour="home-sections" className="flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
+          {p.onLesson ? (
+            <>
+              <button onClick={() => show('path')} aria-current={view === 'path' ? 'page' : undefined} className={`tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] ${view === 'path' ? 'font-medium' : 'text-ink-2 hover:text-ink'}`}>
+                <Route className="size-4" strokeWidth={1.75} aria-hidden="true" /> Path
+              </button>
+              <button onClick={() => show('overview')} aria-current={view === 'overview' ? 'page' : undefined} className={`tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] ${view === 'overview' ? 'font-medium' : 'text-ink-2 hover:text-ink'}`}>
+                <LayoutGrid className="size-4" strokeWidth={1.75} aria-hidden="true" /> Overview
+              </button>
+            </>
+          ) : (
+            <span aria-current="page" className="tab flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] font-medium">
+              <Home className="size-4" strokeWidth={1.75} aria-hidden="true" /> Home
+            </span>
+          )}
           <TopicsMenu concepts={p.concepts} mastered={mastered} total={(id) => (p.subskills[id] ?? []).length} onStart={p.onStart} />
           <button onClick={p.onDrill} disabled={!p.onDrill} className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink">
             <Timer className="size-4" strokeWidth={1.75} aria-hidden="true" /> Practice test
@@ -308,6 +341,23 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
+      {view === 'path' && p.onLesson && (
+        <PathView
+          concepts={p.concepts}
+          progress={p.progress}
+          next={p.next}
+          continueLabel={p.continueLabel}
+          onLesson={p.onLesson}
+          onPractice={p.onPractice}
+          daily={p.daily}
+          review={p.review}
+          onReview={p.onReview}
+          starred={p.starred?.length}
+          onStarred={() => show('overview', () => document.getElementById('redo-later')?.scrollIntoView({ behavior: 'smooth' }))}
+        />
+      )}
+      {view === 'overview' && (
+      <>
       <Aurora className="px-5 pt-14 pb-32 text-center md:pt-20 md:pb-36">
         <ul className="mb-7 flex flex-wrap justify-center gap-2" aria-label="At a glance">
           {[
@@ -572,18 +622,9 @@ export function HomeScreen(p: HomeScreenProps) {
           </section>
         )}
 
-        {earlier.length > 0 && (
-          <section id="earlier-topics" aria-labelledby="earlier-heading" className="mt-14 scroll-mt-28">
-            <h2 id="earlier-heading" className="text-lg font-semibold tracking-[-0.02em]">The rest of the course</h2>
-            <p className="mt-1 max-w-[52ch] text-[0.9375rem] text-ink-2">
-              The fundamentals the three above are built on, and what comes after.
-            </p>
-            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2" aria-label="The rest of the course">
-              {earlier.map((c, i) => topicCard(c, focus.length + 5 + i, true))}
-            </ul>
-          </section>
-        )}
       </main>
+      </>
+      )}
     </div>
   );
 }

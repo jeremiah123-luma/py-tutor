@@ -1,7 +1,7 @@
 // The lesson picker in the lesson top bar: open any lesson in the topic, ahead or behind.
 import { expect, test, type Page } from '@playwright/test';
 import { dictionaries } from '../../src/curriculum/dictionaries';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, openLesson } from './account';
 
 /** Wait for the page transition to finish: while it runs, the old and the new screen are both on the page. */
 const settled = (page: Page) =>
@@ -15,7 +15,7 @@ test('any lesson in a topic can be opened from the top bar', async ({ page }, in
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).first().click();
+  await openLesson(page, dictionaries.lessons[0].title);
   await settled(page);
   const pick = page.getByLabel('Go to a lesson in this topic');
   await expect(pick).toBeVisible();

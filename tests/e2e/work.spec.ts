@@ -1,7 +1,7 @@
 // Run asks for input instead of crashing; ask about selected code; send a screenshot; everything comes back after a reload.
 import { expect, test, type Page } from '@playwright/test';
 import { dictionaries } from '../../src/curriculum/dictionaries';
-import { signInApi, skipTour, typeCode } from './account';
+import { signInApi, skipTour, typeCode, openLesson } from './account';
 
 const SEP = '␞';
 const lesson = dictionaries.lessons[0];
@@ -17,7 +17,7 @@ async function open(page: Page) {
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, lesson.title);
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
 }
 const setCode = async (page: Page, code: string) => {
@@ -151,7 +151,7 @@ test('stop an answer, send a message again, edit it, copy it, and paste from any
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: /^(Start|Continue):/ }).click();
+  await openLesson(page, lesson.title);
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
   const composer = page.locator('#composer');
   const talk = page.getByLabel('Conversation with your tutor').locator('ol'); // the messages, not the box

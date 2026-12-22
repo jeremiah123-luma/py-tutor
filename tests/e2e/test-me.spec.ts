@@ -1,6 +1,6 @@
 // "Test me on ___" end to end with the model's reply stubbed, and the list of repeated mistakes.
 import { expect, test } from '@playwright/test';
-import { signInApi, skipTour, typeCode } from './account';
+import { signInApi, skipTour, typeCode, overview } from './account';
 
 const MADE = {
   title: 'Double the number',
@@ -21,6 +21,7 @@ test('Test me makes a problem that runs and grades', async ({ page }) => {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { concepts: {}, slips, updatedAt: at } }) : r.fulfill({ json: { ok: true } })));
   await page.route('**/api/make-problem', (r) => r.fulfill({ json: MADE }));
   await skipTour(page);
+  await overview(page); // the tutor's extras live on the Overview
   await signInApi(page);
   await page.goto('/');
   await expect(page.getByRole('list', { name: 'Things you keep mixing up' })).toContainText('Left out self');

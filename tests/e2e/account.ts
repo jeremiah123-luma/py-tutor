@@ -57,3 +57,23 @@ export async function typeCode(page: Page, code: string) {
     expect(lines(await editor.innerText())).toBe(lines(code));
   }).toPass({ timeout: 30_000 });
 }
+
+/** Home opens on the path. This opens the Overview instead (topic cards, the tutor box, Redo later). */
+export async function overview(page: Page) {
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('py-tutor.home.view', 'overview');
+    } catch {
+      /* ignore */
+    }
+  });
+}
+
+/** Open a lesson from the path on Home: tap its stone, then the button in the card under it. */
+export async function openLesson(page: Page, title: string) {
+  const esc = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const go = page.getByRole('button', { name: new RegExp(`: ${esc}$`, 'i') });
+  await page.getByRole('button', { name: /^(Start|Continue):/ }).waitFor(); // the path is up
+  if (!(await go.isVisible())) await page.getByRole('button', { name: new RegExp(`^${esc}(,|$)`) }).click();
+  await go.click();
+}

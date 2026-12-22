@@ -1,6 +1,6 @@
 // "Try more?": once a lesson's Try it passes, another problem like it opens in its place, with its own tests.
 import { expect, test } from '@playwright/test';
-import { signInApi, skipTour, typeCode } from './account';
+import { signInApi, skipTour, typeCode, openLesson } from './account';
 import { concepts } from '../../src/curriculum';
 import { moreFor } from '../../src/curriculum/more';
 
@@ -13,7 +13,7 @@ test('Try more opens an extra problem, grades it with its own tests, and goes ba
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await page.getByRole('button', { name: new RegExp(`^${concepts.basics!.title}`) }).first().click();
+  await openLesson(page, lesson.title);
   await page.locator('nav[aria-label="Lesson progress"]').getByRole('button', { name: /Try it$/ }).click();
   const editor = page.locator('.cm-content');
   const type = async (code: string) => {
