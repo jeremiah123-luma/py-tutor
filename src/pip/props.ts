@@ -1,0 +1,230 @@
+// The things Pip wears, holds and sits on. Hats are drawn in his head's own drawing (see HEAD in rig.ts).
+import { B, BE, both, clamp, fill, GD, GO, H, K, line, oval, S, SK, star, T, TD, W, at, type Ctx } from './rig';
+
+export const rnd = (i: number) => {
+  const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+export const rr = (x: number, y: number, w: number, h: number, r: number) => {
+  const p = new Path2D();
+  p.roundRect(x, y, w, h, r);
+  return p;
+};
+export function text(c: Ctx, s: string, x: number, y: number, size: number, o: { w?: number; f?: string; a?: CanvasTextAlign; mono?: boolean; wrap?: number; lh?: number; ls?: number } = {}) {
+  c.font = `${o.w ?? 600} ${size}px ${o.mono ? "'Geist Mono Variable','Geist Mono',monospace" : "'Geist Variable',Geist,system-ui,sans-serif"}`;
+  c.fillStyle = o.f ?? '#f5f5f5';
+  c.textAlign = o.a ?? 'center';
+  c.letterSpacing = `${(o.ls ?? (size > 22 ? -0.035 : -0.012)) * size}px`;
+  const lines: string[] = [];
+  if (o.wrap) {
+    let l = '';
+    for (const w of s.split(' ')) {
+      if (l && c.measureText(`${l} ${w}`).width > o.wrap) (lines.push(l), (l = w));
+      else l = l ? `${l} ${w}` : w;
+    }
+    lines.push(l);
+  } else lines.push(s);
+  lines.forEach((l, i) => c.fillText(l, x, y + i * size * (o.lh ?? 1.25)));
+  c.letterSpacing = '0px';
+  return lines.length;
+}
+
+// ---------- on his head ----------
+export const beanie = (f = TD, trim = BE) => (c: Ctx) => {
+  both(c, 'M322,158 C322,30 580,30 580,158 Z', f, 11);
+  for (const x of [390, 451, 512]) line(c, `M${x},${x === 451 ? 72 : 84} V140`, 5, 'rgb(30 16 56 / .35)');
+  both(c, rr(306, 134, 290, 50, 25), trim, 11);
+  oval(c, 451, 52, 34, 32, trim, 0, 11);
+};
+export const goggles = (c: Ctx) => {
+  both(c, rr(300, 108, 302, 34, 12), TD, 9);
+  const g = c.createLinearGradient(330, 90, 570, 170);
+  g.addColorStop(0, SK), g.addColorStop(0.55, H), g.addColorStop(1, T);
+  both(c, rr(330, 88, 242, 76, 36), g, 11);
+  line(c, 'M362,112 Q386,102 412,104', 9, 'rgb(255 255 255 / .8)');
+};
+export const phones = (c: Ctx) => {
+  line(c, 'M306,190 C300,20 602,20 596,190', 30);
+  line(c, 'M306,190 C300,20 602,20 596,190', 14, SK);
+  both(c, 'M282,172 C262,176 256,262 284,270 C304,274 318,262 318,222 C318,182 304,168 282,172 Z', T);
+  both(c, 'M620,172 C640,176 646,262 618,270 C598,274 584,262 584,222 C584,182 598,168 620,172 Z', T);
+};
+export const chef = (c: Ctx) => {
+  both(c, 'M352,136 C300,120 286,30 352,18 C372,-34 440,-40 462,-8 C500,-40 562,-16 566,28 C626,44 606,122 552,136 Z', W, 11);
+  both(c, rr(346, 112, 212, 46, 14), W, 11);
+  line(c, 'M410,60 V100 M492,60 V100', 5, 'rgb(30 16 56 / .3)');
+};
+export const hardhat = (c: Ctx) => {
+  both(c, 'M322,140 C322,16 580,16 580,140 Z', GO, 11);
+  both(c, 'M424,44 C424,22 478,22 478,44 V136 H424 Z', '#FDE68A', 8);
+  both(c, rr(290, 126, 322, 34, 17), GD, 11);
+};
+export const crown = (c: Ctx) => {
+  both(c, 'M338,132 L322,28 L388,78 L451,6 L514,78 L580,28 L564,132 Z', GO, 11);
+  for (const [x, y] of [[322, 26], [451, 4], [580, 26]]) oval(c, x, y, 13, 13, T, 0, 7);
+  oval(c, 451, 98, 14, 14, TD, 0, 6);
+};
+export const shades = (c: Ctx) => {
+  line(c, 'M300,176 L602,176', 12);
+  for (const x of [322, 466]) {
+    both(c, `M${x},172 H${x + 116} C${x + 116},236 ${x + 96},258 ${x + 58},258 C${x + 20},258 ${x},236 ${x},172 Z`, '#2A1B4A', 11);
+    line(c, `M${x + 26},196 L${x + 46},232`, 9, 'rgb(255 255 255 / .55)');
+  }
+};
+export const glasses = (c: Ctx) => {
+  for (const x of [370, 532]) (c.beginPath(), c.ellipse(x, 214, 58, 62, 0, 0, 7), (c.lineWidth = 15), (c.strokeStyle = K), c.stroke(), (c.lineWidth = 6), (c.strokeStyle = GO), c.stroke());
+  line(c, 'M428,206 Q451,192 474,206', 13);
+  line(c, 'M428,206 Q451,192 474,206', 5, GO);
+};
+export const gradcap = (c: Ctx) => {
+  both(c, 'M362,96 V148 C400,172 502,172 540,148 V96 Z', '#3B2A66', 11);
+  both(c, 'M451,14 L640,76 L451,134 L262,76 Z', '#3B2A66', 11);
+  line(c, 'M451,74 L596,92 V150', 7, GO);
+  oval(c, 596, 158, 11, 17, GO, 0, 6);
+};
+export const nightcap = (c: Ctx) => {
+  both(c, 'M326,150 C330,30 470,-10 640,70 C660,82 664,110 650,130 C600,90 570,100 576,150 Z', '#5B8DEF', 11);
+  both(c, rr(308, 128, 286, 46, 23), BE, 11);
+  oval(c, 652, 142, 26, 26, BE, 0, 10);
+};
+export const tophat = (c: Ctx) => {
+  both(c, 'M356,128 L342,-26 H560 L546,128 Z', '#2A1B4A', 11);
+  fill(c, 'M352,94 H550 L546,124 H356 Z', TD);
+  both(c, rr(292, 112, 318, 30, 15), '#2A1B4A', 11);
+};
+export const antlers = (c: Ctx) => {
+  for (const s of [1, -1]) at(c, 451, 110, 0, [s, 1], () => {
+    const d = 'M78,6 C80,-50 110,-70 116,-128 M92,-46 C128,-48 150,-64 158,-100 M104,-84 C84,-96 74,-112 74,-134';
+    line(c, d, 32), line(c, d, 14, '#B7793F');
+  });
+  oval(c, 451, 292, 32, 28, '#EF4444', 0, 9);
+  oval(c, 441, 282, 8, 6, W);
+};
+export const bow = (c: Ctx) => {
+  both(c, 'M451,92 C380,10 318,32 330,92 C340,142 410,130 451,92 Z', T, 11);
+  both(c, 'M451,92 C522,10 584,32 572,92 C562,142 492,130 451,92 Z', T, 11);
+  oval(c, 451, 92, 26, 24, TD, 0, 10);
+};
+export const marshmallows = (c: Ctx) => {
+  for (const [x, y, r] of [[388, 92, -0.3], [512, 94, 0.25], [448, 62, 0.05]]) at(c, x, y, r, 1, () => both(c, rr(-38, -30, 76, 60, 20), '#FFF7FB', 10));
+};
+export const shellHat = (c: Ctx) => both(c, 'M330,150 C330,20 572,20 572,150 L540,118 L504,152 L468,116 L430,152 L394,118 L360,152 Z', '#FFF7FB', 11);
+
+// ---------- round his neck, in the body's drawing, at his chin ----------
+export const scarf = (x: number, y: number, f = T, blow = 0) => (c: Ctx) => {
+  both(c, `M${x + 44},${y + 26} C${x + 80 + blow},${y + 60 - blow * 0.3} ${x + 74 + blow * 1.6},${y + 110 - blow * 0.7} ${x + 96 + blow * 2},${y + 150 - blow} L${x + 40 + blow * 2},${y + 160 - blow * 0.8} C${x + 30 + blow},${y + 110} ${x + 34},${y + 70} ${x + 6},${y + 40} Z`, TD, 10);
+  both(c, rr(x - 92, y - 8, 184, 56, 28), f, 11);
+  for (const d of [-46, 0, 46]) line(c, `M${x + d - 8},${y} L${x + d + 6},${y + 40}`, 5, 'rgb(30 16 56 / .28)');
+};
+export const medal = (x: number, y: number) => (c: Ctx) => {
+  both(c, `M${x - 60},${y + 6} L${x},${y + 116} L${x + 60},${y + 6} L${x + 30},${y} L${x},${y + 62} L${x - 30},${y} Z`, SK, 8);
+  oval(c, x, y + 138, 42, 42, GO, 0, 10);
+  at(c, x, y + 140, 0, 1, () => fill(c, star(24), GD));
+};
+
+// ---------- objects ----------
+export const FLAMES: [string, string][] = [['#FBBF24', '#F97316'], ['#FB923C', '#EC4899'], ['#F472B6', '#8B5CF6'], ['#A78BFA', '#38BDF8']];
+/** Its foot at x, y; about 125 tall at size 1. */
+export function flame(c: Ctx, x: number, y: number, s: number, t: number, hue = 0, o = 1) {
+  const [a, b] = FLAMES[hue], w = Math.sin(t * 9) * 0.045;
+  at(c, x, y, Math.sin(t * 5.3) * 0.03, [s * (1 + w), s * (1 - w)], () => {
+    c.transform(1, 0, Math.sin(t * 6.1) * 0.05, 1, 0, 0);
+    const g = c.createLinearGradient(0, -110, 0, 16);
+    g.addColorStop(0, hue ? b : a), g.addColorStop(1, a);
+    fill(c, 'M0,-122 C46,-76 54,-42 36,-14 C24,8 -22,8 -34,-16 C-46,-42 -30,-62 -20,-78 C-14,-68 -10,-62 -8,-60 C2,-80 4,-100 0,-122 Z', g);
+    if (o) line(c, 'M0,-122 C46,-76 54,-42 36,-14 C24,8 -22,8 -34,-16 C-46,-42 -30,-62 -20,-78 C-14,-68 -10,-62 -8,-60 C2,-80 4,-100 0,-122 Z', 9 * o);
+    fill(c, 'M0,-60 C20,-36 20,-20 10,-8 C2,0 -8,0 -14,-10 C-20,-24 -10,-38 0,-60 Z', hue ? '#FDE68A' : b);
+  });
+}
+export const glow = (c: Ctx, x: number, y: number, r: number, f: string, a = 1) => {
+  const g = c.createRadialGradient(x, y, 0, x, y, Math.max(1, r));
+  g.addColorStop(0, f), g.addColorStop(1, 'rgb(0 0 0 / 0)');
+  c.save(), (c.globalAlpha *= a), (c.fillStyle = g), c.fillRect(x - r, y - r, r * 2, r * 2), c.restore();
+};
+/** A giant pencil, centred, pointing right. */
+export function pencil(c: Ctx, len = 600, h = 104) {
+  const x = -len / 2;
+  both(c, rr(x, -h / 2, 92, h, 40), T, 12);
+  both(c, `M${x + 62},${-h / 2} H${x + 112} V${h / 2} H${x + 62} Z`, SK, 10);
+  both(c, `M${x + 108},${-h / 2} H${-x - 120} V${h / 2} H${x + 108} Z`, GO, 12);
+  fill(c, `M${x + 116},${h * 0.16} H${-x - 126} V${h / 2 - 6} H${x + 116} Z`, GD);
+  line(c, `M${x + 150},${-h * 0.2} H${-x - 170}`, 9, '#FDE68A');
+  both(c, `M${-x - 122},${-h / 2} L${-x},0 L${-x - 122},${h / 2} Z`, '#FFE9C7', 12);
+  both(c, `M${-x - 42},-18 L${-x},0 L${-x - 42},18 Z`, TD, 9);
+}
+export function coin(c: Ctx, x: number, y: number, r: number, turn: number) {
+  const k = Math.cos(turn);
+  at(c, x, y, 0.25, [Math.max(0.16, Math.abs(k)), 1], () => {
+    oval(c, 0, 0, r, r, GO, 0, r * 0.2, '#B45309');
+    if (Math.abs(k) > 0.3) line(c, `M${-r * 0.38},${-r * 0.34} L${r * 0.02},0 L${-r * 0.38},${r * 0.34} M${r * 0.12},${r * 0.36} H${r * 0.5}`, r * 0.17, '#92400E');
+  });
+}
+export function cloud(c: Ctx, x: number, y: number, s: number, f: string) {
+  at(c, x, y, 0, s, () => {
+    c.beginPath();
+    for (const [a, b, r] of [[-120, 0, 58], [-52, -40, 74], [36, -54, 86], [116, -8, 66], [0, 12, 78], [-170, 22, 36], [172, 24, 38]]) c.moveTo(a + r, b), c.arc(a, b, r, 0, 7);
+    c.rect(-170, 0, 342, 60);
+    (c.fillStyle = f), c.fill();
+  });
+}
+const CHESTS = [['#6B6486', '#4A4463', '#B8B2CC'], ['#3B82F6', '#1D4ED8', '#DBEAFE'], ['#8B5CF6', '#5B21B6', GO], ['#EC4899', '#9D174D', '#FDE68A']];
+export const chestHues = CHESTS;
+/** Its foot at 0,0 and 240 wide. inside: drawn between the back and the front, so something can rise out of it. */
+export function chest(c: Ctx, level: number, open: number, inside?: () => void) {
+  const [a, b, m] = CHESTS[level];
+  const lid = () => at(c, 0, -112 - open * 10, 0, [1 - open * 0.03, 1 - open * 0.3], () => {
+    both(c, 'M-116,0 V-34 C-116,-92 -70,-104 0,-104 C70,-104 116,-92 116,-34 V0 Z', open > 0.4 ? b : a, 9);
+    if (open <= 0.4) line(c, 'M-60,-78 C-30,-86 0,-86 24,-85', 9, 'rgb(255 255 255 / .35)');
+    for (const x of [-92, 56]) both(c, `M${x},0 V-${x < 0 ? 84 : 91} L${x + 36},-${x < 0 ? 94 : 82} V0 Z`, m, 7);
+  });
+  if (open > 0.02) {
+    lid();
+    both(c, 'M-116,-118 H116 V-60 H-116 Z', K, 9);
+    glow(c, 0, -120, 190, '#FDE68A', open * 0.9);
+    inside?.();
+  }
+  both(c, 'M-116,-112 H116 L106,-8 C105,0 100,2 94,2 H-94 C-100,2 -105,0 -106,-8 Z', a, 9);
+  fill(c, 'M-111,-52 H111 L104,-8 C103,-4 100,-3 94,-3 H-94 C-100,-3 -103,-4 -104,-8 Z', b);
+  for (const x of [-90, 54]) both(c, `M${x},-112 H${x + 36} V2 H${x} Z`, m, 7);
+  both(c, rr(-120, -122, 240, 26, 11), m, 8);
+  if (open <= 0.02) lid();
+  both(c, rr(-30, -132, 60, 54, 16), m, 8);
+  line(c, 'M-13,-116 L0,-105 L-13,-94 M5,-93 H15', 6);
+}
+export function notebook(c: Ctx) {
+  both(c, rr(-84, -58, 168, 116, 12), '#5B21B6', 10);
+  both(c, rr(-72, -48, 144, 96, 7), '#FFF7FB', 5);
+  line(c, 'M0,-46 V46', 4);
+  line(c, 'M-56,-24 H-20 M-56,-4 H-14 M-56,16 H-30 M18,-24 H54', 5, H);
+}
+/** A tile with a letter or number on it. */
+export function tile(c: Ctx, s: string, size: number, f = W, ink = K) {
+  both(c, rr(-size / 2, -size / 2, size, size, size * 0.26), f, size * 0.09);
+  text(c, s, 0, size * 0.23, size * 0.66, { mono: true, w: 700, f: ink, ls: 0 });
+}
+export function lights(c: Ctx, d: string, t: number, pts: [number, number][]) {
+  line(c, d, 11), line(c, d, 4, '#4C8C5F');
+  pts.forEach(([x, y], i) => {
+    const on = Math.floor(t * 2.4 + i) % 2, f = [GO, T, SK, '#86EFAC'][i % 4];
+    if (on) glow(c, x, y + 12, 44, f, 0.55);
+    oval(c, x, y + 14, 13, 18, on ? f : S, 0, 6);
+  });
+}
+export function snow(c: Ctx, w: number, h: number, t: number, n = 46, a = 0.8) {
+  for (let i = 0; i < n; i++) {
+    const s = 1 + rnd(i) * 2.6, y = (rnd(i + 90) * h + t * (16 + s * 13)) % (h + 12), x = (rnd(i + 40) * w + Math.sin(t * 0.8 + i) * 12 + w) % w;
+    oval(c, x, y - 6, s, s, `rgb(255 255 255 / ${a * (0.35 + rnd(i + 7) * 0.65)})`);
+  }
+}
+export function confetti(c: Ctx, x: number, y: number, t: number, n = 40, v = 330) {
+  if (t < 0 || t > 2.6) return;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (rnd(i) - 0.5) * 2.5, s = v * (0.45 + rnd(i + 20) * 0.75);
+    c.globalAlpha = clamp((2.6 - t) * 1.6);
+    at(c, x + Math.cos(a) * s * t, y + Math.sin(a) * s * t + 300 * t * t, rnd(i) * 6 + t * (rnd(i + 3) * 10 - 5), [1, Math.cos(t * 9 + i)], () => fill(c, rr(-5, -3.5, 10, 7, 2), [GO, T, SK, H, W][i % 5]));
+  }
+  c.globalAlpha = 1;
+}
+export const spark = (c: Ctx, x: number, y: number, r: number, f = W, turn = 0) => at(c, x, y, turn, 1, () => fill(c, star(Math.max(0.1, r), 0.3, 4), f));
+export const heart = (c: Ctx, x: number, y: number, s: number, f = T) => at(c, x, y, 0, s, () => both(c, 'M0,30 C-46,0 -30,-34 -8,-26 C-3,-24 0,-18 0,-14 C0,-18 3,-24 8,-26 C30,-34 46,0 0,30 Z', f, 5));
+export { B };
