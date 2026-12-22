@@ -332,7 +332,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
             <CountUp to={shortRight + codingRight} ms={1200} /> of {total}
           </h1>
           <p className="reveal-late mt-3 text-md text-ink-2">
-            {drill.coding.length ? `${shortRight} of ${drill.short.length} short questions, ${codingRight} of ${drill.coding.length} coding problems.` : `${shortRight} of ${drill.short.length} trace questions right.`}
+            {drill.coding.length ? `${shortRight} of ${drill.short.length} short questions, ${codingRight} of ${drill.coding.length} coding problems.` : `${shortRight} of ${drill.short.length} ${drill.short.every((q) => q.kind === 'predict') ? 'trace questions' : 'questions'} right.`}
             {practice
               ? shortRight + codingRight === total
                 ? drill.coding.length ? ' Clean sweep. Try another set.' : ' Clean sweep. Now write this set’s problems.'

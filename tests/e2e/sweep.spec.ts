@@ -44,7 +44,7 @@ test('every lesson works end to end', async ({ page }) => {
   for (const { id, i, l } of order) {
     const where = `${id} ${i + 1} ${l.subskill}`;
     try {
-      await expect(page.getByText(l.title).first(), `${where}: lesson didn't open`).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByText(l.title).filter({ visible: true }).first(), `${where}: lesson didn't open`).toBeVisible({ timeout: 15_000 });
       await fits(page, `${where} learn`, problems);
       await tab(page, 'Example');
       await expect(page.getByLabel('Example code')).toBeVisible();

@@ -168,6 +168,7 @@ export function LessonScreen(p: LessonScreenProps) {
         <TopBar
           crumbs={p.extra ? (p.extra.made ? ['Test me', p.extra.title] : ['Extra practice', p.extra.set, p.extra.title]) : [concept.title.replace(' and objects', ''), lesson.title]}
           onHome={p.onBack}
+          pickerNames={!p.extra && !!p.lessons && concept.lessons.length > 1}
           right={
             <>
               {!p.extra && p.lessons && concept.lessons.length > 1 && (

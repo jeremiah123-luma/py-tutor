@@ -66,7 +66,7 @@ for (const set of extraSets) {
       }
       await page.getByRole('button', { name: 'Finish and score' }).click();
       await expect(page.getByRole('heading', { name: `${total} of ${total}` })).toBeVisible({ timeout: 60_000 });
-      await expect(page.getByText(`${total} of ${total} trace questions right.`)).toBeVisible();
+      await expect(page.getByText(new RegExp(`${total} of ${total} (trace )?questions right\\.`))).toBeVisible();
       await shot('trace-results');
       await page.getByRole('button', { name: 'Back to the set' }).first().click();
       await expect(page.getByText(`Best: ${total} of ${total}`)).toBeVisible();

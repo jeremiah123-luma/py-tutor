@@ -93,8 +93,11 @@ export function SlideDeck({
       return false;
     }
   });
+  const deck = useRef<HTMLElement>(null);
   const readAll = (on: boolean) => {
     setAll(on);
+    // the button sits under the words: without this a phone lands half-way down the other view
+    requestAnimationFrame(() => deck.current?.scrollIntoView({ block: 'start' }));
     try {
       localStorage.setItem('py-tutor.learn', on ? 'all' : 'slides');
     } catch {
@@ -136,7 +139,7 @@ export function SlideDeck({
   });
 
   return (
-    <section aria-label="Lesson slides" className="relative isolate flex flex-1 flex-col overflow-hidden">
+    <section ref={deck} aria-label="Lesson slides" className="relative isolate flex flex-1 flex-col overflow-hidden">
       {/* bands of colour flowing round a dark stage with a lit rim */}
       <Halo className="-z-10" />
       {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}

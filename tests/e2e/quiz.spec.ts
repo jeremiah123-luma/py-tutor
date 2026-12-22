@@ -61,7 +61,7 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
 
   // Next skill moves on to lesson 2
   await page.getByRole('button', { name: 'Next skill' }).click();
-  await expect(page.getByText(dictionaries.lessons[1].title).first()).toBeVisible();
+  await expect(page.getByText(dictionaries.lessons[1].title).filter({ visible: true }).first()).toBeVisible();
 
   // Home counts the perfect quiz, and Practice questions runs the whole topic
   await page.getByRole('button', { name: 'Back to home' }).first().click();

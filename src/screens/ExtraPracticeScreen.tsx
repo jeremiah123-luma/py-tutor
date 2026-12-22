@@ -61,19 +61,21 @@ export function ExtraPracticeScreen({ sets, best, inProgress, written, onOpen, o
                     <span className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       {s.short.length > 0 &&
                         (inProgress(s.id) ? (
-                          <span className="text-accent">Trace: in progress</span>
+                          <span className="text-accent">{s.short.every((q) => q.kind === 'predict') ? 'Trace' : 'Questions'}: in progress</span>
                         ) : b ? (
                           <span className={perfect ? 'flex items-center gap-1.5 text-ok' : 'text-ink-2'}>
                             {perfect && <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />}
-                            Trace best: {b.right} of {b.total}
+                            {s.short.every((q) => q.kind === 'predict') ? 'Trace' : 'Questions'} best: {b.right} of {b.total}
                           </span>
                         ) : (
-                          <span className="text-ink-3">Trace: not tried yet</span>
+                          <span className="text-ink-3">{s.short.every((q) => q.kind === 'predict') ? 'Trace' : 'Questions'}: not tried yet</span>
                         ))}
-                      <span className={allWritten ? 'flex items-center gap-1.5 text-ok' : done ? 'text-ink-2' : 'text-ink-3'}>
-                        {allWritten && <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />}
-                        Written: {done} of {s.coding.length}
-                      </span>
+                      {s.coding.length > 0 && (
+                        <span className={allWritten ? 'flex items-center gap-1.5 text-ok' : done ? 'text-ink-2' : 'text-ink-3'}>
+                          {allWritten && <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />}
+                          Written: {done} of {s.coding.length}
+                        </span>
+                      )}
                     </span>
                   </span>
                   <ArrowRight className="size-5 shrink-0 text-ink-2 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
