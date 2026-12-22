@@ -217,6 +217,8 @@ export interface Progress {
   qstars?: Record<string, { on: boolean; at: number }>;
   /** Mistakes the tutor has seen: a short name for each, how to remember the right way, and how often. */
   slips?: Record<string, Slip>;
+  /** Days on which "Today's 3 minutes" was finished, "2026-12-22" in the student's own time zone. */
+  days?: Record<string, true>;
   updatedAt: number;
 }
 

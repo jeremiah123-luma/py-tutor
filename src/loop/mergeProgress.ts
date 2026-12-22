@@ -75,6 +75,9 @@ export function cleanProgress(v: unknown): Progress {
     if (n >= 1 && (CONCEPTS as readonly string[]).includes(v?.concept) && typeof v.note === 'string' && typeof v.tip === 'string')
       (out.slips ??= {})[k] = { concept: v.concept, note: v.note.slice(0, 160), tip: v.tip.slice(0, 200), n: Math.min(n, 999), off: v.off === true, at: time(v.at) };
   }
+  // a year and more of finished days; the newest are kept if there are ever too many
+  if (o.days && typeof o.days === 'object')
+    for (const [k, v] of Object.entries(o.days).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1000)) if (v === true && /^\d{4}-\d{2}-\d{2}$/.test(k)) (out.days ??= {})[k] = true;
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -128,6 +131,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     // more right answers wins; a set that has since grown keeps the newer total
     (out.extraBest ??= {})[k] = x && y ? (y.right >= x.right ? y : x) : (x ?? y)!;
   }
+  for (const k of new Set([...Object.keys(a.days ?? {}), ...Object.keys(b.days ?? {})])) (out.days ??= {})[k] = true;
   for (const f of ['misses', 'qstars', 'slips'] as const) {
     for (const k of new Set([...Object.keys(a[f] ?? {}), ...Object.keys(b[f] ?? {})])) {
       const x = own<{ at: number }>(a[f], k), y = own<{ at: number }>(b[f], k);
@@ -138,5 +142,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return out;
 }
 
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips'] as const;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

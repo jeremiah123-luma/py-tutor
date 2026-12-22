@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, Sparkles, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Flame } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import { FOCUS } from '../curriculum/ids';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
+import { Week } from './DailyScreen';
 import { topicArt, uiArt } from '../curriculum/art';
 import { Aurora } from '../ui/Aurora';
 import { sfx } from '../ui/sfx';
@@ -47,6 +48,8 @@ export interface HomeScreenProps {
   /** "Things you keep mixing up" and "Test me on ___". */
   tutorExtras?: React.ReactNode;
   onUnstar?: (key: string) => void;
+  /** "Today's 3 minutes": the streak, the last seven days, and the way in. */
+  daily?: { streak: number; doneToday: boolean; started: boolean; week: { day: string; letter: string; state: 'done' | 'frozen' | 'open' }[]; onOpen: () => void };
 }
 
 const ICONS: Record<string, typeof BookOpen> = {
@@ -413,6 +416,20 @@ export function HomeScreen(p: HomeScreenProps) {
               <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
             </button>
           </motion.li>
+          {p.daily && (
+            <motion.li {...rise(1)} className="sm:col-span-2" data-tour="home-daily">
+              <button onClick={p.daily.onOpen} className="lift press flex w-full flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-line bg-surface p-4 text-left hover:border-line-strong">
+                <Flame className={`size-8 shrink-0 ${p.daily.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={1.75} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-md font-semibold">{p.daily.doneToday ? 'Done for today' : p.daily.started ? 'Finish today’s 3 minutes' : 'Today’s 3 minutes'}</span>
+                  <span className="block text-sm text-ink-2">
+                    {p.daily.streak > 0 ? `${p.daily.streak}-day streak` : '2 questions, 1 new idea, 1 bit of code'}
+                  </span>
+                </span>
+                <Week week={p.daily.week} />
+              </button>
+            </motion.li>
+          )}
           {(!!p.review || !!p.starred?.length) && (
             <motion.li {...rise(1)} className="flex flex-wrap gap-2 sm:col-span-2">
               {!!p.review && (

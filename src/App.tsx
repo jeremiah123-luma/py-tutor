@@ -20,7 +20,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
+import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -42,6 +42,8 @@ import { Tour } from './ui/Tour';
 import { quizHelp } from './loop/quizHelp';
 import type { ExamProblem } from './types';
 import { MarksContext } from './ui/marks';
+import { DailyScreen, type DailyState } from './screens/DailyScreen';
+import { dayKey, pickQuestions, streak, week } from './loop/daily';
 import { MixUps, TestMe } from './ui/TestMe';
 import { isMade, madeByNumber, makeProblem, nextLevel } from './loop/made';
 import { FeedbackScreen } from './screens/FeedbackScreen';
@@ -74,7 +76,7 @@ const tourOff = () => {
 import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
 import { track, trackingOn } from './loop/track';
 
-type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final';
+type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final' | 'daily';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
 /** Quick check questions from the earlier topics: the practice test mixes in a few, so earlier topics stay fresh. */
@@ -466,6 +468,29 @@ export default function App() {
     }),
     [progress.qstars, setProgress],
   );
+  // "Today's 3 minutes": planned once a day on this device, and picked up where it was left.
+  const dailyStore = saved<DailyState>(`py-tutor.daily.${account?.id ?? ''}`);
+  const [daily, setDaily] = useState<DailyState | null>(null);
+  const kept = dailyStore.load();
+  const today = dayKey();
+  const openDaily = () => {
+    let plan = kept?.day === today && conceptMap[kept.concept as ConceptId]?.lessons.some((l) => l.subskill === kept.subskill) ? kept : null;
+    if (!plan) {
+      const p = progressRef.current;
+      const next = nextLesson(p);
+      const lesson = conceptMap[next.concept]!.lessons[next.index]!;
+      const covered = CONCEPTS.flatMap((c) => c.lessons.filter((l) => sub(p, c.id, l.subskill).attempts > 0).flatMap((l) => (quizzes[c.id]?.[l.subskill] ?? []).map((q) => q.id)));
+      const picked = pickQuestions(toReview, covered, (quizzes[next.concept]?.[lesson.subskill] ?? []).map((q) => q.id));
+      plan = { day: today, concept: next.concept, subskill: lesson.subskill, ids: picked.ids, ideaFirst: picked.fromFresh, at: 0 };
+      dailyStore.save(plan);
+    }
+    track('daily:start');
+    runner();
+    stopEverything();
+    setDaily(plan);
+    setScreen('daily');
+    window.scrollTo(0, 0);
+  };
   // Practice opened from the cheat sheet goes back to the cheat sheet; from anywhere else, back to Home.
   const [practiceFrom, setPracticeFrom] = useState<'home' | 'cheat'>('home');
   const [cheatRestore, setCheatRestore] = useState(false);
@@ -807,6 +832,13 @@ export default function App() {
               <TestMe topics={CONCEPTS.map((c) => ({ id: c.id, title: c.title }))} initial={progress.last?.concept ?? 'dictionaries'} onMake={testMe} />
             </>
           }
+          daily={{
+            streak: streak(progress.days).count,
+            doneToday: streak(progress.days).doneToday,
+            started: kept?.day === today && kept.at > 0,
+            week: week(progress.days),
+            onOpen: openDaily,
+          }}
           review={toReview.length}
           onReview={openReview}
           onExtra={() => {
@@ -997,6 +1029,33 @@ export default function App() {
               onProblem={openExtraProblem}
               onBack={() => openExtra(null)}
               onHome={goHome}
+            />
+          </Reveal>
+        );
+      })()}
+
+      {screen === 'daily' && daily && (() => {
+        const concept = conceptMap[daily.concept as ConceptId];
+        const index = concept?.lessons.findIndex((l) => l.subskill === daily.subskill) ?? -1;
+        if (!concept || index < 0) return null;
+        const lesson = concept.lessons[index]!;
+        return (
+          <Reveal key={`daily-${daily.day}-${visit}`}>
+            <DailyScreen
+              state={dailyStore.load() ?? daily}
+              lesson={lesson}
+              topic={concept.title}
+              questions={daily.ids.flatMap((id) => QUESTIONS.get(id) ?? [])}
+              streak={streak(progress.days).count}
+              week={week(progress.days)}
+              grade={(code) => runner().grade(code, lesson.doit.tests, [])}
+              onSave={(patch) => dailyStore.save({ ...(dailyStore.load() ?? daily), ...patch })}
+              onDone={() => {
+                if (!progressRef.current.days?.[daily.day]) track('daily:done');
+                setProgress(withDay(progressRef.current, daily.day));
+              }}
+              onLesson={() => startLesson(concept.id, index)}
+              onExit={goHome}
             />
           </Reveal>
         );
