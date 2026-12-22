@@ -219,6 +219,8 @@ export interface Progress {
   slips?: Record<string, Slip>;
   /** Days on which "Today's 3 minutes" was finished, "2026-12-22" in the student's own time zone. */
   days?: Record<string, true>;
+  /** Lessons already met as a day's new idea, keyed "concept/subskill", so the next day brings the next one. */
+  taught?: Record<string, true>;
   updatedAt: number;
 }
 

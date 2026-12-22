@@ -78,6 +78,8 @@ export function cleanProgress(v: unknown): Progress {
   // a year and more of finished days; the newest are kept if there are ever too many
   if (o.days && typeof o.days === 'object')
     for (const [k, v] of Object.entries(o.days).sort(([a], [b]) => b.localeCompare(a)).slice(0, 1000)) if (v === true && /^\d{4}-\d{2}-\d{2}$/.test(k)) (out.days ??= {})[k] = true;
+  if (o.taught && typeof o.taught === 'object')
+    for (const [k, v] of Object.entries(o.taught).slice(0, 300)) if (v === true && /^[\w-]{1,30}\/[\w-]{1,40}$/.test(k)) (out.taught ??= {})[k] = true;
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -132,6 +134,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     (out.extraBest ??= {})[k] = x && y ? (y.right >= x.right ? y : x) : (x ?? y)!;
   }
   for (const k of new Set([...Object.keys(a.days ?? {}), ...Object.keys(b.days ?? {})])) (out.days ??= {})[k] = true;
+  for (const k of new Set([...Object.keys(a.taught ?? {}), ...Object.keys(b.taught ?? {})])) (out.taught ??= {})[k] = true;
   for (const f of ['misses', 'qstars', 'slips'] as const) {
     for (const k of new Set([...Object.keys(a[f] ?? {}), ...Object.keys(b[f] ?? {})])) {
       const x = own<{ at: number }>(a[f], k), y = own<{ at: number }>(b[f], k);
@@ -142,5 +145,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return out;
 }
 
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days'] as const;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

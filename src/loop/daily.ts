@@ -53,3 +53,13 @@ export function pickQuestions(review: string[], covered: string[], fresh: string
   for (const id of fresh) if (ids.length < 2 && !ids.includes(id)) ids.push(id);
   return { ids, fromFresh };
 }
+
+/** Today's new idea: the lesson Continue would open, or the next one after it that hasn't been met or mastered. */
+export function pickLesson(course: string[], next: string, seen: (key: string) => boolean): string {
+  const from = Math.max(0, course.indexOf(next));
+  for (let i = 0; i < course.length; i++) {
+    const key = course[(from + i) % course.length];
+    if (!seen(key)) return key;
+  }
+  return next;
+}

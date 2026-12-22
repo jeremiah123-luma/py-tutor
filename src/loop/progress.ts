@@ -172,9 +172,9 @@ export function withAnswer(p: Progress, id: string, correct: boolean): Progress 
   return { ...p, misses: { ...p.misses, [id]: { n: (cur?.n ?? 0) + (correct ? 0 : 1), fixed: correct, at } }, updatedAt: at };
 }
 
-export function withDay(p: Progress, day: string): Progress {
-  if (p.days?.[day]) return p;
-  return { ...p, days: { ...p.days, [day]: true }, updatedAt: Date.now() };
+export function withDay(p: Progress, day: string, lesson: string): Progress {
+  if (p.days?.[day] && p.taught?.[lesson]) return p;
+  return { ...p, days: { ...p.days, [day]: true }, taught: { ...p.taught, [lesson]: true }, updatedAt: Date.now() };
 }
 
 export function withQuestionStar(p: Progress, id: string, on: boolean): Progress {

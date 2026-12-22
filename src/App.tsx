@@ -43,7 +43,7 @@ import { quizHelp } from './loop/quizHelp';
 import type { ExamProblem } from './types';
 import { MarksContext } from './ui/marks';
 import { DailyScreen, type DailyState } from './screens/DailyScreen';
-import { dayKey, pickQuestions, streak, week } from './loop/daily';
+import { dayKey, pickLesson, pickQuestions, streak, week } from './loop/daily';
 import { MixUps, TestMe } from './ui/TestMe';
 import { isMade, madeByNumber, makeProblem, nextLevel } from './loop/made';
 import { FeedbackScreen } from './screens/FeedbackScreen';
@@ -477,11 +477,17 @@ export default function App() {
     let plan = kept?.day === today && conceptMap[kept.concept as ConceptId]?.lessons.some((l) => l.subskill === kept.subskill) ? kept : null;
     if (!plan) {
       const p = progressRef.current;
-      const next = nextLesson(p);
-      const lesson = conceptMap[next.concept]!.lessons[next.index]!;
-      const covered = CONCEPTS.flatMap((c) => c.lessons.filter((l) => sub(p, c.id, l.subskill).attempts > 0).flatMap((l) => (quizzes[c.id]?.[l.subskill] ?? []).map((q) => q.id)));
-      const picked = pickQuestions(toReview, covered, (quizzes[next.concept]?.[lesson.subskill] ?? []).map((q) => q.id));
-      plan = { day: today, concept: next.concept, subskill: lesson.subskill, ids: picked.ids, ideaFirst: picked.fromFresh, at: 0 };
+      const at = nextLesson(p);
+      const course = CONCEPTS.flatMap((c) => c.lessons.map((l) => `${c.id}/${l.subskill}`));
+      const key = pickLesson(course, `${at.concept}/${conceptMap[at.concept]!.lessons[at.index]!.subskill}`, (k) => {
+        const [c, s] = k.split('/');
+        return !!p.taught?.[k] || sub(p, c as ConceptId, s).mastered;
+      });
+      const [concept, subskill] = key.split('/') as [ConceptId, string];
+      const lesson = conceptMap[concept]!.lessons.find((l) => l.subskill === subskill)!;
+      const covered = CONCEPTS.flatMap((c) => c.lessons.filter((l) => p.taught?.[`${c.id}/${l.subskill}`] || sub(p, c.id, l.subskill).attempts > 0).flatMap((l) => (quizzes[c.id]?.[l.subskill] ?? []).map((q) => q.id)));
+      const picked = pickQuestions(toReview, covered, (quizzes[concept]?.[subskill] ?? []).map((q) => q.id));
+      plan = { day: today, concept, subskill: lesson.subskill, ids: picked.ids, ideaFirst: picked.fromFresh, at: 0 };
       dailyStore.save(plan);
     }
     track('daily:start');
@@ -1052,7 +1058,7 @@ export default function App() {
               onSave={(patch) => dailyStore.save({ ...(dailyStore.load() ?? daily), ...patch })}
               onDone={() => {
                 if (!progressRef.current.days?.[daily.day]) track('daily:done');
-                setProgress(withDay(progressRef.current, daily.day));
+                setProgress(withDay(progressRef.current, daily.day, `${concept.id}/${lesson.subskill}`));
               }}
               onLesson={() => startLesson(concept.id, index)}
               onExit={goHome}
