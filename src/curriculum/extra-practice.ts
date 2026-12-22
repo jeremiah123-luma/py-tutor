@@ -1,5 +1,6 @@
 // Extra practice: open-ended sets beyond the lessons. Most questions are typed: "what does this print?" (checked by
 // running the code) or "write it" (checked by tests). Each set mixes ints, floats and strings.
+import { extraExcept } from './extra-except';
 import type { DrillQuestion, ExamProblem } from '../types';
 import { extraCoding } from './extra-practice-coding';
 import { extraWritten } from './extra-written';
@@ -743,7 +744,7 @@ export const extraSets: ExtraSet[] = [
     title: 'Try and except',
     blurb: 'From the Exceptions lesson: what runs, what gets skipped, which except catches it, else and finally.',
     short: te,
-    coding: [],
+    coding: extraExcept,
   },
   {
     id: 'build',

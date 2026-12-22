@@ -27,7 +27,7 @@ describe('extra practice sets', () => {
   it('every typed set has at least 10 questions and 3 coding problems, all three levels', () => {
     for (const s of extraSets.filter((x) => x.id !== 'build' && x.id !== 'review')) {
       expect(s.short.length, s.id).toBeGreaterThanOrEqual(10);
-      if (s.id !== 'try-except') expect(s.coding.length, s.id).toBeGreaterThanOrEqual(3);
+      expect(s.coding.length, s.id).toBeGreaterThanOrEqual(3);
       for (const q of s.short) expect(q.kind, q.id).toBe('predict');
       expect(new Set(s.short.map((q) => q.level)).size, s.id).toBe(3);
     }
@@ -154,7 +154,8 @@ describe('write-it problems as Try it problems', () => {
     expect(extraTryIt(229)?.problem.id).toBe('xw-sales-use');
     // no lesson has anywhere near EXTRA_BASE extra problems, so the two number ranges can't meet
     for (const list of Object.values(moreProblems)) expect(list.length).toBeLessThan(EXTRA_BASE / 2);
-    for (const n of [undefined, 0, 1, 199, 230, 5000]) expect(extraTryIt(n), String(n)).toBeUndefined();
+    expect(extraTryIt(230)?.problem.id).toBe('xe-safe-divide');
+    for (const n of [undefined, 0, 1, 199, 234, 5000]) expect(extraTryIt(n), String(n)).toBeUndefined();
     expect(isExtraMore(199)).toBe(false);
     expect(isExtraMore(200)).toBe(true);
     // a number past the end falls back to the lesson's own Try it

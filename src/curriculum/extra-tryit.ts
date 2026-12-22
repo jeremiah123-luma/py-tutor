@@ -11,9 +11,13 @@ export const EXTRA_BASE = 200;
 
 // The number of a problem must never change once students have saved work under it: new sets go at the END of this
 // list (the order on screen is extraSets' own).
-const ORDER = ['highest-lowest', 'averages', 'swapping', 'walking', 'mixed', 'build'];
+const ORDER = ['highest-lowest', 'averages', 'swapping', 'walking', 'mixed', 'build', 'try-except'];
 
 const TITLES: Record<string, string> = {
+  'xe-safe-divide': 'Divide safely',
+  'xe-sum-numbers': 'Add up the numbers',
+  'xe-count-lines': 'Count lines, or -1',
+  'xe-ask-until': 'Ask until it is a number',
   'xw-playlist': 'Part A: a Playlist class',
   'xw-playlist-use': 'Part B: use the class',
   'xw-by-letter': 'Group words by first letter',
