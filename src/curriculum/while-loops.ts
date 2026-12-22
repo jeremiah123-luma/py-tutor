@@ -419,7 +419,7 @@ export const whileLoops: Concept = {
       subskill: 'loop-traps',
       title: 'Loop traps: an early return, running off a list, two updates at once',
       define: [
-        'Most loop bugs on a test are not typos. The code runs, but it stops too soon, crashes at the end, or never stops at all.',
+        'Most loop bugs are not typos. The code runs, but it stops too soon, crashes at the end, or never stops at all.',
         'Picture checking every locker in a hallway. Stop after the first one and you missed the rest. Walk past the last one and you hit a wall.',
         'return ends the whole function at once, loop and all. A return inside the loop body runs on the first pass, so there is never a second pass.',
         'So when a function adds things up in a loop, the return goes after the loop, lined up with the while, not indented under it.',

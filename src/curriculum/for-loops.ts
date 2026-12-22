@@ -146,7 +146,7 @@ export const forLoops: Concept = {
       define: [
         'Going through a list is rarely the goal. You want an answer from it: how many, which is biggest, or which ones pass a test.',
         'A cashier can do this while scanning: drop certain items into a separate bag, and remember the most expensive item seen so far.',
-        'The bag and the thing remembered are trackers. You set one up before the loop and update it inside. Class calls this the accumulator pattern.',
+        'The bag and the thing remembered are trackers. You set one up before the loop and update it inside. Programmers call this the accumulator pattern.',
         'In the example, temps holds five temperatures. warm = [] is the empty bag. It has to exist before the loop, or there is nothing to add to.',
         'Inside the loop, if t >= 70: asks whether this day is warm. If it is, warm.append(t) drops it in the bag. 75 and 80 go in.',
         'highest = temps[0] starts the highest so far at the first temperature, 61. Then if t > highest: checks each temperature against it.',

@@ -8,6 +8,7 @@ import type { Concept, ConceptId, Progress } from '../types';
 import { lessonArt, topicArt, uiArt } from '../curriculum/art';
 import { Week } from '../ui/Week';
 import { Pip } from '../ui/Pip';
+import { PipClip } from '../ui/PipClip';
 import { PART_MINUTES, PART_NAMES, PARTS, partsDone } from '../loop/bites';
 
 export interface PathViewProps {
@@ -107,7 +108,13 @@ export function PathView(p: PathViewProps) {
       const r = el.getBoundingClientRect();
       // already in the top part of the screen (a new student's first stone): leave the page where it is
       if (r.top <= window.innerHeight * 0.62) return clearInterval(t);
-      window.scrollTo({ top: window.scrollY + r.top - window.innerHeight * 0.38 });
+      // a unit's first stone sits under Pip's clip: go just past the clip, so the header never cuts it in half
+      const clip = el.closest('section')?.querySelector('.path-clip')?.getBoundingClientRect();
+      const banner = el.closest('section')?.querySelector('.path-banner')?.getBoundingClientRect().height ?? 0;
+      const pinned = 112 + banner; // the two bars and the unit's header
+      const by = r.top - window.innerHeight * 0.38;
+      const cut = clip && clip.top - by < pinned && clip.bottom - by > pinned - 24;
+      window.scrollTo({ top: window.scrollY + (cut ? clip.bottom + 12 - pinned : by) });
       // it took: stop here, or someone who goes straight back to the top would be pulled down again
       if (window.scrollY > 40) clearInterval(t);
     }, 250);
@@ -235,6 +242,7 @@ export function PathView(p: PathViewProps) {
                 </div>
               </div>
 
+              <PipClip concept={c.id} lazy className="path-clip" />
               <ol className="relative flex flex-col items-center gap-5 pt-5 pb-10" aria-label={`${short(c)}: lessons`}>
                 {art && (
                   <img

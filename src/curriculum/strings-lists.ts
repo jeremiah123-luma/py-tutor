@@ -166,7 +166,7 @@ export const stringsLists: Concept = {
         'Picture a store receipt. The layout is the same every time, with blanks where the item, the count, and the total get filled in.',
         'Put the letter f right before the opening quote and Python treats the text as that kind of layout. This is called an f-string.',
         'Each pair of curly braces is one blank. Python works out what is inside and prints the result there. Everything else prints as typed.',
-        'With qty = 4 and item = "notebook", the text f"{qty} x {item}" comes out as 4 x notebook. The book calls each blank a replacement field.',
+        'With qty = 4 and item = "notebook", the text f"{qty} x {item}" comes out as 4 x notebook. Python’s name for each blank is a replacement field.',
         'A blank can hold math. With price = 3.5, the blank {price * qty} works out 3.5 times 4 and shows 14.0.',
         'A colon inside the blank says how to show the value. {price * qty:.2f} means exactly two digits after the decimal point: 14.00.',
         '{order:04d} shows a whole number at least 4 digits wide, with zeros in front, so 42 prints as 0042. {points:,d} adds commas: 12,500.',

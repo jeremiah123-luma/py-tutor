@@ -10,6 +10,7 @@ import { dayKey, week } from '../loop/daily';
 import { saveGuest, type Guest } from '../loop/guest';
 import type { Concept, ConceptId, RunResult } from '../types';
 import { Pip, type PipMood } from '../ui/Pip';
+import { PipClip } from '../ui/PipClip';
 import { BiteScreen } from './BiteScreen';
 
 type Step = 'name' | 'level' | 'unit' | 'ready' | 'lesson';
@@ -78,9 +79,13 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
       </div>
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 py-6">
-        <div className="self-center">
-          <Pip mood={pose[step]} size={step === 'unit' ? 104 : 190} />
-        </div>
+        {step === 'ready' ? (
+          <PipClip concept={unit} />
+        ) : (
+          <div className="self-center">
+            <Pip mood={pose[step]} size={step === 'unit' ? 104 : 190} />
+          </div>
+        )}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -12 }} transition={{ duration: 0.24, ease: EASE }} className="flex flex-col gap-5">
             {step === 'name' && (
@@ -120,7 +125,8 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
                 <Say sub="Nothing is locked, so you can change your mind.">Where should we start?</Say>
                 <div className="grid grid-cols-2 gap-2.5">
                   {conceptOrder.map((id) => (
-                    <button key={id} type="button" onClick={() => start(id, true)} className="welcome-pick press min-h-14 rounded-2xl px-3.5 py-3 text-left text-[0.9375rem] leading-tight font-semibold">
+                    <button key={id} type="button" onClick={() => start(id, true)} className="welcome-pick press flex items-center gap-3 rounded-2xl p-2 text-left text-[0.9375rem] leading-tight font-semibold max-[430px]:flex-col max-[430px]:items-stretch max-[430px]:gap-2">
+                      <img src={`/pip/clips/${id}-s.webp`} alt="" width={240} height={180} draggable={false} className="aspect-[4/3] w-24 shrink-0 rounded-xl object-cover max-[430px]:w-full" />
                       {concepts[id]!.title.replace(' and objects', '')}
                     </button>
                   ))}

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, Play, Star, X } from 'lucide-react';
-import type { Concept, DrillQuestion, Lesson, RunResult } from '../types';
+import type { Concept, ConceptId, DrillQuestion, Lesson, RunResult } from '../types';
 import { checkShort, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartScore } from '../loop/bites';
 import { askTutor, CapError } from '../loop/api';
 import { practiceHelp, type Turn } from '../loop/practiceHelp';
@@ -13,6 +13,7 @@ import { CodeEditor } from '../ui/CodeEditor';
 import { FilePreview } from '../ui/FilePreview';
 import { useMarks } from '../ui/marks';
 import { Pip, PipFace } from '../ui/Pip';
+import { PipClip } from '../ui/PipClip';
 import { SideTutor } from '../ui/SideTutor';
 import { rich } from '../ui/SlideDeck';
 import { Week } from '../ui/Week';
@@ -195,7 +196,7 @@ export function BiteScreen(p: BiteProps) {
           transition={{ duration: 0.22, ease: EASE }}
           className="mx-auto flex w-full max-w-xl flex-1 flex-col px-5 pt-2 pb-40"
         >
-          {item.kind === 'idea' && <Idea text={item.text} lesson={lesson} art={lessonArt(p.concept.id, lesson.subskill)?.object} first={at === 0 && part === 1} name={PART_NAMES[part - 1]} onNext={next} />}
+          {item.kind === 'idea' && <Idea text={item.text} lesson={lesson} art={lessonArt(p.concept.id, lesson.subskill)?.object} clip={at === 0 && part === 1 && lesson === p.concept.lessons[0] ? p.concept.id : undefined} first={at === 0 && part === 1} name={PART_NAMES[part - 1]} onNext={next} />}
           {item.kind === 'scene' && <Watch steps={item.steps} onNext={next} />}
           {item.kind === 'read' && <Read lesson={lesson} notes={item.notes} files={p.files} onNext={next} />}
           {item.kind === 'question' && (
@@ -312,18 +313,21 @@ function Foot({ children, onClick, disabled, label }: { children?: ReactNode; on
   );
 }
 
-function Idea({ text, lesson, art, first, name, onNext }: { text: string; lesson: Lesson; /** the lesson's object */ art?: string; first: boolean; name: string; onNext: () => void }) {
+function Idea({ text, lesson, art, clip, first, name, onNext }: { text: string; lesson: Lesson; /** the lesson's object */ art?: string; /** a unit opens on Pip acting it out */ clip?: ConceptId; first: boolean; name: string; onNext: () => void }) {
   return (
     <>
-      <div className="flex flex-1 flex-col justify-center gap-6 py-6">
+      <div className={`flex flex-1 flex-col justify-center ${clip ? 'gap-4 py-2' : 'gap-6 py-6'}`}>
         <p className="fun text-center text-base font-semibold text-ink-2">{first ? lesson.title : name}</p>
-        <div className="bubble">
+        {clip && <PipClip concept={clip} className="-mt-2" />}
+        <div className={`bubble ${clip ? 'bubble-up' : ''}`}>
           <p className="font-voice text-[1.375rem] leading-[1.35] font-medium tracking-[-0.01em] text-pretty sm:text-[1.75rem]">{rich(text)}</p>
         </div>
-        <div className="flex items-end justify-between gap-3 px-3">
-          <Pip mood={first ? 'wave' : 'talk'} size={148} className="shrink-0" />
-          {art && <img src={art} alt="" draggable={false} width={132} height={132} className="idea-art mb-4 size-[8.25rem] object-contain" />}
-        </div>
+        {!clip && (
+          <div className="flex items-end justify-between gap-3 px-3">
+            <Pip mood={first ? 'wave' : 'talk'} size={148} className="shrink-0" />
+            {art && <img src={art} alt="" draggable={false} width={132} height={132} className="idea-art mb-4 size-[8.25rem] object-contain" />}
+          </div>
+        )}
       </div>
       <Foot onClick={onNext} label="Continue" />
     </>

@@ -452,8 +452,9 @@ h1[tabindex="-1"]:focus,
 /* Pip's chat: the light behind him (Glow.tsx), his face beside what he says */
 .glow { position: absolute; inset: 0; width: 100%; height: 100%; }
 .chat-hello { display: flex; flex-direction: column; align-items: center; gap: 1.125rem; }
-.chat-hello-light { position: relative; display: grid; place-items: end center; width: 100%; max-width: 22rem; height: clamp(9.5rem, 24vh, 13rem); overflow: hidden; border-radius: 1.5rem; }
+.chat-hello-light { position: relative; display: grid; place-items: end center; width: 100%; max-width: 22rem; height: clamp(7.5rem, 20vh, 13rem); overflow: hidden; border-radius: 1.5rem; }
 .chat-hello-light .pip { margin-bottom: 0.5rem; }
+@media (max-width: 1023px) { .chat-hello { gap: 0.75rem; } .chat-hello-light .pip { zoom: 0.8; } .chat-hello p { font-size: 1rem; } }
 .chat-pip { position: relative; padding-left: 2.5rem; }
 .chat-pip > svg { position: absolute; left: 0; top: 0; }
 .chat-thinking { position: relative; display: inline-flex; overflow: hidden; border-radius: 9999px; padding: 4px; }
@@ -652,6 +653,12 @@ h1[tabindex="-1"]:focus,
 /* what Pip says, in a bubble of its own */
 .bubble { position: relative; padding: 1.25rem 1.375rem 1.375rem; border-radius: 1.5rem; background: #fff; color: #1d1140; box-shadow: 0 6px 0 color-mix(in srgb, var(--unit) 40%, #0d0720); }
 .bubble::after { content: ''; position: absolute; left: 3.25rem; bottom: -0.875rem; width: 1.75rem; height: 1.125rem; background: #fff; clip-path: polygon(0 0, 100% 0, 22% 100%); }
+.bubble-up::after { left: 50%; top: -0.875rem; bottom: auto; margin-left: -0.875rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.pip-clip { overflow: hidden; border-radius: 1.75rem; border: 4px solid #fff; background: #a78bfa; box-shadow: 0 8px 0 rgb(13 7 32 / 0.35); }
+/* on the path: Pip acts out the unit above its first stone */
+.path-clip { width: min(17rem, 78%); margin: 0.75rem auto 0.5rem; border-color: var(--unit); box-shadow: 0 7px 0 color-mix(in srgb, var(--unit) 45%, #0d0720); }
+.pip-clip video { display: block; width: 100%; height: auto; max-height: min(42vh, 27rem); aspect-ratio: 4 / 3; object-fit: cover; }
+@media (max-height: 760px) { .pip-clip video { max-height: 31vh; } .bubble-up { padding: 0.875rem 1.125rem 1rem; } .bubble-up p { font-size: 1.1875rem; } }
 .bubble code { background: #ece5ff; color: #3b1d8f; }
 .idea-art { filter: drop-shadow(0 18px 24px rgb(13 7 32 / 0.45)); animation: path-float 5.5s ease-in-out infinite alternate; }
 @media (prefers-reduced-motion: reduce) { .idea-art { animation: none; } }
@@ -702,8 +709,29 @@ h1[tabindex="-1"]:focus,
 .pip-flip { transform: scaleX(-1); position: absolute; inset: 0; }
 .pip-tap { cursor: pointer; }
 .pip-tap:active { transform: scale(0.92, 0.88); transform-origin: bottom; }
-.pip-face { overflow: visible; transition: translate 260ms var(--ease-out); filter: drop-shadow(0 1.5px 1.5px rgb(46 16 101 / 0.55)); }
-.pip-eye { transform-box: fill-box; transform-origin: 50% 60%; animation: pip-blink 4.6s infinite; }
+.pip-face { overflow: visible; transition: translate 260ms var(--ease-out); }
+/* In these, 1px is the radius of one of Pip's eyes (or, for the tongue and mouth, of his head). */
+.pip-look { transition: translate 200ms var(--ease-out); }
+.pip-lids { transform: translateY(-1.7px); animation: pip-blink 4.6s infinite; }
+.pip-lids-low { transform: translateY(0.9px); animation: pip-blink-low 4.6s infinite; }
+/* a change of mood: shut on the old face (SHUT_MS in Pip.tsx), open on the new one a little too far, and settle */
+[data-lids='shutting'] .pip-lids { animation: pip-shut 110ms cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+[data-lids='shutting'] .pip-lids-low { animation: pip-shut-low 110ms cubic-bezier(0.5, 0, 0.8, 0.6) both; }
+[data-lids='opening'] .pip-lids { animation: pip-open 130ms 30ms var(--ease-out) both, pip-blink 4.6s 160ms infinite; }
+[data-lids='opening'] .pip-lids-low { animation: pip-open-low 130ms 30ms var(--ease-out) both, pip-blink-low 4.6s 160ms infinite; }
+[data-lids='opening'] .pip-eyes { animation: pip-eyes-open 240ms ease-out both; }
+[data-lids='opening'] .pip-pupil { animation: pip-pupil-open 240ms ease-out both; }
+[data-lids='opening'] .pip-cheeks { animation: pip-cheeks-up 260ms ease-out both; }
+[data-lids='opening'] .pip-brow { animation: pip-brow-down 260ms ease-out both; }
+/* now and then a resting Pip glances aside (from one blink on), and later his pupils swell */
+.pip-idle .pip-beat { animation: pip-glance 13.8s infinite; }
+.pip-idle .pip-pupil { animation: pip-swell 13.8s ease-in-out infinite; }
+.pip-idle [data-lids='opening'] .pip-pupil { animation: pip-pupil-open 240ms ease-out both, pip-swell 13.8s 240ms ease-in-out infinite; }
+/* a miss: wide eyes and tiny pupils first, then kind, slightly worried lids */
+.pip-oops .pip-pupil, .pip-oops [data-lids='opening'] .pip-pupil { animation: pip-startle 1.1s ease-out both; }
+.pip-oops .pip-brow, .pip-oops [data-lids='opening'] .pip-brow { animation: pip-worry 1.1s ease-out both; }
+.pip-tongue { animation: pip-tongue 5.4s ease-in-out infinite; }
+.pip-chip .pip-lids, .pip-chip .pip-lids-low, .pip-chip .pip-tongue { animation: none; }
 .pip-idle .pip-body, .pip-talk .pip-body { animation: pip-breathe 3.2s ease-in-out infinite; }
 .pip-think .pip-body { animation: pip-ponder 3.6s ease-in-out infinite; }
 .pip-oops .pip-body { animation: pip-oops 900ms var(--ease-out) both, pip-breathe 3.2s 900ms ease-in-out infinite; }
@@ -711,13 +739,31 @@ h1[tabindex="-1"]:focus,
 .pip-cheer .pip-shadow { animation: pip-hop-shadow 1.5s cubic-bezier(0.3, 0, 0.3, 1) infinite; }
 .pip-wave .pip-body { animation: pip-rock 1.3s ease-in-out infinite; }
 .pip-sleep .pip-body { animation: pip-breathe 4.8s ease-in-out infinite; }
-.pip-sleep .pip-eye { animation: none; }
-.pip-mouth-talk { transform-box: fill-box; transform-origin: 50% 50%; animation: pip-talk 0.9s ease-in-out infinite; }
+.pip-mouth-talk { transform-origin: 0 0.45px; animation: pip-talk 0.9s ease-in-out infinite; }
 .pip-z { animation: pip-z 2.8s ease-in-out infinite; opacity: 0; }
 .pip-z2 { animation-delay: 0.9s; }
+.pip-swap { animation: pip-swap 300ms ease-out; transform-origin: 50% 94%; position: absolute; inset: 0; }
+/* his body's picture is still on its way */
+.pip-wait { position: absolute; inset: 0; visibility: hidden; }
 .pip-pop { animation: pip-pop 320ms var(--ease-out); position: absolute; inset: 0; }
 @keyframes pip-pop { from { transform: scale(0.82); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes pip-blink { 0%, 44%, 50%, 92%, 100% { transform: scaleY(1); } 47%, 95% { transform: scaleY(0.12); } }
+@keyframes pip-swap { 0% { transform: scale(1.05, 0.93); } 45% { transform: scale(0.98, 1.03); } 100% { transform: scale(1); } }
+@keyframes pip-blink { 0%, 44%, 49.5%, 92%, 97.5%, 100% { transform: translateY(-1.7px); } 46%, 47%, 94%, 95% { transform: translateY(0); } }
+@keyframes pip-blink-low { 0%, 44%, 49.5%, 92%, 97.5%, 100% { transform: translateY(0.9px); } 46%, 47%, 94%, 95% { transform: translateY(0); } }
+@keyframes pip-shut { from { transform: translateY(-1.7px); } to { transform: translateY(0); } }
+@keyframes pip-shut-low { from { transform: translateY(0.9px); } to { transform: translateY(0); } }
+@keyframes pip-open { from { transform: translateY(0); } to { transform: translateY(-1.7px); } }
+@keyframes pip-open-low { from { transform: translateY(0); } to { transform: translateY(0.9px); } }
+@keyframes pip-eyes-open { 0%, 12% { transform: scale(1, 0.92); } 60% { transform: scale(1.04, 1.09); } 100% { transform: scale(1); } }
+@keyframes pip-pupil-open { 0%, 12% { transform: scale(0.45); } 65% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes pip-cheeks-up { 0%, 12% { transform: translateY(0.7px); } 65% { transform: translateY(-0.12px); } 100% { transform: translateY(0); } }
+@keyframes pip-brow-down { 0%, 12% { transform: translateY(-0.6px); } 65% { transform: translateY(0.12px); } 100% { transform: translateY(0); } }
+@keyframes pip-glance { 0%, 31.3%, 41%, 100% { transform: translate(0, 0); } 31.8%, 40% { transform: translate(-0.2px, -0.04px); } }
+@keyframes pip-swell { 0%, 74%, 90%, 100% { transform: scale(1); } 79%, 85% { transform: scale(1.16); } }
+@keyframes pip-startle { 0% { transform: scale(0.8); } 10%, 52% { transform: scale(0.48); } 72% { transform: scale(1.1); } 84%, 100% { transform: scale(1); } }
+@keyframes pip-worry { 0%, 52% { transform: translateY(-1px); } 72% { transform: translateY(0.1px); } 84%, 100% { transform: translateY(0); } }
+/* out, a quick double flick, and in again for a moment */
+@keyframes pip-tongue { 0%, 52%, 100% { transform: scaleY(1); } 56% { transform: scaleY(0.1); } 60% { transform: scaleY(1.12) rotate(6deg); } 64% { transform: scaleY(0.75) rotate(-6deg); } 68% { transform: scaleY(1.12) rotate(5deg); } 72%, 84% { transform: scaleY(0); } 90% { transform: scaleY(1.08); } }
 @keyframes pip-breathe { 0%, 100% { transform: scale(1, 1) rotate(-0.8deg); } 50% { transform: scale(0.985, 1.03) rotate(0.8deg); } }
 @keyframes pip-shadow { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.96); } }
 @keyframes pip-ponder { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(-7deg) scale(0.99, 1.02); } }
@@ -725,9 +771,9 @@ h1[tabindex="-1"]:focus,
 @keyframes pip-hop { 0%, 100% { transform: translateY(0) scale(1.06, 0.92); } 12% { transform: translateY(0) scale(0.95, 1.07); } 38% { transform: translateY(-17%) scale(0.97, 1.05); } 62% { transform: translateY(0) scale(1.08, 0.9); } 76% { transform: translateY(-5%) scale(0.99, 1.02); } 90% { transform: translateY(0) scale(1.03, 0.96); } }
 @keyframes pip-hop-shadow { 0%, 12%, 62%, 100% { transform: scale(1); opacity: 1; } 38% { transform: scale(0.72); opacity: 0.55; } 76% { transform: scale(0.9); opacity: 0.85; } }
 @keyframes pip-rock { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-@keyframes pip-talk { 0%, 100% { transform: scaleY(0.45); } 22% { transform: scaleY(1.15); } 45% { transform: scaleY(0.6); } 68% { transform: scaleY(1); } 84% { transform: scaleY(0.5); } }
+@keyframes pip-talk { 0%, 100% { transform: scaleY(0.3); } 22% { transform: scaleY(1.05); } 45% { transform: scaleY(0.45); } 68% { transform: scaleY(0.9); } 84% { transform: scaleY(0.35); } }
 @keyframes pip-z { 0% { transform: translate(0, 0); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(0.45px, -0.9px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .pip-body, .pip-shadow, .pip-eye, .pip-mouth-talk, .pip-pop, .bite-burst, .bite-tile-on, .bite-line-on { animation: none !important; }
+  .pip-body, .pip-shadow, .pip-face g, .pip-pop, .pip-swap, .bite-burst, .bite-tile-on, .bite-line-on { animation: none !important; }
   .pip-z { animation: none; opacity: 0.9; }
 }

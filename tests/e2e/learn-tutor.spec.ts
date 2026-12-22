@@ -13,12 +13,12 @@ test('Learn: Ask Pip opens in the stage in place of the art, and closes back to 
   const stage = page.getByRole('region', { name: 'Lesson slides' });
   await expect(stage).toBeVisible();
   const laptop = info.project.name === 'laptop';
-  if (laptop) await expect(stage.locator('.lesson-art')).toBeVisible();
+  if (laptop) await expect(stage.getByRole('figure', { name: 'The idea, acted out' })).toBeVisible();
 
   await stage.getByRole('button', { name: 'Ask Pip' }).click();
   const tutor = stage.getByRole('complementary', { name: 'Ask Pip' });
   await expect(tutor).toBeVisible();
-  await expect(stage.locator('.lesson-art')).toHaveCount(0);
+  await expect(stage.getByRole('figure', { name: 'The idea, acted out' })).toHaveCount(0);
   await expect(tutor.getByText('Stuck, or curious?')).toBeVisible();
   if (laptop) await expect(tutor.getByRole('textbox')).toBeFocused();
   // inside the stage, not over the page
@@ -30,7 +30,7 @@ test('Learn: Ask Pip opens in the stage in place of the art, and closes back to 
 
   await page.keyboard.press('Escape');
   await expect(tutor).toHaveCount(0);
-  if (laptop) await expect(stage.locator('.lesson-art')).toBeVisible();
+  if (laptop) await expect(stage.getByRole('figure', { name: 'The idea, acted out' })).toBeVisible();
   await expect(stage.getByRole('button', { name: 'Ask Pip' })).toBeVisible();
 });
 
@@ -52,7 +52,7 @@ test('the tutor can show a small example as real code, and Enter in the box star
   await box.pressSequentially('d["x"] = 1');
   await expect(box).toHaveValue('how do I add a key?\nd["x"] = 1'); // Enter did not send
   await box.press('ControlOrMeta+Enter');
-  const code = tutor.getByLabel('The tutor’s example');
+  const code = tutor.getByLabel('Pip’s example');
   await expect(code).toBeVisible();
   await expect(code).toContainText('ages["Ben"] = 21');
   await expect(tutor.getByText('```')).toHaveCount(0);

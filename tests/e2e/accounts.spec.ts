@@ -29,8 +29,10 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
   for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
   await intro.getByRole('button', { name: 'Get started' }).click();
   await expect(intro).toHaveCount(0, { timeout: 5000 });
-  // Get started lands on Create account; it doesn't play again on this device.
-  await expect(page.getByRole('tab', { name: 'Create account' })).toHaveAttribute('aria-selected', 'true');
+  // Get started goes straight to Pip, who asks a name; someone with an account is one tap from signing in.
+  await expect(page.getByRole('heading', { name: 'Hi, I’m Pip! What should I call you?' })).toBeVisible();
+  await page.getByRole('button', { name: 'I have an account' }).click();
+  await expect(page.getByRole('tab', { name: 'Sign in' })).toHaveAttribute('aria-selected', 'true');
   await page.screenshot({ path: shot('1-sign-in') });
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Sign in' })).toBeVisible();

@@ -23,7 +23,7 @@ export const functions: Concept = {
       subskill: 'def-call',
       title: 'Writing a function and calling it',
       define: [
-        'Functions give you code reuse (write steps once), modularity (small parts you test one at a time), and abstraction (call it by name).',
+        'Sometimes your program needs the same few steps again and again. Typing them out every time is slow, and one typo is enough to break it.',
         'Think of ordering at a coffee shop. You say latte. That one word stands for a whole list of steps the worker already knows.',
         'A function is that: a list of steps with a name. The def line gives the name. The indented lines under it are the steps, called the body.',
         'Knowing the steps makes no coffee. When Python reads a def, it remembers the steps but runs none of them yet.',
@@ -32,7 +32,7 @@ export const functions: Concept = {
         'The values you put in the blanks are called arguments. In calc_tip(40.0, 20), bill gets 40.0 and percent gets 20, matched in order.',
         'return tip hands the answer back over the counter, to the line that placed the order. So dinner_tip = calc_tip(40.0, 20) stores 8.0.',
         'The catch: the def must come before the call. Python reads top to bottom, and it cannot take an order for steps it has not learned yet.',
-        'Official terms: a function is a named series of statements. A parameter is an input named in the def. An argument is a value given in a call.',
+        'Official terms for why you write one: code reuse, modularity (small parts you test alone) and abstraction (use it by name).',
       ].join('\n'),
       example:
         'def calc_tip(bill, percent):\n    tip = bill * percent / 100\n    return tip\n\ndinner_tip = calc_tip(40.0, 20)\nprint(f"Tip on dinner: {dinner_tip:.2f}")\nprint(f"Tip on lunch: {calc_tip(12.0, 15):.2f}")',
