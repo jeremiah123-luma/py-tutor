@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { concepts, conceptOrder } from '../../src/curriculum';
 import { quizFor } from '../../src/curriculum/quiz';
 import type { DrillQuestion } from '../../src/types';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, typeCode } from './account';
 
 test.skip(!process.env.E2E_SWEEP, 'set E2E_SWEEP=1 to run the full-course sweep');
 test.setTimeout(60 * 60_000);
@@ -58,11 +58,7 @@ test('every lesson works end to end', async ({ page }) => {
         if (k < stops.length - 1) await page.getByRole('button', { name: 'Next line' }).click();
       }
       await tab(page, 'Try it');
-      const editor = page.getByLabel('Your code');
-      await editor.click();
-      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
-      await page.keyboard.press('Delete');
-      await page.keyboard.insertText(l.doit.reference);
+      await typeCode(page, l.doit.reference);
       await page.getByRole('button', { name: 'Check my code' }).click();
       const passed = await page.getByText('All tests pass.').first().isVisible({ timeout: 60_000 }).catch(() => false)
         || await page.getByText('All tests pass.').first().waitFor({ timeout: 60_000 }).then(() => true, () => false);

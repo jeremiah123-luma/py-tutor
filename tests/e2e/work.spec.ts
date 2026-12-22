@@ -1,7 +1,7 @@
 // Run asks for input instead of crashing; ask about selected code; send a screenshot; everything comes back after a reload.
 import { expect, test, type Page } from '@playwright/test';
 import { dictionaries } from '../../src/curriculum/dictionaries';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, typeCode } from './account';
 
 const SEP = '␞';
 const lesson = dictionaries.lessons[0];
@@ -21,11 +21,7 @@ async function open(page: Page) {
   await page.getByRole('tab', { name: /Try it/ }).or(page.getByRole('button', { name: /Try it/ })).first().click();
 }
 const setCode = async (page: Page, code: string) => {
-  const ed = page.locator('.cm-content');
-  await ed.click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.press('Delete');
-  await page.keyboard.insertText(code);
+  await typeCode(page, code);
 };
 
 test('Run works on the first press, and an empty input box asks instead of crashing', async ({ page }) => {

@@ -8,5 +8,7 @@ export default defineConfig({
   projects: [
     { name: 'laptop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'phone', use: { ...devices['Pixel 7'] } },
+    // Safari's engine, which every iPhone browser is underneath
+    { name: 'iphone', use: { ...devices['iPhone 14'] } },
   ],
 });

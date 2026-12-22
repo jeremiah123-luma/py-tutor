@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dictionaries } from '../../src/curriculum/dictionaries';
 import { toSlides } from '../../src/ui/SlideDeck';
-import { E2E, signInApi, skipTour } from './account';
+import { E2E, signInApi, skipTour, typeCode } from './account';
 
 const SEP = '␞';
 const lesson = dictionaries.lessons[0];
@@ -87,11 +87,7 @@ async function throughSlides(page: Page) {
 }
 
 async function setCode(page: Page, code: string) {
-  const ed = page.getByLabel('Your code');
-  await ed.click();
-  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+A' : 'Control+A');
-  await page.keyboard.press('Delete');
-  await page.keyboard.insertText(code);
+  await typeCode(page, code);
 }
 
 test('full loop for one dictionaries lesson, type mode', async ({ page }) => {

@@ -38,7 +38,7 @@ test('missed and starred questions come back in Review', async ({ page }) => {
   const review = page.getByRole('button', { name: /^Review 1 question you missed or starred/ });
   await review.click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
-  await expect(page.getByText('1 of 1')).toBeVisible();
+  await expect(page.getByText('1 of 1', { exact: true })).toBeVisible();
   await page.getByRole('listitem').getByRole('button').nth(Number(first.answer)).click();
   await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();
   await page.screenshot({ path: 'test-results/review.png' });

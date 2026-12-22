@@ -1,5 +1,5 @@
 // Test accounts. Usernames start with "e2e-" so they never count as active students in the budget.
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export const E2E = {
   username: `e2e-${process.env.E2E_WHO ?? 'bot'}`,
@@ -38,4 +38,22 @@ export async function skipTour(page: Page) {
       /* ignore */
     }
   });
+}
+
+/** Put code in the editor, replacing what is there, and make sure all of it landed. Safari's engine is fussy here:
+ *  a screen that has only just opened can drop keys, and select-all followed by Delete swallows the next one, so the
+ *  new code is typed over the selection. */
+export async function typeCode(page: Page, code: string) {
+  const editor = page.locator('.cm-content');
+  const lines = (t: string) => t.split('\n').map((l) => l.trimEnd()).filter(Boolean).join('\n');
+  await expect(async () => {
+    await editor.click();
+    if ((await editor.innerText()).trim()) {
+      await page.keyboard.press('ControlOrMeta+a');
+      if (!code) await page.keyboard.press('Delete');
+    }
+    if (code) await page.keyboard.insertText(code);
+    await page.waitForTimeout(250);
+    expect(lines(await editor.innerText())).toBe(lines(code));
+  }).toPass({ timeout: 30_000 });
 }

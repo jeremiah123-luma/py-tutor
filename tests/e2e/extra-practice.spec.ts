@@ -5,7 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { extraSets } from '../../src/curriculum/extra-practice';
 import { extraTryItsOf } from '../../src/curriculum/extra-tryit';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, typeCode } from './account';
 
 test.skip(!process.env.E2E_FINAL, 'set E2E_FINAL=1 to run every Extra practice set');
 test.setTimeout(10 * 60_000);
@@ -30,10 +30,7 @@ async function openSet(page: Page, title: string) {
 }
 
 async function write(page: Page, code: string) {
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.press('Delete');
-  if (code) await page.keyboard.insertText(code);
+  await typeCode(page, code);
 }
 
 for (const set of extraSets) {

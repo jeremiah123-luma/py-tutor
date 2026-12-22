@@ -4,7 +4,7 @@
 import { expect, test } from '@playwright/test';
 import { examProblems } from '../../src/curriculum/exam-problems';
 import type { DrillQuestion } from '../../src/types';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, typeCode } from './account';
 
 test.skip(!process.env.E2E_EXAM, 'set E2E_EXAM=1 to take full practice tests');
 test.setTimeout(10 * 60_000);
@@ -46,10 +46,7 @@ for (const round of [1, 2, 3]) {
     for (let k = 0; k < 2; k++) {
       const id = saved.drill.coding[k].problem.id as string;
       const p = examProblems.find((x) => x.id === id)!;
-      await page.locator('.cm-content').click();
-      await page.keyboard.press('ControlOrMeta+a');
-      await page.keyboard.press('Delete');
-      await page.keyboard.insertText(p.reference);
+      await typeCode(page, p.reference);
       await page.getByRole('button', { name: 'Check my code' }).click();
       await expect(page.getByText(`${p.tests.length} of ${p.tests.length} tests pass`), `${id} reference failed in the browser`).toBeVisible({ timeout: 60_000 });
       if (k === 0) await page.getByRole('button', { name: 'Next', exact: true }).click();

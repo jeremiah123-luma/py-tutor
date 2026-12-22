@@ -1,6 +1,6 @@
 // "Test me on ___" end to end with the model's reply stubbed, and the list of repeated mistakes.
 import { expect, test } from '@playwright/test';
-import { signInApi, skipTour } from './account';
+import { signInApi, skipTour, typeCode } from './account';
 
 const MADE = {
   title: 'Double the number',
@@ -29,9 +29,7 @@ test('Test me makes a problem that runs and grades', async ({ page }) => {
   await page.getByLabel('Test me on…').fill('doubling a number');
   await page.getByRole('button', { name: 'Test me', exact: true }).click();
   await expect(page.getByText('Double the number').first()).toBeVisible({ timeout: 60_000 });
-  await page.locator('.cm-content').click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.insertText(MADE.reference);
+  await typeCode(page, MADE.reference);
   await page.getByRole('button', { name: 'Check my code' }).click();
   await expect(page.getByText('All tests pass.')).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('button', { name: 'Back to the set' })).toHaveCount(0);
