@@ -6,10 +6,14 @@ export type Ctx = CanvasRenderingContext2D;
 export type Pt = [number, number, number];
 
 export let B = '#8B5CF6', S = '#6D3FD9', SP = '#7A4BE8', H = '#B79CFB', BE = '#E9E0FF', BS = '#C6B4F5';
+type Coat = [string, string, string, string, string, string];
+const BLUE: Coat = ['#38BDF8', '#0284C7', '#1EA5E3', '#A5E4FF', '#E6F7FF', '#B5DDF2'];
+/** Packed snow. */
+export const SNOWY: Coat = ['#F1F5FF', '#C3D0F2', '#DDE6FB', '#FFFFFF', '#FFFFFF', '#D3DEF8'];
 /** Draw a friend of Pip's: the same snake in another colour. */
-export function friend(f: () => void) {
+export function friend(f: () => void, coat: Coat = BLUE) {
   const was = [B, S, SP, H, BE, BS];
-  [B, S, SP, H, BE, BS] = ['#38BDF8', '#0284C7', '#1EA5E3', '#A5E4FF', '#E6F7FF', '#B5DDF2'];
+  [B, S, SP, H, BE, BS] = coat;
   f();
   [B, S, SP, H, BE, BS] = was;
 }
@@ -281,8 +285,8 @@ export interface Face {
   brows?: number;
   blush: number;
 }
-/** His head, chin at 451,392 in its own drawing. */
-export function face(c: Ctx, f: Face, over?: (c: Ctx) => void) {
+/** The shape of his head with nothing on it yet. */
+export function skull(c: Ctx) {
   fill(c, HEAD, B);
   clip(c, HEAD, () => {
     fill(c, 'M578,130 C574,200 612,250 600,290 C585,335 520,365 470,412 H660 V130 Z', S);
@@ -291,6 +295,10 @@ export function face(c: Ctx, f: Face, over?: (c: Ctx) => void) {
     line(c, 'M498,112 C510,106 526,106 536,110', 6, H);
   });
   line(c, HEAD, 13);
+}
+/** His head, chin at 451,392 in its own drawing. */
+export function face(c: Ctx, f: Face, over?: (c: Ctx) => void) {
+  skull(c);
   if (f.blush > 0.02) {
     const g = c.globalAlpha;
     c.globalAlpha = g * f.blush * 0.85;
@@ -436,7 +444,7 @@ export interface Extras {
 }
 let sheet: HTMLCanvasElement | undefined;
 const TAILCOAT: TubeOpts = { belly: [0.44, 1], tip: true, shade: false, coat: true };
-const LIP = 'M316,612 C345,640 400,650 450,650 C510,650 560,642 590,616';
+export const LIP = 'M316,612 C345,640 400,650 450,650 C510,650 560,642 590,616';
 /** everything above the front lip of his coil: clip to it and a thing sits down inside */
 export const MASK = 'M-600,-900 H1600 V604 H594 C560,642 510,650 450,650 C400,650 345,640 312,604 H-600 Z';
 export function pip(c: Ctx, p: Pose, x: Extras = {}) {

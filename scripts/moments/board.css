@@ -1,0 +1,10 @@
+.board { max-width: 110rem; margin: auto; padding: 3rem clamp(1rem, 3vw, 3rem) 6rem; }
+.board header h1 { max-width: 20ch; font-size: clamp(2rem, 4.4vw, 3.25rem); line-height: 1.05; letter-spacing: -0.045em; font-weight: 700; }
+.board header p, .board section > p { max-width: 62ch; margin-top: 0.75rem; color: var(--ink-2); font-size: 1.0625rem; }
+.board section { margin-top: 4rem; }
+.board h2 { font-size: 1.75rem; letter-spacing: -0.035em; font-weight: 650; }
+.board section > p { margin-top: 0.25rem; }
+.frames { display: flex; flex-wrap: wrap; gap: 2.5rem 2rem; margin-top: 1.5rem; }
+.frames figure { margin: 0; }
+.frames iframe { display: block; width: min(375px, 92vw); height: 800px; border: 1px solid var(--line-strong); border-radius: 2rem; background: #111; }
+.frames figcaption { margin-top: 0.75rem; color: var(--ink-2); }

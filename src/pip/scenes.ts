@@ -82,8 +82,8 @@ const encourage: Scene = {
 
 // ---------- fixing mistakes: Backspace, then type it right ----------
 /** Where his keyboard lies, in his own drawing. */
-const KB = { x: 450, y: 886, s: 0.94 };
-const onKey = (k: [number, number], up = 0): Pt[] => {
+export const KB = { x: 450, y: 886, s: 0.94 };
+export const onKey = (k: [number, number], up = 0): Pt[] => {
   const [x, y] = keyAt(...k);
   return tap(KB.x + x * KB.s, KB.y + y * KB.s - 14 - up);
 };

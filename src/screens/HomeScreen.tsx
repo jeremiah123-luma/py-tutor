@@ -365,16 +365,16 @@ export function HomeScreen(p: HomeScreenProps) {
         </nav>
       </header>
 
-      <Aurora className="px-5 pt-9 pb-28 text-center md:pt-14 md:pb-32">
+      <Aurora className="px-5 pt-6 pb-24 text-center md:pt-14 md:pb-32">
         <motion.p
-          className="mb-2.5 text-[0.9375rem] font-medium text-[#3a3340] md:text-base"
+          className="mb-1 text-[0.9375rem] font-medium text-[#3a3340] md:mb-2.5 md:text-base"
           initial={reduce ? false : { opacity: 0, y: 8, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.7, delay: 0.02, ease: EASE }}
         >
           {greeting}
         </motion.p>
-        <h1 className="font-voice text-[2.75rem] leading-[1.02] md:text-[4.25rem]" aria-label={headline}>
+        <h1 className="font-voice text-[2.375rem] leading-[1.02] md:text-[4.25rem]" aria-label={headline}>
           {headline.split(' ').map((w, i) => (
             <motion.span
               key={`${w}-${i}`}
@@ -391,7 +391,7 @@ export function HomeScreen(p: HomeScreenProps) {
         </h1>
         <motion.p
           aria-live="polite"
-          className="mx-auto mt-3.5 max-w-[42ch] text-base text-balance text-[#3a3340] md:text-md"
+          className="mx-auto mt-2 max-w-[42ch] text-base md:mt-3.5 text-balance text-[#3a3340] md:text-md"
           initial={reduce ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}
@@ -409,7 +409,7 @@ export function HomeScreen(p: HomeScreenProps) {
           }}
           className="glow-ring relative z-10 rounded-2xl bg-surface shadow-[0_24px_60px_-12px_rgb(0_0_0/0.6)]"
         >
-          <div className="flex items-center gap-2 p-2.5 pl-5">
+          <div className="flex items-center gap-2 p-1.5 pl-5 md:p-2.5 md:pl-5">
             <label htmlFor="ask" className="sr-only">
               Ask Pip
             </label>
@@ -419,7 +419,7 @@ export function HomeScreen(p: HomeScreenProps) {
               onChange={(e) => setAsk(e.target.value)}
               placeholder="Ask Pip anything…"
               autoComplete="off"
-              className="h-12 min-w-0 flex-1 bg-transparent text-md placeholder:text-ink-3 focus-visible:outline-none"
+              className="h-11 min-w-0 flex-1 bg-transparent text-md md:h-12 placeholder:text-ink-3 focus-visible:outline-none"
             />
             <motion.button
               type="submit"
@@ -436,7 +436,7 @@ export function HomeScreen(p: HomeScreenProps) {
 
         {p.news}
 
-        <motion.div {...rise(0)} className="mt-4">
+        <motion.div {...rise(0)} className="mt-3 md:mt-4">
           <button
             data-tour="home-continue"
             onClick={p.onContinue}

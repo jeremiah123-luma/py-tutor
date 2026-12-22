@@ -21,7 +21,7 @@ test('the path starts at the start of the course, lets you jump, and keeps the O
   // Pip stands in one spot per unit, in grey until they get there, and nowhere else on Home
   await expect(page.locator('.path-pip')).toHaveCount(conceptOrder.length);
   await expect(page.locator('.path-pip-later')).toHaveCount(conceptOrder.length - 1);
-  await expect(page.locator('img.pip')).toHaveCount(conceptOrder.length);
+  await expect(page.locator('img.pip')).toHaveCount(0);
   await page.getByRole('button', { name: 'Tap Pip for a fact' }).click();
   await expect(page.getByText(/named after Monty Python/)).toBeVisible();
   // a chest stays shut until its unit is finished
@@ -64,6 +64,9 @@ test('coming back: Continue is the lesson you are at, finished units fold, and t
   await expect(page.locator('[data-tour="home-continue"]')).toHaveAccessibleName(new RegExp(at.lessons[0].title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
   await page.getByRole('button', { name: `Show unit 1: ${done.title}` }).click();
   await page.getByRole('button', { name: `Open the ${done.title} chest` }).click();
+  await page.getByRole('button', { name: 'Run it' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await page.getByRole('button', { name: `Show unit 1: ${done.title}` }).click();
   await expect(page.getByRole('button', { name: `${done.title} chest, opened` })).toBeDisabled();
   await expect.poll(() => JSON.stringify(saved)).toContain('"unit-');
 });

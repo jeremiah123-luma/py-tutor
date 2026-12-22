@@ -7,9 +7,8 @@ import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { lessonArt, topicArt, uiArt } from '../curriculum/art';
 import { toast } from 'sonner';
-import { Pip, type PipPose } from '../ui/Pip';
+import { TopPip } from '../pip/TopPip';
 import { Today, type TodayInfo } from '../ui/Today';
-import { PTS } from '../loop/points';
 import { PART_MINUTES, PART_NAMES, PARTS, partsDone } from '../loop/bites';
 
 export interface PathViewProps {
@@ -32,21 +31,8 @@ export interface PathViewProps {
   onStarred?: () => void;
 }
 
-// Where Pip stands: beside the third stone of every unit, on the side the stones leave free. A different pose each.
+// Where Pip stands: beside the third stone of every unit, on the side the stones leave free.
 const PIP_AT = 2;
-const POSES: Partial<Record<ConceptId, PipPose>> = {
-  basics: 'hello',
-  'strings-lists': 'love',
-  branching: 'think',
-  'for-loops': 'music',
-  functions: 'code',
-  'str-methods': 'proud',
-  'while-loops': 'cheer',
-  files: 'sleep',
-  dictionaries: 'look',
-  classes: 'win',
-  exceptions: 'oops',
-};
 const FACTS = [
   'Python is named after Monty Python, the comedy group, not the snake. I’m fine with it.',
   'Type “import this” into Python and it prints a poem.',
@@ -101,6 +87,9 @@ export function PathView(p: PathViewProps) {
   // The path opens on the unit they are in. The units before it fold to a line each, and open when tapped.
   const at = Math.max(0, p.concepts.findIndex((c) => c.id === p.next?.concept));
   const [unfolded, setUnfolded] = useState<ConceptId[]>([]);
+  // Two or more of them share one line until it is tapped, so the unit they are in stays near the top.
+  const [past, setPast] = useState(false);
+  const behind = p.concepts.slice(0, at), bundled = at > 1 && !past;
   const fact = useRef(0);
   const asleep = (p.today?.away ?? 0) >= 2 && !p.today?.doneToday;
 
@@ -118,12 +107,29 @@ export function PathView(p: PathViewProps) {
     return parts >= PARTS ? 'done' : parts > 0 || (s && s.attempts > 0) || progress.taught?.[`${c.id}/${subskill}`] ? 'started' : 'open';
   };
   return (
-    <div className="mx-auto mt-8 grid w-full max-w-4xl grid-cols-1 gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
+    <div className="mx-auto mt-3 grid w-full max-w-4xl grid-cols-1 gap-x-10 gap-y-2 lg:mt-8 lg:gap-y-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]">
       {p.today && <Today t={p.today} fresh={!progress.updatedAt} review={p.review} onReview={p.onReview} starred={p.starred} onStarred={p.onStarred} />}
 
       <div className="min-w-0">
         <h2 className="sr-only">Your path through Python</h2>
+        {bundled && (
+          <button type="button" onClick={() => setPast(true)} className="press mb-2.5 flex h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-left hover:border-line-strong">
+            <span className="flex -space-x-1" aria-hidden="true">
+              {behind.slice(-3).map((c) => (
+                <img key={c.id} src={topicArt(c.id)!} alt="" draggable={false} className="size-7 object-contain" />
+              ))}
+            </span>
+            <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">
+              Units 1 to {at}
+            </span>
+            <span className="tnum text-sm text-ok">
+              {behind.reduce((n, c) => n + c.lessons.filter((l) => state(c, l.subskill) === 'done').length, 0)}/{behind.reduce((n, c) => n + c.lessons.length, 0)}
+            </span>
+            <ChevronDown className="size-4 text-ink-3" strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
         {p.concepts.map((c, u) => {
+          if (bundled && u < at) return null;
           const flip = u % 2 ? -1 : 1;
           const done = c.lessons.filter((l) => state(c, l.subskill) === 'done').length;
           const perfect = c.lessons.filter((l) => isPerfect(progress.quiz?.[c.id]?.[l.subskill])).length;
@@ -131,7 +137,7 @@ export function PathView(p: PathViewProps) {
           if (u < at && !unfolded.includes(c.id))
             return (
               <button key={c.id} type="button" onClick={() => setUnfolded((x) => [...x, c.id])} aria-label={`Show unit ${u + 1}: ${short(c)}`} className="press mb-2.5 flex h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-left hover:border-line-strong">
-                {art && <img src={art} alt="" aria-hidden="true" draggable={false} className="size-8 object-contain" />}
+                {art && <img src={art} alt="" aria-hidden="true" draggable={false} className="size-7 object-contain" />}
                 <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{short(c)}</span>
                 <span className={`tnum text-sm ${done === c.lessons.length ? 'text-ok' : 'text-ink-3'}`}>
                   {done}/{c.lessons.length}
@@ -181,10 +187,12 @@ export function PathView(p: PathViewProps) {
                     <li key={l.subskill} ref={current ? currentRef : undefined} className="relative flex w-full flex-col items-center">
                       {i === PIP_AT &&
                         (u > at ? (
-                          <Pip pose={POSES[c.id]} still size={132} className={`path-pip path-pip-later ${flip > 0 ? 'left-0 sm:left-4' : 'right-0 sm:right-4'}`} />
+                          <span className={`path-pip path-pip-later ${flip > 0 ? 'left-0 sm:left-2' : 'right-0 sm:right-2'} ${isOpen ? 'path-pip-off' : ''}`}>
+                            <TopPip id={c.id} stars={0} later />
+                          </span>
                         ) : (
-                          <button type="button" aria-label="Tap Pip for a fact" onClick={() => toast(FACTS[fact.current++ % FACTS.length])} className={`path-pip press ${flip > 0 ? 'left-0 sm:left-4' : 'right-0 sm:right-4'}`}>
-                            <Pip pose={u === at && asleep ? 'sleep' : POSES[c.id]} size={132} />
+                          <button type="button" aria-label="Tap Pip for a fact" onClick={() => toast(FACTS[fact.current++ % FACTS.length])} className={`path-pip press ${flip > 0 ? 'left-0 sm:left-2' : 'right-0 sm:right-2'} ${isOpen ? 'path-pip-off' : ''}`}>
+                            <TopPip id={u === at && asleep ? 'asleep' : c.id} stars={perfect === c.lessons.length ? 3 : done === c.lessons.length ? 2 : done * 2 >= c.lessons.length ? 1 : 0} />
                           </button>
                         ))}
                       <div style={{ transform: `translateX(${x}rem)` }} className="relative">
@@ -269,7 +277,7 @@ export function PathView(p: PathViewProps) {
                     <button type="button" disabled={chest !== 'ready'} onClick={() => p.onChest!(c.id)} aria-label={chest === 'open' ? `${short(c)} chest, opened` : chest === 'ready' ? `Open the ${short(c)} chest` : `${short(c)} chest: finish all ${c.lessons.length} lessons to open it`} className={`chest chest-${chest}`}>
                       <img src={uiArt(chest === 'open' ? 'chestopen' : 'chest')!} alt="" aria-hidden="true" draggable={false} loading="lazy" />
                     </button>
-                    <p className="mt-1 text-sm text-ink-2">{chest === 'open' ? 'Opened' : chest === 'ready' ? `Open it: ${PTS.chest} points and a streak freeze` : `Opens when all ${c.lessons.length} lessons are done`}</p>
+                    <p className="mt-1 text-sm text-ink-2">{chest === 'open' ? 'Opened' : chest === 'ready' ? 'Ready to open' : `Opens when all ${c.lessons.length} lessons are done`}</p>
                   </li>
                 )}
               </ol>

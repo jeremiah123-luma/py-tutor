@@ -241,11 +241,22 @@ export interface Progress {
   parts?: Record<string, number>;
   /** Points and what they were for, by day. */
   tally?: Record<string, Tally>;
-  /** Points to reach each week, once chosen. */
-  goal?: { n: number; at: number };
-  /** Streak freezes, by what earned them ("unit-basics", "week-2026-12-21"), and the day it happened. */
+  /** Days in a row they are going for, and when they picked it. */
+  aim?: { n: number; at: number };
+  /** Big moments already shown, by name ("pic-3", "version-2"), so each one comes once. */
+  shown?: Record<string, true>;
+  /** The first program they wrote that passed its tests, and the latest. */
+  programs?: { first: Program; last: Program };
+  /** Streak freezes, by what earned them ("unit-basics", "aim-1766361600000"), and the day it happened. */
   freezes?: Record<string, string>;
   updatedAt: number;
+}
+
+/** Code that passed, the lesson it was for ("concept/subskill") and when. */
+export interface Program {
+  code: string;
+  key: string;
+  at: number;
 }
 
 /** Visible state of a running session, owned by the loop engine. */

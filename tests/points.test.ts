@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { conceptOrder } from '../src/curriculum';
 import { dayKey, streak } from '../src/loop/daily';
-import { cleanProgress, mergeProgress, sameProgress } from '../src/loop/mergeProgress';
-import { earn, frozenBank, news, openChest, PTS, questFor, QUESTS, tallyOf, weekPoints, weekStart, withGoal } from '../src/loop/points';
+import { cleanProgress, mergeProgress, PROGRAM_MAX, sameProgress } from '../src/loop/mergeProgress';
+import { earn, frozenBank, news, openChest, PTS, questFor, QUESTS, tallyOf, weekPoints, weekStart } from '../src/loop/points';
 import { emptyProgress } from '../src/loop/progress';
 import type { Progress } from '../src/types';
 
@@ -40,21 +40,13 @@ describe('the daily quest', () => {
   });
 });
 
-describe('the weekly goal', () => {
+describe('points in a week', () => {
   it('runs Monday to Sunday', () => {
     expect(weekStart('2026-12-22')).toBe('2026-12-21');
     expect(weekStart('2026-12-27')).toBe('2026-12-21');
     expect(weekStart('2026-12-28')).toBe('2026-12-28');
     const p = earn(earn(emptyProgress(), { pts: 10 }, '2026-12-20'), { pts: 15 }, '2026-12-21');
     expect(weekPoints(p, '2026-12-23')).toBe(15);
-  });
-  it('banks one freeze when it is reached, and only one', () => {
-    let p = withGoal(emptyProgress(), 50);
-    p = earn(p, { pts: 45 }, '2026-12-22');
-    expect(frozenBank(p)).toEqual([]);
-    const q = earn(p, { pts: 10 }, '2026-12-23');
-    expect(news(p, q, '2026-12-23').week).toBe(true);
-    expect(frozenBank(earn(q, { pts: 90 }, '2026-12-24'))).toEqual(['2026-12-23']);
   });
 });
 
@@ -72,25 +64,30 @@ describe('freezes', () => {
     expect(streak(days(9, 10), now, [day(0), day(1), day(1), day(2), day(3)])).toMatchObject({ count: 2, bank: 3 });
   });
   it('a chest opens once', () => {
-    const p = openChest(emptyProgress(), conceptOrder[0], day(2));
+    const p = openChest(emptyProgress(), conceptOrder[0], 40, day(2));
     expect(frozenBank(p)).toEqual([day(2)]);
-    expect(openChest(p, conceptOrder[0], day(5))).toBe(p);
+    expect(tallyOf(p, day(2)).pts).toBe(40);
+    expect(openChest(p, conceptOrder[0], 40, day(5))).toBe(p);
   });
 });
 
 describe('saving it', () => {
   it('keeps only well-formed numbers, and drops the detail from old days', () => {
     const tally = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [day(i), { pts: 10, parts: 2, quest: true }]));
-    const p = cleanProgress({ concepts: {}, updatedAt: 1, tally: { ...tally, nope: { pts: 5 }, '2026-11-30': { pts: -4 } }, goal: { n: 50, at: 1 }, freezes: { 'unit-basics': day(1), 'x-y': day(1), 'week-2026-12-07': 'soon' } });
+    const p = cleanProgress({ concepts: {}, updatedAt: 1, tally: { ...tally, nope: { pts: 5 }, '2026-11-30': { pts: -4 } }, goal: { n: 50, at: 1 }, aim: { n: 7, at: 1 }, shown: { 'pic-3': true, 'pic-4': 'yes' }, programs: { first: { code: 'print(1)', key: 'basics/variables', at: 5 }, last: { code: 'x'.repeat(9000), key: 'basics/variables', at: 6 } }, freezes: { 'unit-basics': day(1), 'x-y': day(1), 'week-2026-12-07': 'soon' } });
     expect(p.tally![day(29)]).toEqual({ pts: 10, parts: 2, quest: true });
     expect(p.tally![day(2)]).toEqual({ pts: 10 });
     expect(p.tally!.nope).toBeUndefined();
     expect(p.tally!['2026-11-30']).toEqual({ pts: 0 });
     expect(p.freezes).toEqual({ 'unit-basics': day(1) });
-    expect(p.goal!.n).toBe(50);
+    expect(p).not.toHaveProperty('goal');
+    expect(p.aim!.n).toBe(7);
+    expect(p.shown).toEqual({ 'pic-3': true });
+    expect(p.programs!.first.code).toBe('print(1)');
+    expect(p.programs!.last.code).toHaveLength(PROGRAM_MAX);
   });
   it('joins two devices without counting a day twice', () => {
-    const base = earn(withGoal(emptyProgress(), 50), { pts: 10, parts: 1 }, day(1));
+    const base = earn(emptyProgress(), { pts: 10, parts: 1 }, day(1));
     const a = earn(base, { pts: 10, parts: 1 }, day(1));
     const m = mergeProgress(a, base);
     expect(tallyOf(m, day(1)).pts).toBe(tallyOf(a, day(1)).pts);

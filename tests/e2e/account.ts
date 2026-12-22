@@ -89,6 +89,8 @@ export async function openLesson(page: Page, title: string) {
   await page.locator('[data-tour="home-continue"]').waitFor(); // Home is up
   const stone = page.getByRole('button', { name: new RegExp(`^${esc}(,|$)`) });
   // units already behind them are folded to a line each
+  const bundle = page.getByRole('button', { name: /^Units 1 to/ });
+  if (await bundle.count()) await bundle.click();
   for (const fold of await page.getByRole('button', { name: /^Show unit/ }).all()) if (!(await stone.count())) await fold.click();
   await stone.first().click();
   const whole = page.getByRole('button', { name: 'Open the whole lesson' });

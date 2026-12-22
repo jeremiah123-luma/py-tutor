@@ -1,15 +1,15 @@
-// Today, beside the path: the streak, the day's quest, the week's goal, friends, and the reminder. On a phone it is one
+// Today, beside the path: the streak and its goal, the day's quest, their version and its game, friends, and the reminder. On a phone it is one
 // line of numbers that opens when tapped, so the path stays near the top.
 import { useEffect, useState } from 'react';
-import { Bell, Check, ChevronDown, Flame, Hand, RotateCcw, Snowflake, Star, Target, Trophy, UserPlus, Users } from 'lucide-react';
+import { Bell, Check, ChevronDown, ChevronRight, Flame, Hand, Play, RotateCcw, Snowflake, Star, Target, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { friendAccept, friendFrom, friendInvite, friendNudge, friendRemove, friendStreaks, type FriendStreak } from '../loop/api';
 import { dayKey } from '../loop/daily';
 import { dropFriendLink, friendLink, share } from '../loop/links';
-import { GOALS, PTS } from '../loop/points';
+import { PTS } from '../loop/points';
 import { reminderInfo, remindOff, remindOn, remindState, type RemindState } from '../loop/remind';
-import { PARTS } from '../loop/bites';
 import { track } from '../loop/track';
+import { SnowRow } from '../moments/YourCode';
 import { Button, Spinner } from './primitives';
 import { Sheet } from './Sheet';
 import { Week } from './Week';
@@ -26,9 +26,14 @@ export interface TodayInfo {
   /** streak freezes in the bank */
   freezes: number;
   quest: { title: string; have: number; of: number };
-  points: number;
-  goal?: number;
-  onGoal: (n: number) => void;
+  /** the streak they are going for, and picking one */
+  aim?: number;
+  onAim: () => void;
+  /** their version number, how far to the next whole one, and playing the game */
+  version: { major: number; label: string; left: number; of: number };
+  onPlay: () => void;
+  /** Snow days, while it snows */
+  snow?: { n: number; onOpen: () => void };
   onOpen: () => void;
 }
 
@@ -42,14 +47,13 @@ const Bar = ({ have, of }: { have: number; of: number }) => (
 
 export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: TodayInfo; /** nothing done yet: only the streak shows */ fresh: boolean; review?: number; onReview?: () => void; starred?: number; onStarred?: () => void }) {
   const [open, setOpen] = useState(false);
-  const [picking, setPicking] = useState(false);
   const [linked] = useState(() => !!friendLink()); // came from a friend's link: the card stays, accepted or not
   const questDone = t.quest.have >= t.quest.of;
-  const goalDone = !!t.goal && t.points >= t.goal;
+  const v = t.version;
   return (
     <aside data-tour="home-daily" aria-label="Today" className="flex flex-col gap-3 lg:sticky lg:top-[calc(7.75rem+env(safe-area-inset-top))] lg:order-last lg:self-start">
       {!fresh && (
-        <button type="button" aria-expanded={open} aria-label="Today: streak, quest and goal" onClick={() => setOpen((o) => !o)} className="press flex h-14 w-full items-center gap-4 rounded-2xl border border-line bg-surface px-4 text-[0.9375rem] font-medium lg:hidden">
+        <button type="button" aria-expanded={open} aria-label="Today: streak, quest and your version" onClick={() => setOpen((o) => !o)} className="press flex h-14 w-full items-center gap-4 rounded-2xl border border-line bg-surface px-4 text-[0.9375rem] font-medium lg:hidden">
           <span className="flex items-center gap-1.5">
             <Flame className={`size-5 ${t.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={2} aria-hidden="true" />
             <span className="tnum">{t.streak}</span>
@@ -61,11 +65,7 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
             </span>
           </span>
           <span className="flex items-center gap-1.5">
-            <Trophy className={`size-5 ${goalDone ? 'text-ok' : 'text-ink-3'}`} strokeWidth={2} aria-hidden="true" />
-            <span className="tnum">
-              {t.points}
-              {t.goal ? `/${t.goal}` : ''} pts
-            </span>
+            <span className="tnum font-code text-accent">v{v.label}</span>
           </span>
           <ChevronDown className={`ml-auto size-4 text-ink-3 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} strokeWidth={2} aria-hidden="true" />
         </button>
@@ -89,6 +89,13 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
           <div className="mt-3.5 flex justify-between">
             <Week week={t.week} />
           </div>
+          {t.streak > 0 && (
+            <button type="button" onClick={t.onAim} className="press mt-3.5 -mb-1.5 flex min-h-11 w-full items-center gap-2 border-t border-line pt-2.5 text-left text-[0.9375rem]">
+              <span className="min-w-0 flex-1">{t.aim ? `Goal: ${t.aim} days` : 'Pick a streak goal'}</span>
+              <span className="text-sm text-ink-3">{t.aim ? (t.aim > t.streak ? `${t.aim - t.streak} to go` : 'reached') : `earns a freeze`}</span>
+              <ChevronRight className="size-4 text-ink-3" strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
         </section>
 
         {!fresh && (
@@ -109,38 +116,23 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
         )}
 
         {!fresh && (
-          <section aria-label="This week" className={card}>
-            <p className="flex items-center gap-2 text-sm text-ink-2">
-              <Trophy className={`size-4 ${goalDone ? 'text-ok' : 'text-accent'}`} strokeWidth={2} aria-hidden="true" />
-              This week
-              {t.goal && (
-                <button type="button" onClick={() => setPicking(true)} className="ml-auto rounded text-ink-3 underline underline-offset-4 hover:text-ink">
-                  Change goal
-                </button>
-              )}
-            </p>
-            {t.goal ? (
-              <>
-                <p className="mt-1.5 flex items-baseline gap-2 text-[0.9375rem] font-medium">
-                  <span className="flex-1">{goalDone ? 'Goal reached. You earned a freeze.' : `${t.goal - t.points} points to go`}</span>
-                  <span className="tnum text-sm font-normal text-ink-2">
-                    {t.points} of {t.goal}
-                  </span>
-                </p>
-                <Bar have={t.points} of={t.goal} />
-              </>
-            ) : (
-              <>
-                <p className="mt-1.5 text-[0.9375rem]">
-                  <span className="tnum font-medium">{t.points} points</span> so far. Reach a goal and you earn a streak freeze.
-                </p>
-                <Button size="sm" className="mt-3" onClick={() => setPicking(true)}>
-                  Pick a weekly goal
+          <section aria-label="Your version" className={card}>
+            <div className="flex items-center gap-3">
+              <p className="font-code text-[1.75rem] leading-none font-semibold tracking-[-0.05em] text-accent">{v.label}</p>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[0.9375rem] leading-snug font-medium">Your version</h2>
+              </div>
+              {v.major > 0 && (
+                <Button size="sm" onClick={t.onPlay} icon={<Play className="size-3.5" fill="currentColor" strokeWidth={2} />}>
+                  Play
                 </Button>
-              </>
-            )}
+              )}
+            </div>
+            <Bar have={v.of - v.left} of={v.of} />
+            <p className="mt-2 text-sm text-ink-2">{v.left ? `${v.left} ${v.left === 1 ? 'lesson' : 'lessons'} to ${v.major + 1}.0, ${v.major ? 'and a better game' : 'your first game'}` : 'The full version of your game'}</p>
           </section>
         )}
+        {t.snow && !fresh && <SnowRow n={t.snow.n} added={false} onOpen={t.snow.onOpen} />}
 
         {(!fresh || linked) && <Friends />}
         {!fresh && <Reminder />}
@@ -166,30 +158,6 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
           )}
         </div>
       )}
-
-      <Sheet open={picking} onClose={() => setPicking(false)} title="Your weekly goal" about={`A finished part is ${PTS.part} points, and there are ${PARTS} in a lesson. Reach your goal and you earn a streak freeze, which covers a day you miss.`}>
-        <div className="flex flex-col gap-2.5">
-          {GOALS.map((g) => (
-            <button
-              key={g.n}
-              type="button"
-              aria-pressed={t.goal === g.n}
-              onClick={() => {
-                track('goal:pick', String(g.n));
-                t.onGoal(g.n);
-                setPicking(false);
-              }}
-              className={`press flex items-center gap-3 rounded-xl border px-4 py-3 text-left ${t.goal === g.n ? 'border-accent bg-hl' : 'border-line-strong bg-surface-2 hover:border-ink-3'}`}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block font-medium">{g.name}</span>
-                <span className="block text-sm text-ink-2">{g.sub}</span>
-              </span>
-              <span className="tnum text-[0.9375rem] text-ink-2">{g.n} points</span>
-            </button>
-          ))}
-        </div>
-      </Sheet>
     </aside>
   );
 }

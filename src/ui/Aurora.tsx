@@ -13,10 +13,11 @@ const BLOBS = [
   { c: '#93C5FD', x: '45%', y: '85%', s: '34vmax', d: '9s', a: 'aurora-c', h: '21s' },
 ];
 
-export function Aurora({ children, className = '' }: { children?: ReactNode; className?: string }) {
+/** full: it fills the screen, so there is no page under it to fade into. */
+export function Aurora({ children, className = '', full }: { children?: ReactNode; className?: string; full?: boolean }) {
   return (
     <section
-      className={`aurora-live relative isolate overflow-hidden text-[#111] ${className}`}>
+      className={`aurora-live relative isolate overflow-clip text-[#111] ${className}`}>
       <div className="aurora-field absolute inset-0 -z-10" aria-hidden="true">
         {BLOBS.map((b, i) => (
           <span
@@ -42,7 +43,7 @@ export function Aurora({ children, className = '' }: { children?: ReactNode; cla
       {/* fine grain so the gradient doesn't band */}
       <div className="aurora-grain pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
       {/* fade into the page at the bottom */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-[#111]/25" aria-hidden="true" />
+      {!full && <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-[#111]/25" aria-hidden="true" />}
       {children}
     </section>
   );

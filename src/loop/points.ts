@@ -1,14 +1,9 @@
-// Points, the weekly goal, the daily quest and streak freezes. Points are only ever for finished work, and they buy one
-// real thing: reaching the week's goal, or opening a unit's chest, puts a streak freeze in the bank (three at most).
+// Points, the daily quest and streak freezes. Points are only ever for finished work. Opening a unit's chest, or
+// reaching a streak goal, puts a streak freeze in the bank (three at most).
 import type { ConceptId, Progress, Tally } from '../types';
 import { dayKey } from './daily';
 
-export const PTS = { part: 10, clean: 5, write: 10, set: 10, extra: 10, quest: 20, chest: 20 } as const;
-export const GOALS = [
-  { n: 50, name: 'Easy', sub: 'a part on most days' },
-  { n: 100, name: 'Steady', sub: 'a part or two a day' },
-  { n: 200, name: 'All in', sub: 'about a lesson a day' },
-] as const;
+export const PTS = { part: 10, clean: 5, write: 10, set: 10, extra: 10, quest: 20 } as const;
 /** Streak lengths that get a moment of their own. */
 export const MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 export const isMilestone = (n: number) => MILESTONES.includes(n);
@@ -31,7 +26,6 @@ export function weekPoints(p: Progress, day: string = dayKey()): number {
   return n;
 }
 export const totalPoints = (p: Progress) => Object.values(p.tally ?? {}).reduce((n, t) => n + t.pts, 0);
-export const withGoal = (p: Progress, n: number): Progress => ({ ...p, goal: { n, at: Date.now() }, updatedAt: Date.now() });
 
 // ---------- the daily quest ----------
 
@@ -66,7 +60,7 @@ export interface Earned {
   answer?: boolean;
 }
 
-/** Adds what was just done to today, and pays out the quest and the week's freeze the moment they are reached. */
+/** Adds what was just done to today, and pays out the quest the moment it is reached. */
 export function earn(p: Progress, e: Earned, day: string = dayKey()): Progress {
   const t: Tally = { ...tallyOf(p, day) };
   t.pts += e.pts ?? 0;
@@ -83,28 +77,21 @@ export function earn(p: Progress, e: Earned, day: string = dayKey()): Progress {
     t.quest = true;
     t.pts += PTS.quest;
   }
-  let out: Progress = { ...p, tally: { ...p.tally, [day]: t }, updatedAt: Date.now() };
-  const key = `week-${weekStart(day)}`;
-  if (out.goal && !out.freezes?.[key] && weekPoints(out, day) >= out.goal.n) out = { ...out, freezes: { ...out.freezes, [key]: day } };
-  return out;
+  return { ...p, tally: { ...p.tally, [day]: t }, updatedAt: Date.now() };
 }
 
 /** What changed between two copies of today, for the little pop-up that says so. */
-export function news(before: Progress, after: Progress, day: string = dayKey()): { quest?: Quest; week?: boolean } {
-  const key = `week-${weekStart(day)}`;
-  return {
-    quest: !tallyOf(before, day).quest && tallyOf(after, day).quest ? questFor(day) : undefined,
-    week: !before.freezes?.[key] && !!after.freezes?.[key],
-  };
+export function news(before: Progress, after: Progress, day: string = dayKey()): { quest?: Quest } {
+  return { quest: !tallyOf(before, day).quest && tallyOf(after, day).quest ? questFor(day) : undefined };
 }
 
 // ---------- a unit's chest ----------
 
 export const chestKey = (c: ConceptId) => `unit-${c}`;
 export const chestOpened = (p: Progress, c: ConceptId) => !!p.freezes?.[chestKey(c)];
-export function openChest(p: Progress, c: ConceptId, day: string = dayKey()): Progress {
+export function openChest(p: Progress, c: ConceptId, pts: number, day: string = dayKey()): Progress {
   if (chestOpened(p, c)) return p;
-  return earn({ ...p, freezes: { ...p.freezes, [chestKey(c)]: day } }, { pts: PTS.chest }, day);
+  return earn({ ...p, freezes: { ...p.freezes, [chestKey(c)]: day } }, { pts }, day);
 }
 
 /** The days freezes were earned on, for the streak. */

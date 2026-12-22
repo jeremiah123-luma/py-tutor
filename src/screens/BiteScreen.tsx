@@ -3,7 +3,7 @@
 // never red, costs nothing, and comes back once at the end of the part.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Snowflake, Star, Target, X } from 'lucide-react';
+import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Star, Target, X } from 'lucide-react';
 import type { Concept, DrillQuestion, Lesson, RunResult, WalkNote } from '../types';
 import { checkShort, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartKept, type PartScore } from '../loop/bites';
 import { askTutor, CapError } from '../loop/api';
@@ -20,7 +20,8 @@ import { Pip, type PipPose } from '../ui/Pip';
 import { SideTutor } from '../ui/SideTutor';
 import { rich } from '../ui/SlideDeck';
 import { Week } from '../ui/Week';
-import { isMilestone, nextMilestone, PTS } from '../loop/points';
+import { nextMilestone, PTS } from '../loop/points';
+import { SnowRow, YourCode } from '../moments/YourCode';
 import { lessonArt, type LessonArt as Art } from '../curriculum/art';
 import { sceneFor } from '../curriculum/scenes';
 import { guessFor, STOPS } from '../curriculum/guesses';
@@ -46,7 +47,11 @@ export interface BiteProps {
   doneToday: boolean;
   week: { day: string; letter: string; state: 'done' | 'frozen' | 'open' }[];
   /** what this part earned, and how today's quest and the bank of streak freezes stand now */
-  earned: { pts: number; quest?: { title: string; have: number; of: number; justDone: boolean }; freeze?: boolean };
+  earned: { pts: number; quest?: { title: string; have: number; of: number; justDone: boolean }};
+  /** the last part: what they wrote in this lesson, and running it */
+  mine?: { code: string; run: () => Promise<RunResult> };
+  /** Snow days: the piece this part added, and how many there are now */
+  snow?: { n: number; added: boolean; onOpen: () => void };
   /** files the lesson's example reads */
   files?: Record<string, string>;
   run: (code: string, files?: Record<string, string>) => Promise<RunResult>;
@@ -858,7 +863,6 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
   const finished = p.part >= PARTS;
   const grew = !p.doneToday;
   const who = p.name ? `, ${p.name}` : '';
-  const big = grew && isMilestone(p.streak);
   const nextBig = nextMilestone(p.streak);
   // Enter goes on, but the page stays at the top: a plain autoFocus scrolled Pip off a phone's screen
   const go = useRef<HTMLButtonElement>(null);
@@ -876,21 +880,14 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
   }, [ticked]);
   const pop = (i: number) => ({ initial: reduce ? false : ({ y: 16, opacity: 0 } as const), animate: { y: 0, opacity: 1 }, transition: { delay: 0.2 + i * 0.09, duration: 0.45, ease: EASE } });
   return (
-    <Aurora className="bite-done grid min-h-dvh place-items-center px-5 py-6">
+    <Aurora full className="bite-done grid min-h-dvh place-items-center px-5 py-6">
       <div className="mx-auto flex w-full max-w-[27rem] flex-col items-center gap-4 text-center lg:max-w-[30rem] lg:gap-6" role="status">
         <motion.div initial={reduce ? false : { scale: 0.6, y: 30, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.4 }}>
-          {big ? (
-            <div className="milestone">
-              <Flame className="milestone-flame" strokeWidth={1.25} aria-hidden="true" />
-              <span className="tnum milestone-n">{p.streak}</span>
-            </div>
-          ) : (
-            <Pip pose={finished ? 'win' : p.part === 1 ? 'cheer' : 'proud'} size={168} className="bite-done-pip" />
-          )}
+          <Pip pose={finished ? 'win' : p.part === 1 ? 'cheer' : 'proud'} size={finished && p.mine ? 140 : 168} className="bite-done-pip" />
         </motion.div>
         <div>
           <p className="text-[0.9375rem] font-medium text-[#3a3340]">{p.lesson.title}</p>
-          <h1 className="mt-1 font-voice text-[2.5rem] leading-[1.04] lg:text-[3.25rem]">{big ? `${p.streak} days in a row${who}!` : finished ? `Lesson done${who}!` : p.part === 1 ? `You get it${who}!` : `Part ${p.part} of ${PARTS} done`}</h1>
+          <h1 className="mt-1 font-voice text-[2.5rem] leading-[1.04] lg:text-[3.25rem]">{finished ? `Lesson done${who}!` : p.part === 1 ? `You get it${who}!` : `Part ${p.part} of ${PARTS} done`}</h1>
           {finished && p.perfect && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#111] px-3 py-1 text-sm font-medium text-[#fcd34d]">
               <Star className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" /> Perfect Quick check
@@ -913,10 +910,16 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
               </div>
             ))}
           </dl>
-          <div className="mt-4 flex justify-center border-t border-line pt-4">
-            <Week week={p.week} />
-          </div>
-          {q && (
+          {finished && p.mine ? (
+            <div className="mt-3">
+              <YourCode {...p.mine} />
+            </div>
+          ) : (
+            <div className="mt-4 flex justify-center border-t border-line pt-4">
+              <Week week={p.week} />
+            </div>
+          )}
+          {q && !(finished && p.mine && q.have >= q.of && !q.justDone) && (
             <div className="mt-4 border-t border-line pt-4 text-left">
               <p className="flex items-center gap-2 text-[0.9375rem]">
                 {q.have >= q.of ? <Check className="size-4 shrink-0 text-ok" strokeWidth={3} aria-hidden="true" /> : <Target className="size-4 shrink-0 text-accent" strokeWidth={2.25} aria-hidden="true" />}
@@ -935,14 +938,12 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
             </div>
           )}
         </motion.div>
-        {p.earned.freeze ? (
-          <p className="flex items-center justify-center gap-1.5 text-[0.9375rem] font-medium">
-            <Snowflake className="size-4" strokeWidth={2.25} aria-hidden="true" /> Weekly goal reached. You earned a streak freeze.
-          </p>
+        {p.snow ? (
+          <SnowRow {...p.snow} />
         ) : (
-          grew && !big && <p className="text-[0.9375rem] text-[#3a3340]">{p.streak <= 2 || !nextBig ? 'One part a day keeps it going. One missed day a week is forgiven.' : `${nextBig - p.streak === 1 ? '1 more day' : `${nextBig - p.streak} more days`} to a ${nextBig}-day streak.`}</p>
+          grew && <p className="text-[0.9375rem] text-[#3a3340]">{p.streak <= 2 || !nextBig ? 'One part a day keeps it going. One missed day a week is forgiven.' : `${nextBig - p.streak === 1 ? '1 more day' : `${nextBig - p.streak} more days`} to a ${nextBig}-day streak.`}</p>
         )}
-        <motion.div {...pop(1)} className="flex w-full flex-col gap-2">
+        <motion.div {...pop(1)} className={`flex w-full flex-col gap-2 ${p.guest ? '' : 'bite-done-go'}`}>
           <button ref={go} type="button" onClick={p.onNext} className="sun-go flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl text-base font-semibold">
             <Play className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" />
             {p.guest ? 'Save my streak' : finished ? 'Next lesson' : p.part + 1 === WRITE_PART ? 'Now write it yourself' : `Next part: ${PART_NAMES[p.part]}`}
@@ -954,7 +955,7 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
             ) : (
               <>
                 <Home className="size-4" strokeWidth={1.75} aria-hidden="true" />
-                Back to my path
+                <span>Back to my path</span>
               </>
             )}
           </button>

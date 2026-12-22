@@ -1,7 +1,7 @@
 // Merging progress from two devices (or an old tab and a new one). Used by the Worker on every save and by the
 // app when it loads, so nothing earned anywhere is ever lost: mastery and the typed pass are kept if either side
 // has them, and the side with more attempts on a lesson has the newer streak.
-import type { LoopStep, Progress, QuizScore, Spot, SubskillProgress, Tally } from '../types';
+import type { LoopStep, Program, Progress, QuizScore, Spot, SubskillProgress, Tally } from '../types';
 import { betterQuiz } from './quizScore';
 import { CONCEPT_IDS, emptyConcepts } from '../curriculum/ids';
 
@@ -100,9 +100,13 @@ export function cleanProgress(v: unknown): Progress {
       (out.tally ??= {})[k] = t;
     });
   }
-  if (o.goal && count(o.goal.n, 1000) >= 10) out.goal = { n: count(o.goal.n, 1000), at: time(o.goal.at) };
+  if (o.aim && count(o.aim.n, 366) >= 2) out.aim = { n: count(o.aim.n, 366), at: time(o.aim.at) };
+  for (const [k, v] of entries(o.shown, 200)) if (v === true) (out.shown ??= {})[k] = true;
+  const prog = (x: any): Program | null => (x && typeof x.code === 'string' && x.code.trim() && typeof x.key === 'string' && /^[\w-]{1,30}\/[\w-]{1,40}$/.test(x.key) ? { code: x.code.slice(0, PROGRAM_MAX), key: x.key, at: time(x.at) } : null);
+  const first = prog(o.programs?.first), last = prog(o.programs?.last);
+  if (first && last) out.programs = { first, last };
   if (o.freezes && typeof o.freezes === 'object')
-    for (const [k, v] of Object.entries(o.freezes).sort(([, a], [, b]) => String(b).localeCompare(String(a))).slice(0, 120)) if (/^(unit|week)-[\w-]{1,30}$/.test(k) && typeof v === 'string' && DAY.test(v)) (out.freezes ??= {})[k] = v;
+    for (const [k, v] of Object.entries(o.freezes).sort(([, a], [, b]) => String(b).localeCompare(String(a))).slice(0, 120)) if (/^(unit|week|aim)-[\w-]{1,30}$/.test(k) && typeof v === 'string' && DAY.test(v)) (out.freezes ??= {})[k] = v;
   const l = o.last;
   if (l && CONCEPTS.includes(l.concept) && typeof l.subskill === 'string' && l.subskill.length <= 40 && LOOP_STEPS.has(l.step))
     out.last = { concept: l.concept, subskill: l.subskill, step: l.step };
@@ -173,8 +177,13 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
     if (x.run !== y.run) t.run = ((y.right ?? 0) >= (x.right ?? 0) && b.updatedAt >= a.updatedAt ? y.run : x.run) ?? 0;
     (out.tally ??= {})[k] = t;
   }
-  const goal = a.goal && b.goal ? (b.goal.at >= a.goal.at ? b.goal : a.goal) : (a.goal ?? b.goal);
-  if (goal) out.goal = goal;
+  const aim = a.aim && b.aim ? (b.aim.at >= a.aim.at ? b.aim : a.aim) : (a.aim ?? b.aim);
+  if (aim) out.aim = aim;
+  for (const k of new Set([...Object.keys(a.shown ?? {}), ...Object.keys(b.shown ?? {})])) (out.shown ??= {})[k] = true;
+  if (a.programs || b.programs) {
+    const x = a.programs ?? b.programs!, y = b.programs ?? a.programs!;
+    out.programs = { first: x.first.at <= y.first.at ? x.first : y.first, last: y.last.at >= x.last.at ? y.last : x.last };
+  }
   // a freeze is earned once, on the first day either side has for it
   for (const k of new Set([...Object.keys(a.freezes ?? {}), ...Object.keys(b.freezes ?? {})])) (out.freezes ??= {})[k] = [own(a.freezes, k), own(b.freezes, k)].filter((d): d is string => !!d).sort()[0]!;
   for (const f of ['misses', 'qstars', 'slips'] as const) {
@@ -187,5 +196,7 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   return out;
 }
 
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts', 'tally', 'goal', 'freezes'] as const;
+/** Longer programs are cut here, so an account stays small. */
+export const PROGRAM_MAX = 2000;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts', 'tally', 'freezes', 'aim', 'shown', 'programs'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

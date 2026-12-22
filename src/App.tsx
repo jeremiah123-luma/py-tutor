@@ -43,10 +43,15 @@ import { quizHelp } from './loop/quizHelp';
 import type { ExamProblem } from './types';
 import { MarksContext } from './ui/marks';
 import { BiteScreen } from './screens/BiteScreen';
+import { AimPick, Chest, Days, Lit, Picture, SnowDay, VersionUp } from './moments/Moments';
+import { GameScreen } from './moments/GameScreen';
+import { aimNow, aimsFrom, chestFor, CHESTS, markShown, meetAim, momentKey, nextMoment, SNOW, snowPieces, version, winter, withAim, type Moment } from './moments/rules';
+import { loadChest } from './pip/props';
+import { PROGRAM_MAX } from './loop/mergeProgress';
 import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart, type PartKept } from './loop/bites';
 import { isPerfect } from './loop/quizScore';
 import { dayKey, streak, week } from './loop/daily';
-import { PTS, chestOpened, earn, frozenBank, news, openChest, questFor, tallyOf, totalPoints, weekPoints, withGoal, type Earned } from './loop/points';
+import { PTS, chestOpened, earn, frozenBank, news, openChest, questFor, tallyOf, totalPoints, type Earned } from './loop/points';
 import { openedWith } from './loop/links';
 import { remindOffHere } from './loop/remind';
 import { PasswordSheet } from './ui/Recovery';
@@ -83,7 +88,7 @@ import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
 import { track, trackingOn } from './loop/track';
 import { clearGuest, loadGuest, withGuest } from './loop/guest';
 
-type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final' | 'bite';
+type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final' | 'bite' | 'moment' | 'game';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
 /** Quick check questions from the earlier topics: the practice test mixes in a few, so earlier topics stay fresh. */
@@ -238,7 +243,6 @@ export default function App() {
       setProgress(next);
       if (quiet) return;
       if (got.quest) toast.success(`Daily quest done, +${PTS.quest} points`, { description: got.quest.title });
-      if (got.week) toast.success('Weekly goal reached', { description: 'You earned a streak freeze. It covers a day you miss.' });
     },
     [setProgress],
   );
@@ -562,6 +566,35 @@ export default function App() {
     else if (done + 1 === WRITE_PART) openWrite(concept, index);
     else openBite(concept, index, done + 1);
   };
+  // The big moments: after a finished part, at most one of them on the way to wherever they were going.
+  const [moment, setMoment] = useState<{ m: Moment; pieces?: number; go: () => void } | null>(null);
+  const [game, setGame] = useState<{ n: number; back: () => void } | null>(null);
+  const showMoment = (m: Moment, go: () => void) => {
+    track(`moment:${m.kind}`);
+    if (m.kind === 'chest') loadChest();
+    if (m.kind === 'version') runner();
+    stopEverything();
+    // reaching a goal pays whether or not they stay to see it
+    if (m.kind === 'aim-met') setProgress(meetAim(progressRef.current));
+    setMoment({ m, go });
+    setScreen('moment');
+    window.scrollTo(0, 0);
+  };
+  /** Leave a finished part: by way of a moment, if one is due. */
+  const leave = (go: () => void) => {
+    const p = progressRef.current, s = streak(p.days, undefined, frozenBank(p));
+    const m = nextMoment(p, CONCEPTS, { streak: s.count, doneToday: s.doneToday });
+    if (m) showMoment(m, go);
+    else go();
+  };
+  const playGame = (n: number, back: () => void) => {
+    track('game:play', String(n));
+    runner();
+    stopEverything();
+    setGame({ n, back });
+    setScreen('game');
+    window.scrollTo(0, 0);
+  };
   // Practice opened from the cheat sheet goes back to the cheat sheet; from anywhere else, back to Home.
   const [practiceFrom, setPracticeFrom] = useState<'home' | 'cheat'>('home');
   const [cheatRestore, setCheatRestore] = useState(false);
@@ -618,7 +651,10 @@ export default function App() {
   useEffect(() => {
     if (!passedStep || !session) return;
     const p = withPart(progressRef.current, session.concept.id, session.lesson.subskill, WRITE_PART);
-    if (p !== progressRef.current) award(p, { pts: PTS.write, parts: 1, code: 1 });
+    if (p === progressRef.current) return;
+    // their first program and their latest one stay with the account, for their profile
+    const mine = { code: session.state.code.slice(0, PROGRAM_MAX), key: `${session.concept.id}/${session.lesson.subskill}`, at: Date.now() };
+    award({ ...p, programs: { first: p.programs?.first ?? mine, last: mine } }, { pts: PTS.write, parts: 1, code: 1 });
   }, [passedStep, session, award]);
 
   const nextSkill = () => {
@@ -786,6 +822,7 @@ export default function App() {
 
   const dayNow = streak(progress.days, undefined, frozenBank(progress));
   const quest = questFor(today);
+  const firstName = account?.name?.trim().split(/\s+/)[0];
   const doneCount = CONCEPTS.reduce((n, c) => n + doneIn(progress, c), 0);
   const lessonCount = CONCEPTS.reduce((n, c) => n + c.lessons.length, 0);
   const profile = {
@@ -943,17 +980,17 @@ export default function App() {
             away: awayDays(progress.days, today),
             freezes: dayNow.bank,
             quest: { title: quest.title, have: quest.have(tallyOf(progress, today)), of: quest.of },
-            points: weekPoints(progress, today),
-            goal: progress.goal?.n,
-            onGoal: (n) => award(withGoal(progressRef.current, n), {}),
+            aim: aimNow(progress)?.n,
+            onAim: () => showMoment({ kind: 'aim', after: progress.aim?.at ?? 0 }, goHome),
+            version: version(progress, CONCEPTS),
+            onPlay: () => playGame(version(progress, CONCEPTS).major, goHome),
+            snow: winter() ? { n: snowPieces(progress), onOpen: () => showMoment({ kind: 'snow' }, goHome) } : undefined,
             onOpen: () => openStone(cont.concept, cont.index),
           }}
           opened={CONCEPTS.filter((c) => chestOpened(progress, c.id)).map((c) => c.id)}
           onChest={(id) => {
             if (chestOpened(progressRef.current, id)) return;
-            track('chest:open', id);
-            setProgress(openChest(progressRef.current, id));
-            toast.success(`+${PTS.chest} points and a streak freeze`, { description: `You finished ${conceptMap[id]!.title}.` });
+            showMoment({ kind: 'chest', unit: id }, goHome);
           }}
           review={toReview.length}
           onReview={openReview}
@@ -1183,9 +1220,18 @@ export default function App() {
               earned={{
                 pts: Math.max(0, tally.pts - tallyOf(was, today).pts),
                 quest: { title: quest.title, have: Math.min(quest.of, quest.have(tally)), of: quest.of, justDone: !!tally.quest && !tallyOf(was, today).quest },
-                freeze: news(was, progress, today).week,
               }}
-              name={account?.name?.trim().split(/\s+/)[0]}
+              mine={(() => {
+                const code = passedStore(account?.id ?? '', concept.id, lesson.subskill).load();
+                const typed = sampleInputFor(lesson);
+                return code?.trim() ? { code, run: () => runner().run(code, typed ? typed.split('\n') : [], runFilesFor(lesson, 'doit'), false) } : undefined;
+              })()}
+              snow={
+                winter() && partsDone(progress, concept.id, lesson.subskill) >= bite.part
+                  ? { n: snowPieces(progress), added: snowPieces(progress) > snowPieces(was), onOpen: () => showMoment({ kind: 'snow' }, () => (bite.part < PARTS ? openStone(concept.id, bite.index) : goHome())) }
+                  : undefined
+              }
+              name={firstName}
               perfect={isPerfect(progress.quiz?.[concept.id]?.[lesson.subskill])}
               questions={questions}
               warmup={warm}
@@ -1216,19 +1262,87 @@ export default function App() {
                 if (isNew) award(p, { pts: PTS.part + (clean ? PTS.clean : 0), parts: 1, clean: clean ? 1 : 0 }, true);
                 else setProgress(p);
               }}
-              onNext={() => {
-                if (bite.part + 1 === WRITE_PART) openWrite(concept.id, bite.index);
-                else if (bite.part < PARTS) openBite(concept.id, bite.index, bite.part + 1);
-                else {
-                  const n = nextLesson(progressRef.current);
-                  openStone(n.concept, n.index);
-                }
-              }}
-              onExit={goHome}
+              onNext={() =>
+                leave(() => {
+                  if (bite.part + 1 === WRITE_PART) openWrite(concept.id, bite.index);
+                  else if (bite.part < PARTS) openBite(concept.id, bite.index, bite.part + 1);
+                  else {
+                    const n = nextLesson(progressRef.current);
+                    openStone(n.concept, n.index);
+                  }
+                })
+              }
+              // closed half-way there is nothing to celebrate
+              onExit={() => (partsDone(progressRef.current, concept.id, lesson.subskill) >= bite.part && partsDone(biteFrom.current, concept.id, lesson.subskill) < bite.part ? leave(goHome) : goHome())}
             />
           </Reveal>
         );
       })()}
+
+      {screen === 'moment' && moment && (() => {
+        const { m, go } = moment;
+        const next = () => {
+          setProgress(markShown(progressRef.current, momentKey(m)));
+          go();
+        };
+        return (
+          <Reveal key={`moment-${momentKey(m)}`}>
+            {m.kind === 'lit' ? (
+              <Lit name={firstName} onNext={next} />
+            ) : m.kind === 'chest' ? (
+              <ChestMoment
+                key={m.unit}
+                title={conceptMap[m.unit]!.title}
+                now={chestFor(progress, CONCEPTS, m.unit)}
+                onOpen={(level) => {
+                  track('chest:open', m.unit);
+                  award(openChest(progressRef.current, m.unit, CHESTS[level].pts), {}, true);
+                }}
+                onNext={next}
+              />
+            ) : m.kind === 'version' ? (
+              <VersionUp
+                n={m.n}
+                name={firstName}
+                onNext={next}
+                onPlay={() => {
+                  setProgress(markShown(progressRef.current, momentKey(m)));
+                  playGame(m.n, go);
+                }}
+              />
+            ) : m.kind === 'aim' ? (
+              <AimPick
+                have={dayNow.count}
+                options={aimsFrom(dayNow.count)}
+                onSkip={next}
+                onPick={(n) => {
+                  track('aim:pick', String(n));
+                  setProgress(withAim(progressRef.current, n));
+                  next();
+                }}
+              />
+            ) : m.kind === 'aim-met' || m.kind === 'milestone' ? (
+              <Days n={m.n} met={m.kind === 'aim-met'} name={firstName} onNext={next} />
+            ) : m.kind === 'picture' ? (
+              <Picture n={m.n} onNext={next} />
+            ) : (
+              <SnowDay pieces={snowPieces(progress)} onNext={snowPieces(progress) >= SNOW.length ? next : go} />
+            )}
+          </Reveal>
+        );
+      })()}
+
+      {screen === 'game' && game && (
+        <Reveal key={`game-${game.n}`}>
+          <GameScreen
+            n={game.n}
+            run={(code, answers, files) => runner().run(code, answers, files, false)}
+            files={saved<Record<string, string>>(`py-tutor.game.${account?.id ?? ''}.${game.n}`).load() ?? undefined}
+            onFiles={(f) => saved<Record<string, string>>(`py-tutor.game.${account?.id ?? ''}.${game.n}`).save(f)}
+            onBack={game.back}
+          />
+        </Reveal>
+      )}
 
       {screen === 'final' && extraSet && extraTrace && (() => {
         const mine = extraSet === 'mine';
@@ -1425,4 +1539,10 @@ export default function App() {
       </MarksContext.Provider>
     </ProfileContext.Provider>
   );
+}
+
+/** The chest keeps the level it had when it was won: opening it changes nothing on screen but the chest. */
+function ChestMoment({ title, now, onOpen, onNext }: { title: string; now: ReturnType<typeof chestFor>; onOpen: (level: 0 | 1 | 2 | 3) => void; onNext: () => void }) {
+  const [c] = useState(now);
+  return <Chest title={title} {...c} onOpen={() => onOpen(c.level)} onNext={onNext} />;
 }

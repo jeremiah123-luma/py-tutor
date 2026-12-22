@@ -119,6 +119,13 @@ test('a lesson in three parts: the idea, code, questions, and the day counts', a
 
   // ---- part 2: Write it, straight into the editor
   await page.getByRole('button', { name: 'Now write it yourself' }).click();
+  // the first day: their own line lights the streak, and then it carries on to where they were going
+  await expect(page.getByRole('heading', { name: 'Light your streak' })).toBeVisible();
+  await page.getByRole('button', { name: 'Run it' }).click();
+  await expect(page.getByRole('heading', { name: /^Day 1/ })).toBeVisible();
+  await page.waitForTimeout(700);
+  await shot('1-lit');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Check my code' })).toBeVisible();
   await page.waitForTimeout(1500);
   // a reload stays in part 2 of the short lesson, not the whole lesson's six steps
@@ -144,6 +151,10 @@ test('a lesson in three parts: the idea, code, questions, and the day counts', a
   await answer(page, missed.q, true);
   await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await expect(page.getByRole('heading', { name: /^Lesson done/ })).toBeVisible();
+  // the program they wrote in part 2, run again
+  await expect(page.getByText('You wrote this')).toBeVisible();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  await expect(page.locator('.mo-yours p.on')).toBeVisible({ timeout: 30_000 });
   await page.waitForTimeout(900);
   await shot('3-done');
 
