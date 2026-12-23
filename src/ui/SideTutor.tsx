@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { Button } from './primitives';
 import { TutorText } from './Conversation';
 import type { Turn } from '../loop/practiceHelp';
+import { useFocusBack } from './focus';
 import { PipFace } from './Pip';
 import { ChatHello, ChatThinking } from './Glow';
 
@@ -24,6 +25,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }: SideTutorProps) {
   const reduce = useReducedMotion();
+  useFocusBack();
   const [text, setText] = useState('');
   const box = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);

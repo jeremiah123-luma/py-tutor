@@ -213,7 +213,9 @@ export function Intro({ onDone, asked = false }: { onDone: () => void; asked?: b
     if (!soundOn || live || reduce) return;
     const touch = (e: Event) => {
       if ((e.target as HTMLElement | null)?.closest?.('button') || closed.current) return;
-      const space = (e as KeyboardEvent).key === ' ';
+      const key = (e as KeyboardEvent).key;
+      if (key && /^(Tab|Escape|Shift|Control|Alt|Meta|CapsLock)$/.test(key)) return; // finding their way around, or leaving
+      const space = key === ' ';
       if (!startSound() || (e.type === 'keydown' && !space)) return;
       firstTap.current = true;
       setTimeout(() => (firstTap.current = false), 500); // a drag never becomes a click, and mustn't eat the next tap
@@ -310,13 +312,13 @@ export function Intro({ onDone, asked = false }: { onDone: () => void; asked?: b
           aria-pressed={soundOn && live}
           aria-label={soundOn && live ? 'Sound on. Tap to mute.' : 'Turn sound on'}
           className={`press inline-flex h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium focus-visible:outline-current ${soundOn && !live ? 'intro-sound-hint' : ''}`}
-          style={{ background: 'color-mix(in oklab, currentColor 14%, transparent)' }}
+          style={{ background: light ? 'rgb(255 255 255 / 0.55)' : 'rgb(17 17 17 / 0.62)' }}
         >
           {soundOn ? <Volume2 className="size-4" strokeWidth={2} aria-hidden="true" /> : <VolumeX className="size-4" strokeWidth={2} aria-hidden="true" />}
           {/* a phone on its side has no room beside the headline for the word */}
           <span className="[@media(max-height:500px)]:hidden">{soundOn && !live ? 'Tap for sound' : 'Sound'}</span>
         </button>
-        <button type="button" onClick={skip} className="press -mr-2 h-11 rounded-md px-3 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-current">
+        <button type="button" onClick={skip} className="press h-11 rounded-full px-4 text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-current" style={{ background: light ? 'rgb(255 255 255 / 0.55)' : 'rgb(17 17 17 / 0.62)' }}>
           Skip intro
         </button>
       </div>

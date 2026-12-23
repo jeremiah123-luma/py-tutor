@@ -1,6 +1,7 @@
 // First-run tour overlay: dims the page, cuts a rounded hole around the current step's
 // [data-tour] element, and shows a card next to it (docked to the bottom on narrow screens).
 // The positioning math is pure and exported (placeCard, spotlightRect, cardWidth) so it can be tested.
+import { refocus } from './focus';
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
@@ -325,7 +326,8 @@ export function Tour({ steps, screen, onDone }: { steps: TourStep[]; screen: Tou
     const prev = document.activeElement as HTMLElement | null;
     return () => {
       try {
-        prev?.focus?.({ preventScroll: true });
+        if (prev?.isConnected) prev.focus?.({ preventScroll: true });
+        refocus(prev);
       } catch {
         /* element gone */
       }
@@ -333,6 +335,9 @@ export function Tour({ steps, screen, onDone }: { steps: TourStep[]; screen: Tou
   }, []);
   useEffect(() => {
     cardRef.current?.focus({ preventScroll: true });
+    // the menu that opened it hands focus back to its button as it closes: take it again after
+    const t = setTimeout(() => !cardRef.current?.contains(document.activeElement) && cardRef.current?.focus({ preventScroll: true }), 150);
+    return () => clearTimeout(t);
   }, [step?.id]);
 
   // Keyboard: Esc skips, ArrowRight/Enter next, ArrowLeft back.

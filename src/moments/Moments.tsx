@@ -1,4 +1,5 @@
 // The big moments. In every one the student runs a line or two of real Python and it makes the thing happen.
+import { arrowKeys } from '../ui/focus';
 import { useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
 import { aim as aimDraw, chestUp, COUNT_LEN, days, grad, lift, lit, picture, snowScene, thaw, thumb, wakeUp } from './draw';
@@ -45,7 +46,7 @@ export function AimPick({ have, options, onPick, onSkip }: { have: number; optio
       <Stage draw={draw} h={270} ran={r.ran} />
       <Program lines={lines} at={r.ran === undefined ? -1 : r.done ? 2 : 1} />
       {r.at < 0 ? (
-        <div role="radiogroup" aria-label="Days in a row" className="mo-picks">
+        <div role="radiogroup" aria-label="Days in a row" onKeyDown={arrowKeys} className="mo-picks">
           {options.map((o) => (
             <button key={o} type="button" role="radio" aria-checked={o === n} onClick={() => setN(o)} className="mo-pick">
               {o}

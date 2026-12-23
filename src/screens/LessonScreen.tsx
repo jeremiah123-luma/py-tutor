@@ -239,6 +239,7 @@ export function LessonScreen(p: LessonScreenProps) {
         </main>
       ) : defining ? (
         <>
+          <h1 className="sr-only">{lesson.title}</h1>
           <SlideDeck
             eyebrow={`${concept.title.replace(' and objects', '')} · Lesson ${session.lessonIndex + 1} of ${concept.lessons.length}`}
             title={lesson.title}

@@ -48,6 +48,8 @@ export function useScreenReveal<T extends HTMLElement>() {
       const h = el.querySelector<HTMLElement>('h1') ?? el;
       if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
       h.focus({ preventScroll: true });
+      // the account menu hands focus back to its (now hidden) button as it closes: take it again after
+      setTimeout(() => h.isConnected && (!document.activeElement || document.activeElement === document.body) && h.focus({ preventScroll: true }), 150);
     }
     if (!el || reduceMotion()) return;
     const inner = el.querySelector<HTMLElement>(':scope > [data-screen-inner]');

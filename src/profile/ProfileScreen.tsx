@@ -46,8 +46,11 @@ export const programsOf = (p: Progress) => Object.values(p.parts ?? {}).filter((
 
 export function ProfileScreen(p: ProfileProps) {
   const [dressing, setDressing] = useState(false);
+  const was = useRef(false);
   useEffect(() => {
     window.scrollTo(0, 0); // in braces: Chrome returns a promise, and React would run that as clean-up
+    if (was.current && !dressing) document.querySelector<HTMLElement>('.pf-dress')?.focus({ preventScroll: true });
+    was.current = dressing;
   }, [dressing]);
   return dressing ? <Closet {...p} onBack={() => setDressing(false)} /> : <Page {...p} onDress={() => setDressing(true)} />;
 }
@@ -74,7 +77,7 @@ function Page(p: ProfileProps & { onDress: () => void }) {
   return (
     <div className="min-h-dvh pb-16">
       <TopBar crumbs={['Your profile']} onHome={p.onHome} />
-      <div className="pf">
+      <main className="pf">
         <div className="pf-side">
           <Aurora full className="pf-top">
             <Me hat={progress.wear?.hat} />
@@ -178,7 +181,7 @@ function Page(p: ProfileProps & { onDress: () => void }) {
             <p className="pf-key">One star for half a unit, two for all of it, three when every Quick check is perfect.</p>
           </section>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

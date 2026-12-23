@@ -203,6 +203,8 @@ export function ScenePlayer({ steps }: { steps: SceneStep[] }) {
     <figure className="scene-player w-full" aria-label="The idea, acted out">
       <SceneStage step={steps[at]} />
       <figcaption className="mt-4 min-h-[3.1em] text-center text-base leading-snug text-balance text-ink-2">{steps[at].say}</figcaption>
+      {/* read out only when they step through it themselves: playing on its own it would never stop talking */}
+      <p role="status" className="sr-only">{on ? '' : steps[at].say}</p>
       <div className="mt-1 flex items-center justify-center gap-1">
         <button type="button" onClick={() => setOn((o) => !o)} aria-label={on ? 'Pause the picture' : 'Play the picture'} className="press grid size-9 place-items-center rounded-full text-ink-2 hover:bg-surface-2 hover:text-ink">
           {on ? <Pause className="size-4" strokeWidth={2.25} aria-hidden="true" /> : <Play className="size-4" strokeWidth={2.25} aria-hidden="true" />}

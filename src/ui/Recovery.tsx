@@ -1,7 +1,7 @@
 // Everything around a forgotten password: the recovery code card, the "Forgot your password?" page on the sign-in
 // screen (with a code, or by asking for a link), the page a reset link opens, and "Password and recovery code" in the
 // profile menu.
-import { useEffect, useState, type ReactNode } from 'react';
+import { cloneElement, useEffect, useState, type ReactElement } from 'react';
 import { ArrowLeft, Check, Copy, KeyRound } from 'lucide-react';
 import { askForReset, changePassword, checkResetLink, resetWithCode, resetWithLink, type Account } from '../loop/api';
 import { copy } from '../loop/links';
@@ -12,13 +12,17 @@ import { Sheet } from './Sheet';
 export const inputCls =
   'h-12 w-full rounded-md border border-line-strong bg-surface-2 px-4 text-md focus-visible:outline-2 focus-visible:outline-accent aria-[invalid=true]:border-err';
 
-export function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactNode }) {
+export function Field({ id, label, hint, error, children }: { id: string; label: string; hint?: string; error?: string; children: ReactElement<{ 'aria-describedby'?: string }> }) {
+  // told what is wrong, they land on the box to fix
+  useEffect(() => {
+    if (error) document.getElementById(id)?.focus();
+  }, [error, id]);
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[0.9375rem] text-ink-2">
         {label}
       </label>
-      {children}
+      {cloneElement(children, { 'aria-describedby': error ? `${id}-err` : hint ? `${id}-hint` : undefined })}
       {error ? (
         <p id={`${id}-err`} role="alert" className="text-sm text-err">
           {error}
@@ -58,6 +62,7 @@ export function RecoveryCode({ code }: { code: string }) {
         >
           {copied ? 'Copied' : 'Copy'}
         </Button>
+        <span role="status" className="sr-only">{copied ? 'Recovery code copied.' : ''}</span>
       </div>
     </div>
   );

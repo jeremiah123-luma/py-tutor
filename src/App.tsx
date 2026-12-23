@@ -60,6 +60,7 @@ import { remindOffHere } from './loop/remind';
 import { PasswordSheet } from './ui/Recovery';
 import { MixUps, TestMe } from './ui/TestMe';
 import { isMade, madeByNumber, makeProblem, nextLevel } from './loop/made';
+import { refocus } from './ui/focus';
 import { FeedbackScreen } from './screens/FeedbackScreen';
 import { WhatsNewBanner, WhatsNewDialog } from './ui/WhatsNew';
 import { NEWS, newsDue } from './news/items';
@@ -447,6 +448,11 @@ export default function App() {
 
   // A fresh practice test: it opens on its start screen, and the clock starts from there.
   const [drillRun, setDrillRun] = useState(0);
+  /** A practice test with its clock running: leaving it is worth asking about. Its start screen and its results are not. */
+  const testRunning = () => {
+    const d = screen === 'drill' && saved<SavedDrill>(`py-tutor.drill.${account?.id ?? ''}`).load();
+    return !!d && !d.done;
+  };
   const newDrill = () => {
     runner();
     setDrillResume(null);
@@ -886,7 +892,7 @@ export default function App() {
     },
     onAdmin: () => setScreen('admin'),
     onProfile: () => {
-      if (screen === 'drill' && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
+      if (testRunning() && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
       openProfile();
     },
     onOpen: () =>
@@ -918,7 +924,7 @@ export default function App() {
     onReplayTour: () => {
       if (!account) return;
       track('tour:replay');
-      if (screen === 'drill' && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
+      if (testRunning() && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
       resetTour(account.id);
       setAccount((a) => (a ? { ...a, tours: [] } : a));
       void tourReset().catch(() => undefined);
@@ -1519,9 +1525,26 @@ export default function App() {
       </AnimatePresence>
 
       {feedbackOpen && account && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-paper" role="dialog" aria-modal="true" aria-label="Feedback">
-          <FeedbackScreen onBack={() => setFeedbackOpen(false)} context={feedbackContext} backLabel={screen === 'home' ? 'Home' : 'Back'} />
-        </div>
+        <Dialog.Root open onOpenChange={(o) => !o && setFeedbackOpen(false)}>
+          <Dialog.Portal>
+            <Dialog.Content
+              aria-describedby={undefined}
+              onOpenAutoFocus={(e) => {
+                e.preventDefault();
+                (e.currentTarget as HTMLElement).focus();
+              }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                refocus();
+              }}
+              onInteractOutside={(e) => e.preventDefault()}
+              className="fixed inset-0 z-40 overflow-y-auto bg-paper outline-none"
+            >
+              <Dialog.Title className="sr-only">Feedback</Dialog.Title>
+              <FeedbackScreen onBack={() => setFeedbackOpen(false)} context={feedbackContext} backLabel={screen === 'home' ? 'Home' : 'Back'} />
+            </Dialog.Content>
+          </Dialog.Portal>
+        </Dialog.Root>
       )}
 
       <WhatsNewDialog

@@ -12,6 +12,7 @@ import { practiceHelp, type Turn } from '../loop/practiceHelp';
 import { cheerFor } from '../ui/cheer';
 import { Aurora } from '../ui/Aurora';
 import { CodeEditor } from '../ui/CodeEditor';
+import { arrowKeys, useHeadingFocus } from '../ui/focus';
 import { FilePreview } from '../ui/FilePreview';
 import { Halo } from '../ui/Halo';
 import { LessonArt } from '../ui/LessonArt';
@@ -86,6 +87,7 @@ export function BiteScreen(p: BiteProps) {
   const score = useRef({ firstTry: p.kept?.firstTry ?? 0, of: p.kept?.of ?? 0, start: Date.now() - (p.kept?.seconds ?? 0) * 1000, clean: p.kept?.clean ?? ([] as string[]) });
   const [done, setDone] = useState<PartScore | null>(null);
   const item = items[at];
+  const screen = useHeadingFocus<HTMLElement>(at);
 
   const next = () => {
     setVerdict(null);
@@ -230,7 +232,7 @@ export function BiteScreen(p: BiteProps) {
         )}
       </header>
 
-      <main key={at} className="flex min-h-0 flex-1 flex-col">
+      <main key={at} ref={screen} className="flex min-h-0 flex-1 flex-col">
           {item.kind === 'guess' && (
             <TakeGuess
               item={item}
@@ -504,7 +506,11 @@ function Learn({ item, lesson, art, files, run, onNext }: { item: Extract<BiteIt
         bare={item.about === 'catch'}
         head={
           <>
-            <p className="text-sm font-medium text-accent">{idea ? lesson.title : item.texts.every(isTerms) ? 'What it’s called' : ABOUT[item.about]}</p>
+            {idea ? (
+              <p className="text-sm font-medium text-accent">{lesson.title}</p>
+            ) : (
+              <h1 className="text-sm font-medium text-accent">{item.texts.every(isTerms) ? 'What it’s called' : ABOUT[item.about]}</h1>
+            )}
             {idea ? (
               <>
                 <h1 className="font-voice text-[1.5rem] leading-[1.22] font-medium text-pretty lg:text-[2.25rem] lg:leading-[1.18]">{rich(lead!)}</h1>
@@ -605,6 +611,14 @@ function wrongLine(given: string, answer: string): string {
   return off.length === 1 ? `Line ${off[0]} is the one that’s off. ` : '';
 }
 
+/** A tile or line that was pressed is gone from where it was: move on to `next`, or to Check once everything is placed. */
+function keepFocus(box: HTMLElement | null, next: string) {
+  requestAnimationFrame(() => {
+    if (document.activeElement && document.activeElement !== document.body && !(document.activeElement as HTMLButtonElement).disabled) return;
+    (box?.querySelector<HTMLElement>(next) ?? document.querySelector<HTMLElement>('.bite-foot .chunky:not(:disabled)'))?.focus({ preventScroll: true });
+  });
+}
+
 const KIND = { predict: 'What does this print?', choice: 'Pick one', 'spot-bug': 'Find the bug' } as const;
 
 function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { kind: 'question' }>; art: Art | null; locked: boolean; onCheck: (given: string | number) => void }) {
@@ -622,12 +636,23 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
   const oneEach = !!tiles && !String(q.answer).includes(' ');
   const given: string | number | null = q.kind !== 'predict' ? pick : useTiles ? (filled ? tilesText(rows.map((r) => r.map((i) => tiles!.bank[i]))) : null) : text.trim() ? text : null;
 
+  // what just moved, for a screen reader; and focus goes to the next thing to press, never nowhere
+  const [said, setSaid] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const takeBack = (i: number) => {
+    setRows((rs) => rs.map((x) => x.filter((j) => j !== i)));
+    setSaid(`${tiles!.bank[i]} taken back.`);
+    keepFocus(box.current, `[data-tile="${i}"]`);
+  };
+
   /** Put a tile on the chosen line. One word a line: the next empty line is chosen for them. */
   const place = (i: number) => {
     const now = rows.map((x, ri) => (ri === row ? [...x, i] : x));
     setRows(now);
     const empty = now.findIndex((x) => !x.length);
     if (oneEach && empty >= 0) setRow(empty);
+    setSaid(`${tiles!.bank[i]} is on line ${row + 1}.${now.every((x) => x.length) ? ' Every line has something on it.' : oneEach && empty >= 0 ? ` Now line ${empty + 1}.` : ''}`);
+    keepFocus(box.current, '[data-tile]:not(:disabled)');
   };
 
   // number keys pick a choice
@@ -663,7 +688,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
         answers={
           <>
         {q.kind !== 'predict' && (
-          <ul className="flex flex-col gap-3" role="radiogroup" aria-label="Answers">
+          <ul className="flex flex-col gap-3" role="radiogroup" aria-label="Answers" onKeyDown={arrowKeys}>
             {q.choices!.map((c, k) => {
               const right = locked && Number(q.answer) === k;
               const wrong = locked && pick === k && !right;
@@ -680,7 +705,8 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
         )}
 
         {useTiles && (
-          <div className="flex flex-col gap-4">
+          <div ref={box} className="flex flex-col gap-4">
+            <p role="status" className="sr-only">{said}</p>
             {rows.length > 1 && <p className="-mb-1.5 text-sm text-ink-2">It prints {rows.length} lines. Tap a line, then the words that go on it.</p>}
             <div className="flex flex-col gap-1.5" aria-label="Your answer">
               {rows.map((r, ri) => (
@@ -689,6 +715,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
                   type="button"
                   onClick={() => setRow(ri)}
                   disabled={locked}
+                  aria-current={ri === row && rows.length > 1 ? 'true' : undefined}
                   aria-label={`Printed line ${ri + 1}${r.length ? `: ${r.map((i) => tiles!.bank[i]).join(' ')}` : ', empty'}`}
                   className={`flex min-h-[3.25rem] w-full flex-wrap items-center gap-2 rounded-xl border border-dashed px-3 py-2 text-left ${ri === row && !locked && rows.length > 1 ? 'border-[var(--unit)]' : 'border-line-strong'}`}
                 >
@@ -701,13 +728,13 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
                       aria-label={`Take back ${tiles!.bank[i]}`}
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (!locked) setRows((rs) => rs.map((x) => x.filter((j) => j !== i)));
+                        if (!locked) takeBack(i);
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
                           e.stopPropagation();
-                          if (!locked) setRows((rs) => rs.map((x) => x.filter((j) => j !== i)));
+                          if (!locked) takeBack(i);
                         }
                       }}
                       className="bite-tile bite-tile-on"
@@ -723,6 +750,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
                 <button
                   key={i}
                   type="button"
+                  data-tile={i}
                   disabled={locked || used.has(i)}
                   onClick={() => place(i)}
                   className={`bite-tile press ${used.has(i) ? 'bite-tile-used' : ''}`}
@@ -794,6 +822,8 @@ function OrderIt({
   const [want, setWant] = useState<RunResult | null>(null);
   const [placed, setPlaced] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState('');
+  const list = useRef<HTMLUListElement>(null);
   const tries = useRef(0);
   useEffect(() => {
     let live = true;
@@ -840,9 +870,12 @@ function OrderIt({
     <>
       <Split
         head={
+          <>
+          <p role="status" className="sr-only">{said}</p>
           <Title over={lesson.title} sub={out ? undefined : want ? 'It should run with no error, the way the example did.' : 'Getting Python ready…'}>
             Put the lines back in order
           </Title>
+          </>
         }
         stage={
           <>
@@ -851,7 +884,7 @@ function OrderIt({
               <ol className="flex min-h-[3.5rem] flex-col gap-2 p-2.5">
                 {placed.map((i) => (
                   <li key={i}>
-                    <button type="button" disabled={locked} onClick={() => setPlaced((x) => x.filter((j) => j !== i))} aria-label={`Take back: ${order.pieces[i].trim()}`} className="bite-line bite-line-on press">
+                    <button type="button" disabled={locked} onClick={() => { setPlaced((x) => x.filter((j) => j !== i)); setSaid('Taken back.'); requestAnimationFrame(() => keepFocus(list.current, `[data-line="${i}"]`)); }} aria-label={`Take back: ${order.pieces[i].trim()}`} className="bite-line bite-line-on press">
                       {order.pieces[i]}
                     </button>
                   </li>
@@ -871,11 +904,11 @@ function OrderIt({
           full ? (
             <p className="text-base text-ink-2">{locked ? 'That’s the whole program.' : 'All in. Check it, or tap a line in the program to take it back.'}</p>
           ) : (
-            <ul className="flex flex-col gap-2.5" role="list" aria-label="Lines to place">
+            <ul ref={list} className="flex flex-col gap-2.5" role="list" aria-label="Lines to place">
               {order.pieces.map((piece, i) =>
                 placed.includes(i) ? null : (
                   <li key={i}>
-                    <button type="button" onClick={() => setPlaced((x) => [...x, i])} className="bite-line press">
+                    <button type="button" data-line={i} onClick={() => { setPlaced((x) => [...x, i]); setSaid(`Line ${placed.length + 1} is ${piece.trim()}.${placed.length + 1 === order.pieces.length ? ' That’s all of them.' : ''}`); keepFocus(list.current, '[data-line]'); }} className="bite-line press">
                       {piece}
                     </button>
                   </li>
@@ -923,7 +956,7 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
   const pop = (i: number) => ({ initial: reduce ? false : ({ y: 16, opacity: 0 } as const), animate: { y: 0, opacity: 1 }, transition: { delay: 0.2 + i * 0.09, duration: 0.45, ease: EASE } });
   return (
     <Aurora full className="bite-done grid min-h-dvh place-items-center px-5 py-6">
-      <div className="mx-auto flex w-full max-w-[27rem] flex-col items-center gap-4 text-center lg:max-w-[30rem] lg:gap-6" role="status">
+      <div className="mx-auto flex w-full max-w-[27rem] flex-col items-center gap-4 text-center lg:max-w-[30rem] lg:gap-6">
         <motion.div initial={reduce ? false : { scale: 0.6, y: 30, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.4 }}>
           {p.part === 1 || (finished && p.perfect) ? (
             <PipSpot id={finished ? 'perfect' : 'bulb'} size={finished && p.mine ? 150 : 180} className="bite-done-spot" />
@@ -931,8 +964,8 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
             <Pip pose={finished ? 'win' : 'proud'} size={finished && p.mine ? 140 : 168} className="bite-done-pip" />
           )}
         </motion.div>
-        <div>
-          <p className="text-[0.9375rem] font-medium text-[#3a3340]">{p.lesson.title}</p>
+        <div role="status">
+          <p className="text-[0.9375rem] font-medium text-[#231c2a]">{p.lesson.title}</p>
           <h1 className="mt-1 font-voice text-[2.5rem] leading-[1.04] lg:text-[3.25rem]">{finished ? `Lesson done${who}!` : p.part === 1 ? (score.of ? `You get it${who}!` : `That’s part one${who}!`) : `Part ${p.part} of ${PARTS} done`}</h1>
           {finished && p.perfect && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#111] px-3 py-1 text-sm font-medium text-[#fcd34d]">
@@ -987,14 +1020,14 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
         {p.snow ? (
           <SnowRow {...p.snow} />
         ) : (
-          grew && <p className="text-[0.9375rem] text-[#3a3340]">{p.streak <= 2 || !nextBig ? 'One part a day keeps it going. One missed day a week is forgiven.' : `${nextBig - p.streak === 1 ? '1 more day' : `${nextBig - p.streak} more days`} to a ${nextBig}-day streak.`}</p>
+          grew && <p className="text-[0.9375rem] text-[#231c2a]">{p.streak <= 2 || !nextBig ? 'One part a day keeps it going. One missed day a week is forgiven.' : `${nextBig - p.streak === 1 ? '1 more day' : `${nextBig - p.streak} more days`} to a ${nextBig}-day streak.`}</p>
         )}
         <motion.div {...pop(1)} className={`flex w-full flex-col gap-2 ${p.guest ? '' : 'bite-done-go'}`}>
           <button ref={go} type="button" onClick={p.onNext} className="sun-go flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl text-base font-semibold">
             <Play className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" />
             {p.guest ? 'Save my streak' : finished ? (p.end ? 'Continue' : 'Next lesson') : p.part + 1 === WRITE_PART ? 'Now write it yourself' : `Next part: ${PART_NAMES[p.part]}`}
           </button>
-          {p.guest && <p className="mt-1 text-[0.9375rem] text-[#3a3340]">Make a free account and pick up right here, on any device.</p>}
+          {p.guest && <p className="mt-1 text-[0.9375rem] text-[#231c2a]">Make a free account and pick up right here, on any device.</p>}
           <button type="button" onClick={p.onExit} className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[0.9375rem] font-medium hover:bg-black/10">
             {p.guest ? (
               'Not yet, show me another lesson'

@@ -248,7 +248,7 @@ function Say({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
     <div className="text-center" aria-live="polite">
       <h1 className="font-voice text-[2.25rem] leading-[1.06] text-balance lg:text-[2.75rem]">{children}</h1>
-      {sub && <p className="mt-3 text-base text-[#3a3340]">{sub}</p>}
+      {sub && <p className="mt-3 text-base text-[#231c2a]">{sub}</p>}
     </div>
   );
 }

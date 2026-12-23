@@ -2,8 +2,8 @@
 // Quick check. Answers lock in once given; the right answer and why show straight after.
 import { capsOff, checkShort, LEVELS } from '../loop/drill';
 import { useMarks } from './marks';
-import { Star } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, Star, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { emojiSrc, KIND_EMOJI, type Cheer } from './cheer';
 import type { DrillQuestion } from '../types';
@@ -33,6 +33,13 @@ export function QuestionCard({
   const locked = !!answered;
   const marks = useMarks();
   const starred = !!marks?.starred(q.id);
+  const verdictBox = useRef<HTMLDivElement>(null);
+  // the choices switch off once one is picked: carry on from the result, not from the top of the page
+  const wasOpen = useRef(!answered);
+  useEffect(() => {
+    if (answered && wasOpen.current && (!document.activeElement || document.activeElement === document.body || (document.activeElement as HTMLButtonElement).disabled)) verdictBox.current?.focus({ preventScroll: true });
+    wasOpen.current = !answered;
+  }, [answered]);
   const answer = useCallback(
     (given: string | number) => {
       marks?.answered(q.id, checkShort(q, given));
@@ -82,7 +89,7 @@ export function QuestionCard({
           </button>
         )}
       </p>
-      {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug xl:text-xl">{q.prompt}</p>}
+      {q.prompt.trim() !== kindLabel ? <h2 className="font-voice text-lg leading-snug xl:text-xl">{q.prompt}</h2> : <h2 className="sr-only">{kindLabel}</h2>}
       <FilePreview files={q.files} caption="The file it reads:" ends />
       {q.code && (
         <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
@@ -139,12 +146,14 @@ export function QuestionCard({
                 <button
                   disabled={locked}
                   onClick={() => answer(k)}
-                  className={`press w-full rounded-lg border px-4 py-3 text-left text-[0.9375rem] xl:px-5 xl:py-3.5 xl:text-base ${tone}`}
+                  className={`press flex w-full items-center rounded-lg border px-4 py-3 text-left text-[0.9375rem] xl:px-5 xl:py-3.5 xl:text-base ${tone}`}
                 >
                   <span className="tnum mr-3 inline-grid size-6 place-items-center rounded-md border border-line-strong text-xs text-ink-3 max-md:hidden" aria-hidden="true">
                     {k + 1}
                   </span>
-                  {c}
+                  <span className="min-w-0 flex-1">{c}</span>
+                  {locked && right && <Check className="ml-3 size-4 shrink-0 text-ok" strokeWidth={2.5} aria-label={picked ? 'your answer, right' : 'the right answer'} />}
+                  {locked && picked && !right && <X className="ml-3 size-4 shrink-0 text-err" strokeWidth={2.5} aria-label="your answer, not right" />}
                 </button>
               </li>
             );
@@ -152,7 +161,7 @@ export function QuestionCard({
         </ul>
       )}
       {answered && (
-        <div className={`relative rounded-lg px-4 py-3 ${answered.correct ? 'bg-nail-bg' : 'bg-fix-bg'} ${answered.correct && cheer ? 'pr-20' : ''}`} role="status" data-correct={answered.correct ? 'true' : 'false'}>
+        <div className={`relative rounded-lg px-4 py-3 outline-none ${answered.correct ? 'bg-nail-bg' : 'bg-fix-bg'} ${answered.correct && cheer ? 'pr-20' : ''}`} role="status" ref={verdictBox} tabIndex={-1} data-correct={answered.correct ? 'true' : 'false'}>
           {answered.correct && cheer ? (
             <>
               <p className="text-md font-semibold tracking-[-0.01em] text-ok">
@@ -186,6 +195,7 @@ export function QuestionCard({
                   : q.kind === 'predict'
                     ? `Not quite${fun ? ' 😅' : '.'} It prints:`
                     : `Not quite${fun ? ' 😅' : '.'}`}
+              {!answered.correct && q.kind !== 'predict' && <span className="sr-only"> The answer is {q.choices?.[Number(q.answer)]}. </span>}
             </p>
           )}
           {!answered.correct && q.kind === 'predict' && (
@@ -248,6 +258,7 @@ export function LevelChip({ level, small = false }: { level: 1 | 2 | 3; small?: 
   return (
     <span
       className={`inline-flex items-center gap-2 rounded-full border border-line-strong bg-surface-2 text-ink-2 ${small ? 'h-6 px-2 text-xs' : 'px-3 py-1 text-sm'}`}
+      role="img"
       aria-label={`Level ${level} of 3: ${name}`}
     >
       <span className="flex items-end gap-[2px]" aria-hidden="true">

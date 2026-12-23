@@ -79,6 +79,9 @@ export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false
     const el = document.getElementById(`cheat-${id}`);
     const header = document.querySelector<HTMLElement>('[data-cheat-header]');
     if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (header?.offsetHeight ?? 0) - 16, behavior: reduce ? 'auto' : 'smooth' });
+    const h = document.getElementById(`cheat-h-${id}`);
+    h?.setAttribute('tabindex', '-1');
+    h?.focus({ preventScroll: true }); // the next Tab starts in the section they chose
     window.setTimeout(() => (jumping.current = false), 900);
   };
 

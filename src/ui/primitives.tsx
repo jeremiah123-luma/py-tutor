@@ -4,9 +4,9 @@ type Variant = 'primary' | 'secondary' | 'ghost';
 type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-ink text-paper hover:bg-white disabled:opacity-40',
-  secondary: 'bg-surface-2 text-ink border border-line-strong hover:border-ink-3 hover:bg-seg-on disabled:text-ink-3',
-  ghost: 'text-ink-2 hover:text-ink hover:bg-surface-2 disabled:text-ink-3',
+  primary: 'bg-ink text-paper hover:bg-white disabled:opacity-40 aria-disabled:opacity-40',
+  secondary: 'bg-surface-2 text-ink border border-line-strong hover:border-ink-3 hover:bg-seg-on disabled:text-ink-3 aria-disabled:text-ink-3',
+  ghost: 'text-ink-2 hover:text-ink hover:bg-surface-2 disabled:text-ink-3 aria-disabled:text-ink-3',
 };
 const sizes: Record<Size, string> = {
   sm: 'h-9 px-3 text-sm gap-1.5 rounded-md',
@@ -24,11 +24,14 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   ref?: Ref<HTMLButtonElement>;
 }
 
-export function Button({ variant = 'secondary', size = 'md', icon, iconEnd, loading, children, className = '', disabled, ...rest }: ButtonProps) {
+export function Button({ variant = 'secondary', size = 'md', icon, iconEnd, loading, children, className = '', disabled, onClick, ...rest }: ButtonProps) {
   return (
     <button
       {...rest}
-      disabled={disabled || loading}
+      disabled={disabled && !loading}
+      // still busy: it ignores a press but keeps focus, so a keyboard user isn't thrown to the top of the page
+      aria-disabled={loading || undefined}
+      onClick={loading ? (e) => e.preventDefault() : onClick}
       aria-busy={loading || undefined}
       className={`press inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap ${variants[variant]} ${sizes[size]} ${className}`}
     >

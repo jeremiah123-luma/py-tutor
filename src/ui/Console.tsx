@@ -184,6 +184,9 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
   const waiting = !!run?.needsInput && !!onAnswerInput;
   return (
     <section aria-label="Console" className="flex min-h-0 flex-col">
+      <p role="status" className="sr-only">
+        {running ? '' : run ? [run.stdout.trim() ? `It printed: ${run.stdout.trim().slice(0, 600)}` : run.error || run.timedOut ? '' : 'It ran and printed nothing.', run.timedOut ? 'It ran for over 3 seconds, so it was stopped.' : waiting ? 'Your program is waiting for you to type something.' : run.error ? `It stopped${run.error.line ? ` on line ${run.error.line}` : ''}. ${run.error.friendly ?? run.error.message}` : ''].filter(Boolean).join(' ') : ''}
+      </p>
       <div role="tablist" className="flex items-center gap-1 border-b border-line px-3">
         {(
           [

@@ -123,6 +123,10 @@ export function SlideDeck({
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const moved = useRef(false);
+  useEffect(() => {
+    moved.current = true;
+  }, []);
   return (
     <section ref={deck} aria-label="Lesson slides" className="relative isolate flex flex-1 flex-col overflow-hidden">
       {/* bands of colour flowing round a dark stage with a lit rim */}
@@ -130,6 +134,7 @@ export function SlideDeck({
       {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}
       <div className={`relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 lg:flex-row ${all ? 'lg:my-9 lg:min-h-0 lg:items-start lg:overflow-y-auto lg:py-4' : 'lg:items-center'}`}>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center">
+        <p role="status" className="sr-only">{moved.current && !all ? slides[i] : ''}</p>
         <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art && !scene ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>
         <h2 className={`mt-2 text-lg text-ink-2 md:text-xl ${art && !scene ? 'max-lg:pr-28' : ''}`}>{title}</h2>
 

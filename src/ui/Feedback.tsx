@@ -199,7 +199,7 @@ export function FeedbackSent({ compact }: { compact?: boolean }) {
         <PipSpot id="sent" size={128} className="shrink-0" />
       )}
       <div className="text-[0.9375rem]">
-        <p className="font-medium">Sent. Thank you.</p>
+        <p ref={(el) => { if (!compact) el?.focus({ preventScroll: true }); }} tabIndex={-1} className="font-medium outline-none">Sent. Thank you.</p>
         <p className="mt-0.5 text-ink-2">We’re working on it as soon as possible.</p>
       </div>
     </div>

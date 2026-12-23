@@ -2,7 +2,7 @@
 // with every frame, variable, and object drawn (and arrows for references).
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowLeftRight, ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Eye, FileText, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { Concept, VizResult } from '../types';
+import type { Concept, VizResult, VizStep, VizValue } from '../types';
 import { TopBar } from '../ui/TopBar';
 import { Button } from '../ui/primitives';
 import { Splitter, usePanelLayout } from '../ui/Splitter';
@@ -67,6 +67,17 @@ function highlight(line: string) {
   return out;
 }
 
+/** A value the way someone would read it out: a list by its items, an object by its type. */
+function spoken(v: VizValue, heap: VizStep['heap'], deep = true): string {
+  if (v[0] !== 'ref') return String(v[1]);
+  const o = heap.find(([id]) => id === v[1])?.[1];
+  if (!o) return 'an object';
+  if (deep && 'items' in o) return `${o.kind} of ${o.items.length + o.more}: ${o.items.map((x) => spoken(x, heap, false)).join(', ') || 'empty'}`;
+  if (deep && o.kind === 'dict') return `dictionary: ${o.pairs.map(([k, x]) => `${spoken(k, heap, false)} to ${spoken(x, heap, false)}`).join(', ') || 'empty'}`;
+  if (deep && o.kind === 'instance') return `${o.label}: ${o.attrs.map(([k, x]) => `${k} ${spoken(x, heap, false)}`).join(', ')}`;
+  return `a ${o.kind}`;
+}
+
 function CodeListing({ code, line, prevLine }: { code: string; line: number | null; prevLine: number | null }) {
   const lines = code.replace(/\n$/, '').split('\n');
   return (
@@ -85,7 +96,7 @@ function CodeListing({ code, line, prevLine }: { code: string; line: number | nu
             <span className="w-7 shrink-0 text-center" aria-hidden="true">
               {next ? <span className="text-accent">➜</span> : just ? <span className="text-ok/80">➜</span> : null}
             </span>
-            <span className="w-7 shrink-0 pr-3 text-right text-ink-3 select-none">{n}</span>
+            <span className="w-9 shrink-0 pr-3 text-right text-ink-3 select-none">{n}</span>
             <span className="whitespace-pre-wrap text-[var(--syn-name)]">{highlight(t)}{'​'}</span>
             {next && <span className="sr-only"> (next line to run)</span>}
             {just && <span className="sr-only"> (line that just ran)</span>}
@@ -193,6 +204,12 @@ export function VisualizeScreen({
 
   const btn = 'press grid size-10 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-35';
 
+  // the button that was pressed is gone or off (Visualize, or the last step): stay with the step controls
+  const slider = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (stepping && (!document.activeElement || document.activeElement === document.body || (document.activeElement as HTMLButtonElement).disabled)) slider.current?.focus({ preventScroll: true });
+  }, [stepping, i]);
+
   const mainRef = useRef<HTMLElement>(null);
   const [layout, setLayout] = usePanelLayout('visualize');
   return (
@@ -253,6 +270,7 @@ export function VisualizeScreen({
                   <button className={btn} onClick={() => setI(0)} disabled={i === 0} aria-label="First step"><ChevronFirst className="size-4" strokeWidth={2} /></button>
                   <button className={btn} onClick={() => move(-1)} disabled={i === 0} aria-label="Back one step"><ChevronLeft className="size-4" strokeWidth={2} /></button>
                   <input
+                    ref={slider}
                     type="range"
                     min={0}
                     max={steps.length - 1}
@@ -264,11 +282,17 @@ export function VisualizeScreen({
                   <button className={btn} onClick={() => move(1)} disabled={i === steps.length - 1} aria-label="Forward one step"><ChevronRight className="size-4" strokeWidth={2} /></button>
                   <button className={btn} onClick={() => setI(steps.length - 1)} disabled={i === steps.length - 1} aria-label="Last step"><ChevronLast className="size-4" strokeWidth={2} /></button>
                 </div>
-                <p className="tnum mt-1 text-sm text-ink-3" aria-live="polite">
+                <div aria-live="polite" aria-atomic="true">
+                <p className="tnum mt-1 text-sm text-ink-3">
                   Step {i + 1} of {steps.length}
                   {res.stopped && ` (stopped after ${res.maxSteps} steps: a loop may never end)`}
                 </p>
                 <p className="mt-1 min-h-[2.75rem] text-[0.9375rem] leading-snug text-ink">{describeStep(step, i)}</p>
+                <p className="sr-only">
+                  {step.frames.at(-1)?.vars.map(([k, v]) => `${k} is ${spoken(v, step.heap)}`).join(', ')}
+                  {step.out && step.out !== steps[i - 1]?.out ? `. Printed so far: ${step.out.trim()}` : ''}
+                </p>
+                </div>
                 {res?.needsInput && i === steps.length - 1
                   ? askInput(i)
                   : step.event === 'error' && res?.error?.friendly && <p className="mt-1 text-sm text-ink-2">{res.error.friendly}</p>}

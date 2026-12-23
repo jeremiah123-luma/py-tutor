@@ -27,6 +27,15 @@ const theme = EditorView.theme({
   '.cm-activeLine': { backgroundColor: 'transparent' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--ink-2)' },
   '&.cm-focused': { outline: 'none' },
+  '&[data-keys]': { position: 'relative' },
+  // drawn over the line numbers, which would hide an outline's left side
+  '&[data-keys]::before': { content: '""', position: 'absolute', inset: '0', zIndex: '6', border: '2px solid var(--accent)', borderRadius: '6px', pointerEvents: 'none' },
+  '&[data-keys]::after': {
+    content: '"Esc, then Tab, to leave"',
+    position: 'absolute', right: '10px', bottom: '8px', zIndex: '6', padding: '3px 9px', borderRadius: '6px', pointerEvents: 'none',
+    backgroundColor: 'var(--surface-2)', color: 'var(--ink-2)', fontFamily: 'var(--font-ui)', fontSize: '13px',
+  },
+  '&[data-keys="out"]::after': { content: '"Now Tab leaves the editor"' },
   '.cm-cursor': { borderLeftColor: 'var(--accent)', borderLeftWidth: '2px' },
   '.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
     backgroundColor: 'color-mix(in oklab, var(--hl) 70%, transparent) !important',
@@ -206,6 +215,37 @@ function lineDecorations(active: number[], dimOthers: boolean): Extension {
   });
 }
 
+// Whether the last thing used was the Tab key: the way out of the editor is shown to someone who tabbed in.
+let tabbed = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => (tabbed = e.key === 'Tab'), true);
+  window.addEventListener('pointerdown', () => (tabbed = false), true);
+}
+
+/** Tab indents, as code needs. Escape hands Tab back to the page, until they type again or leave. */
+const wayOut: Extension = [
+  EditorView.contentAttributes.of({ 'aria-description': 'Tab indents. To leave the editor, press Escape, then Tab.' }),
+  EditorView.domEventHandlers({
+    focus: (_, view) => {
+      if (tabbed) view.dom.dataset.keys = 'in';
+    },
+    blur: (_, view) => {
+      delete view.dom.dataset.keys;
+      view.setTabFocusMode(false);
+    },
+    keydown: (e, view) => {
+      if (e.key === 'Escape') {
+        view.setTabFocusMode(true);
+        view.dom.dataset.keys = 'out';
+      } else if (e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace') {
+        view.setTabFocusMode(false);
+        delete view.dom.dataset.keys;
+      } else if (e.key === 'Tab' && view.dom.dataset.keys !== 'out') view.dom.dataset.keys = 'in';
+      return false;
+    },
+  }),
+];
+
 export interface CodeEditorProps {
   value: string;
   onChange?: (code: string) => void;
@@ -239,10 +279,11 @@ export function CodeEditor({ value, onChange, readOnly, highlightLines = [], foc
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({ 'aria-label': label }),
       lineDecorations(highlightLines, !!focus),
+      ...(readOnly ? [] : [wayOut]),
       ...(canAsk ? [askTab(ask)] : []),
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [key, focus, label, canAsk],
+    [key, focus, label, canAsk, readOnly],
   );
   return (
     <CodeMirror

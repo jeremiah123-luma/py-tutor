@@ -1,6 +1,7 @@
 // Sign in / create account. Real <form>s with the right autocomplete fields so iPhone and Chrome
 // offer to save the username and password, plus passkeys (Face ID / Touch ID).
 import { useEffect, useRef, useState } from 'react';
+import { arrowKeys } from '../ui/focus';
 import { PipSpot } from '../pip/PipSpot';
 import { ArrowLeft, Fingerprint } from 'lucide-react';
 import { Button } from '../ui/primitives';
@@ -158,7 +159,7 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
         </div>
         {forgot && !offer ? <PipSpot id="search" size={128} className="mx-auto mb-3" /> : offer ? <PipSpot id="keep" size={128} className="mx-auto mb-3" /> : naming ? <PipSpot id="tag" name={f.name} size={128} className="mx-auto mb-3" /> : <Pip pose={guest?.done ? 'proud' : 'hello'} size={112} className="mx-auto mb-3" />}
         <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">{guest?.done ? `Keep it going${guest.name ? `, ${guest.name.split(/\s+/)[0]}` : ''}!` : 'Learn Python.'}</h1>
-        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{offer ? 'You’re signed in. Save the code below, then carry on.' : guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : friend ? `${friend} wants to keep a streak with you. Try a lesson or make an account to start it.` : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
+        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#231c2a]">{offer ? 'You’re signed in. Save the code below, then carry on.' : guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : friend ? `${friend} wants to keep a streak with you. Try a lesson or make an account to start it.` : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
         {!offer && (
         <>
         <button type="button" onClick={() => setTrying(true)} className="sun-go mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-xl px-7 text-base font-semibold">
@@ -198,7 +199,7 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
         ) : (
           <>
             {!naming && (
-            <div role="tablist" aria-label="Account" className="mb-5 grid grid-cols-2 rounded-lg bg-surface-2 p-1">
+            <div role="tablist" aria-label="Account" onKeyDown={arrowKeys} className="mb-5 grid grid-cols-2 rounded-lg bg-surface-2 p-1">
               {(['signin', 'signup'] as Tab[]).map((t) => (
                 <button
                   key={t}
@@ -287,7 +288,7 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
                 variant="primary"
                 size="lg"
                 loading={busy === 'form'}
-                disabled={!!busy || !f.username.trim() || !f.password || (naming && !f.name.trim())}
+                disabled={(!!busy && busy !== 'form') || !f.username.trim() || !f.password || (naming && !f.name.trim())}
                 className="justify-center"
               >
                 {tab === 'signin' ? 'Sign in' : naming || guest?.name ? 'Create account' : 'Continue'}
@@ -370,7 +371,7 @@ function Ready({ user, code, again, onDone }: { user: Account; code: string; /**
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3">
         <div>
-          <p className="text-lg font-semibold">{again ? `You’re back in, ${first}.` : `You’re in, ${first}.`}</p>
+          <h2 ref={(el) => { if (el && !el.dataset.read) { el.dataset.read = '1'; el.focus({ preventScroll: true }); } }} tabIndex={-1} className="text-lg font-semibold outline-none">{again ? `You’re back in, ${first}.` : `You’re in, ${first}.`}</h2>
           <p className="text-sm text-ink-2">{again ? 'Your new password is saved, and there’s a new recovery code.' : 'Your account is ready. One thing to save first.'}</p>
         </div>
       </div>

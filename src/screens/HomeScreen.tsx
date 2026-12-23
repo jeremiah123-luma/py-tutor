@@ -137,7 +137,7 @@ function TopicsMenu({
   return (
     <Menu.Root open={open} onOpenChange={setOpen} modal={false}>
       <Menu.Trigger asChild>
-        <button className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 outline-none hover:text-ink focus-visible:text-ink data-[state=open]:text-ink">
+        <button className="tab press flex h-11 shrink-0 items-center gap-2 px-2.5 text-[0.9375rem] text-ink-2 hover:text-ink focus-visible:text-ink data-[state=open]:text-ink">
           <Layers className="size-4" strokeWidth={1.75} aria-hidden="true" /> Topics
           <motion.span className="grid" animate={{ rotate: open ? 180 : 0 }} transition={{ duration: reduce ? 0 : 0.28, ease: EASE }} aria-hidden="true">
             <ChevronDown className="size-4" strokeWidth={2} />
@@ -369,7 +369,7 @@ export function HomeScreen(p: HomeScreenProps) {
 
       <Aurora className="px-5 pt-6 pb-24 text-center md:pt-14 md:pb-32">
         <motion.p
-          className="mb-1 text-[0.9375rem] font-medium text-[#3a3340] md:mb-2.5 md:text-base"
+          className="mb-1 text-[0.9375rem] font-medium text-[#231c2a] md:mb-2.5 md:text-base"
           initial={reduce ? false : { opacity: 0, y: 8, filter: 'blur(6px)' }}
           animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
           transition={{ duration: 0.7, delay: 0.02, ease: EASE }}
@@ -393,7 +393,7 @@ export function HomeScreen(p: HomeScreenProps) {
         </h1>
         <motion.p
           aria-live="polite"
-          className="mx-auto mt-2 max-w-[42ch] text-base md:mt-3.5 text-balance text-[#3a3340] md:text-md"
+          className="mx-auto mt-2 max-w-[42ch] text-base md:mt-3.5 text-balance text-[#231c2a] md:text-md"
           initial={reduce ? false : { opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, delay: 0.35, ease: EASE }}

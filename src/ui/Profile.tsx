@@ -56,6 +56,7 @@ export function ProfileMenu() {
     <Menu.Root onOpenChange={(open) => open && p.onOpen?.()}>
       <Menu.Trigger
         aria-label={`Account: ${p.name}`}
+        data-account=""
         className="press relative grid size-9 place-items-center rounded-full text-sm font-bold text-[#111] ring-1 ring-white/20 outline-none hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-accent"
         style={{ background: 'radial-gradient(70% 70% at 25% 20%, #C7D2FE, transparent), radial-gradient(70% 70% at 80% 85%, #F9A8D4, transparent), #A78BFA' }}
       >

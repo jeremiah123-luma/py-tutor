@@ -117,6 +117,9 @@ h1.font-voice, h2.font-voice { font-weight: 680; letter-spacing: -0.045em; }
 
 /* Tab underline nav. */
 .tab { position: relative; }
+.tab:focus-visible { outline-offset: -3px; }
+.stone, .chest { scroll-margin: 15rem 0 9rem; }
+h2[tabindex="-1"]:focus { outline: none; }
 .tab[aria-current='page']::after, .tab[aria-current='step']::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--ink); border-radius: 2px;
 }
