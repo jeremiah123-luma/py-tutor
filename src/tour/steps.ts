@@ -46,7 +46,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'lesson-editor',
     placement: 'left',
     title: 'You write the code',
-    body: 'Type it here. Run shows what it prints. Not sure about a line? Point at it and press the Ask tab that appears beside it.',
+    body: 'Type it here. Run shows what it prints. Not sure about a line? Select it, and Ask appears beside it.',
   },
   {
     id: 'lesson-check',

@@ -28,10 +28,11 @@ export const basics: Concept = {
         'A program has to remember things while it works: a score, a name, a total. A variable is how it remembers.',
         'Think of a labeled box. The label is a name you pick, and the value goes inside. Say the name and you get the value.',
         'laps = 4 puts 4 in laps. Read = as gets, not equals: laps gets 4. Python calls a line like this an assignment.',
+        'Words need quotes, like pet = "Rex". Numbers do not. print(pet) puts Rex on the screen, and print(pet, laps) shows Rex 4.',
         'One value at a time. Give laps a new value and the old one is gone.',
         'bonus = laps gives bonus the value laps has right now, 4. They are not tied together: change laps later and bonus still has 4.',
         'Python works out the right side first. So laps = laps + 3 means: take the old value, 4, add 3, then put 7 back in laps.',
-        'laps += 1 is a shortcut for laps = laps + 1. It adds 1 to laps.',
+        'laps += 1 is a shortcut for laps = laps + 1. There is one for each kind of math: -= takes away, *= multiplies, /= divides.',
         'Names use letters, digits and _. No spaces, no digit first, and no words Python already uses, like for. total_laps works.',
         'Official terms: a variable is a named item used to hold a value. An assignment statement, like laps = 4, assigns a variable with a value.',
       ].join('\n'),
@@ -65,8 +66,8 @@ export const basics: Concept = {
       doit: {
         id: 'basics-va-do',
         subskill: 'variables-assign',
-        prompt: 'Make a variable called pet that holds "Milo", and one called age that holds 3.\nThen Milo has a birthday: add 1 to age.\nThe print lines at the bottom are already done. They should show Milo, then 4.',
-        starter: '# make pet and age here\n\n# add 1 to age here\n\nprint(pet)\nprint(age)\n',
+        prompt: 'Make a variable called pet that holds "Milo", and one called age that holds 3.\nThen Milo has a birthday: add 1 to age.\nA line that starts with # is a note that Python skips, so type your code on the empty line under each note.\nThe print lines at the bottom are already done. They should show Milo, then 4.',
+        starter: '# make pet and age under this note\n\n# add 1 to age under this note\n\nprint(pet)\nprint(age)\n',
         tests: [
           {
             name: 'prints Milo, then 4',
@@ -146,7 +147,7 @@ export const basics: Concept = {
       doit: {
         id: 'basics-io-do',
         subskill: 'input-output',
-        prompt: 'Read three lines: a first name, a last name, and a major. Print exactly two lines, like this card for Ana, Lopez, Biology:\nStudent: Ana Lopez\nMajor: Biology',
+        prompt: 'Use input() three times to read a first name, a last name, and a major. Then print exactly two lines, like this card for Ana, Lopez, Biology:\nStudent: Ana Lopez\nMajor: Biology',
         starter: '# read the first name, last name, and major\n',
         tests: [
           { name: 'Ana Lopez', stdin: ['Ana', 'Lopez', 'Biology'], expectStdout: 'Student: Ana Lopez\nMajor: Biology' },

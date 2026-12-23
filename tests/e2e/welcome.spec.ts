@@ -47,7 +47,7 @@ test('try a lesson with no account, then sign up and keep it', async ({ page }, 
       if (item.q.kind === 'predict') {
         const typeIt = page.getByRole('button', { name: 'Type it instead' });
         if (await typeIt.isVisible()) await typeIt.click();
-        await page.getByLabel('Exact output, one printed line per line').fill(String(item.q.answer));
+        await page.getByLabel('Type exactly what it prints').fill(String(item.q.answer));
       } else await page.getByRole('radio').nth(Number(item.q.answer)).click();
       await page.getByRole('button', { name: 'Check', exact: true }).click();
     }

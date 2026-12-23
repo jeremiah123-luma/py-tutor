@@ -9,10 +9,12 @@
 
 /** Pieces that are code wherever they stand: f-strings, {..} and [..] literals, `backticks`, short quoted strings,
  *  calls, indexing, dotted names, dunder names, self, del. */
-export const CODE = /(\bf"[^"\n]{0,40}"|\bf'[^'\n]{0,40}'|(?:\b\w+ = )?\{(?:[^{}\n]|\{[^{}\n]*\}){0,60}\}|(?:\b\w+ = )?(?<![\w\]])\[(?:[^[\]\n]|\[[^[\]\n]*\]){0,60}\]|`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\((?:[^()]|\([^()]*\)){0,40}\)|\b\w+(?:\[[^\]]{1,20}\])+(?:\s*=\s*(?:\d+(?:\.\d+)?|"[^"]{0,20}"|'[^']{0,20}'|\w+(?![\w.(\[])))?|\b\w+\.\w+\b|\b__\w+__\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\bself\b|\bdel\b|\belif\b|\bdef\b|\bin\b(?= operator)|\bdict\b)/g;
+export const CODE = /(<class '\w+'>|\\[nt]\b|\b\w+=(?:"[^"\n]{0,6}"|'[^'\n]{0,6}')|(?<![\w'])''(?![\w'])|\bf"[^"\n]{0,40}"|\bf'[^'\n]{0,40}'|(?:\b\w+ = )?\{(?:[^{}\n]|\{[^{}\n]*\}){0,60}\}|(?:\b\w+ = )?(?<![\w\]])\[(?:[^[\]\n]|\[[^[\]\n]*\]){0,60}\]|`[^`]+`|"[^"\s]{1,12}"|'[^'\s]{1,12}'|\b[\w.]*\w\((?:[^()]|\([^()]*\)){0,40}\)|\b\w+(?:\[[^\]]{1,20}\])+(?:\s*=\s*(?:\d+(?:\.\d+)?|"[^"]{0,20}"|'[^']{0,20}'|\w+(?![\w.(\[])))?|\b\w+\.\w+\b|\b__\w+__\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\bself\b(?!-)|\bdel\b|\belif\b|\bdef\b|\bin\b(?= operator)|\bdict\b)/g;
 
-const OPS = new Set(['=', '+=', '-=', '*=', '/=', '==', '!=', '<=', '>=', '<', '>', '+', '-', '*', '/', '//', '%', '**']);
-const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=']);
+const OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '//=', '**=', '==', '!=', '<=', '>=', '<', '>', '+', '-', '*', '/', '//', '%', '**']);
+const ASSIGN = new Set(['=', '+=', '-=', '*=', '/=', '%=', '//=', '**=']);
+/** "puts 4 in laps" is a sentence, not a membership check. */
+const PUTTING = /^(puts?|stores?|saves?|keeps?|holds?|is|are|gives?)$/;
 // Python's own words can't be a name, and neither can the small words of a sentence ("Read = as gets" is not code).
 const NOT_A_NAME = new Set(
   'and or not in is if elif else for while def class return import from as with try except finally raise pass break continue lambda global del a an the it its to of on at by we you your so then than that this these those there here be am are was were do does did has have had will would can could should may might must no yes each every one two both all any some few many much more most less least other another such only also just very too even still yet but because since when where while which who what how why with without into onto over under after before between through during about against like means gives shows makes puts says asks checks works goes comes gets adds add hands ends exits statement statements line value goes listed inside quotes place works read write use uses call calls'.split(
@@ -165,7 +167,7 @@ function ranges(text: string): [number, number][] {
         if (!firstOp) firstOp = t[j + 1].text;
         ops++;
         j += 2;
-      } else if (t[j + 1].text === 'in' && value(t[j]) && t[j + 2]?.tight && isOperand(t[j + 2]) && afterIn(j + 2)) {
+      } else if (t[j + 1].text === 'in' && !PUTTING.test(t[i - 1]?.text ?? '') && value(t[j]) && t[j + 2]?.tight && isOperand(t[j + 2]) && afterIn(j + 2)) {
         ops++;
         j += 2;
       } else if (t[j + 1].text === 'not' && t[j + 2]?.tight && t[j + 2].text === 'in' && !t[j + 2].trail && value(t[j]) && t[j + 3]?.tight && isOperand(t[j + 3]) && afterIn(j + 3)) {

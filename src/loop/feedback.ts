@@ -107,8 +107,11 @@ export function gradeFeedback(grade: GradeResult, code = ''): { text: string; na
   } else if (bad.checkFailed && bad.error) {
     fix.push(`"${bad.name}" didn't pass: ${bad.error.trim().replace(/\.+$/, '')}.`);
   } else if (bad.error && !bad.file) {
+    if (bad.friendly) fix.push(bad.friendly);
+    else {
     const last = (bad.error.trim().split('\n').pop() ?? bad.error).replace(/\.+$/, '');
     fix.push(`"${bad.name}" stopped with an error: ${last}. Find the line it points to and fix that first.`);
+    }
   } else if (!bad.file && bad.expected != null && bad.got != null && nearMiss(bad.expected, bad.got)) {
     // his logic is right and the text is off by a character: say exactly that, not the test's usual reason
     fix.push(`"${bad.name}": ${nearMiss(bad.expected, bad.got)}`);

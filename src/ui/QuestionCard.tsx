@@ -91,7 +91,7 @@ export function QuestionCard({
       {q.kind === 'predict' ? (
         <div className="flex flex-col gap-3">
           <label htmlFor={`a-${q.id}`} className="text-sm text-ink-2">
-            Exact output, one printed line per line
+            Type exactly what it prints
           </label>
           <textarea
             id={`a-${q.id}`}

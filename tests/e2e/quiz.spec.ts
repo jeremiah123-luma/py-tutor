@@ -8,7 +8,7 @@ import type { DrillQuestion } from '../../src/types';
 
 async function answer(page: Page, q: DrillQuestion, right = true) {
   if (q.kind === 'predict') {
-    await page.getByLabel('Exact output, one printed line per line').fill(right ? String(q.answer) : 'not it');
+    await page.getByLabel('Type exactly what it prints').fill(right ? String(q.answer) : 'not it');
     await page.getByRole('button', { name: 'Lock in answer' }).click();
   } else {
     const pick = right ? Number(q.answer) : (Number(q.answer) + 1) % q.choices!.length;
@@ -147,7 +147,7 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
       continue;
     }
     if (q.kind === 'predict') {
-      const box = page.getByLabel('Exact output, one printed line per line');
+      const box = page.getByLabel('Type exactly what it prints');
       if (laptop) await expect(box).toBeFocused(); // straight to typing
       if (k === 1) {
         // right except for the capitals: counts, with a note

@@ -20,7 +20,7 @@ test('score card video', async ({ page }, info) => {
   for (let k = 0; k < qs.length; k++) {
     const q = qs[k];
     if (q.kind === 'predict') {
-      await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
+      await page.getByLabel('Type exactly what it prints').fill(String(q.answer));
       await page.getByRole('button', { name: 'Lock in answer' }).click();
     } else await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();
     await expect(page.locator('[role="status"][data-correct="true"]')).toBeVisible();

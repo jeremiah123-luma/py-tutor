@@ -33,14 +33,23 @@ describe('a lesson in parts', () => {
     for (const { id, lesson, questions } of lessons) {
       const one = planPart(lesson, questions, 1);
       const where = `${id}/${lesson.subskill}`;
-      expect(one.flatMap((i) => (i.kind === 'learn' ? [i.about] : [])), where).toEqual(['idea', 'syntax']);
+      expect(one.flatMap((i) => (i.kind === 'learn' ? [i.about] : [])).join(), where).toMatch(/^idea(,syntax){1,3}$/);
       expect(one.filter((i) => i.kind === 'read').length, where).toBeGreaterThanOrEqual(1);
       expect(one.filter((i) => i.kind === 'read').length, where).toBeLessThanOrEqual(2);
       expect(one.filter((i) => i.kind === 'question').length, where).toBe(2);
       // full enough to be worth opening, short enough to finish in one go
       expect(one.length, where).toBeGreaterThanOrEqual(5);
-      expect(one.length, where).toBeLessThanOrEqual(9);
+      expect(one.length, where).toBeLessThanOrEqual(11);
+      for (const i of one) if (i.kind === 'learn') expect(i.texts.length, where).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('teaches everything before it asks for code: only catches and official terms wait for part 3', () => {
+    for (const { id, lesson, questions } of lessons)
+      for (const i of planPart(lesson, questions, 3)) if (i.kind === 'learn') for (const t of i.texts) expect(t, `${id}/${lesson.subskill}`).toMatch(/^(The catch|A second catch|One more catch|One surprise|Official terms)/);
+    const text = (s: string) => { const l = lessons.find((x) => x.lesson.subskill === s)!; return planPart(l.lesson, l.questions, 1).flatMap((i) => (i.kind === 'learn' ? i.texts : [])).join(' '); };
+    expect(text('input-output')).toContain('city = input()');
+    expect(text('float-numbers')).toContain(':.2f');
   });
 
   it('opens part 3 with a question from before, unless it is one of this lesson’s own', () => {

@@ -303,6 +303,11 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
   }, [quote]);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef(turns.length);
+  // On a phone the chat sits right under the test results. After a check, what was said before it folds away: an old
+  // answer under a new result reads as if it were about that result.
+  const [showAll, setShowAll] = useState(false);
+  const lastSaid = turns.map((t) => t.role).lastIndexOf('learner');
+  const fold = !showAll && lastSaid > 0 && turns[lastSaid]!.text === CHECK_SAID ? lastSaid : 0;
   useEffect(() => {
     // Opening a lesson must not jump the page down to the chat. Only a new message (or the tutor starting to
     // think) scrolls, and only as far as needed to show it.
@@ -312,6 +317,18 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
     if (window.matchMedia?.('(max-width: 767px)').matches && [...turns].reverse().find((t) => t.role === 'learner')?.text === CHECK_SAID) return;
     end.current?.scrollIntoView({ block: 'nearest' });
   }, [turns.length, thinking]);
+  // An answer grows as it arrives (and gains its buttons when it is done): keep its end above the message box.
+  const said = turns[turns.length - 1]?.role === 'tutor' ? turns[turns.length - 1]!.text.length : 0;
+  const saidBefore = useRef(said);
+  useEffect(() => {
+    if (said === saidBefore.current) return;
+    saidBefore.current = said;
+    const el = end.current;
+    if (!el || !window.matchMedia?.('(max-width: 767px)').matches || turns[lastSaid]?.text === CHECK_SAID) return;
+    // only while they are reading along: someone who scrolled up stays where they are
+    if (el.getBoundingClientRect().top < window.innerHeight + 160) el.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [said, thinking]);
   const send = () => {
     const t = draft.trim();
     // one at a time: sending mid-answer would cut the first answer off (the text stays in the box)
@@ -341,9 +358,16 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
             <ChatHello>Stuck, or just curious? Ask me anything about {about}.</ChatHello>
           </li>
         )}
+        {fold > 0 && (
+          <li className="md:hidden">
+            <button type="button" onClick={() => setShowAll(true)} className="press h-9 rounded-lg px-2.5 text-sm text-ink-3 hover:bg-surface-2 hover:text-ink">
+              Show earlier messages
+            </button>
+          </li>
+        )}
         {turns.map((turn, i) =>
           turn.role === 'tutor' ? (
-            <li key={i} className="group/turn chat-pip max-w-[60ch]">
+            <li key={i} className={`group/turn chat-pip max-w-[60ch] ${i < fold ? 'max-md:hidden' : ''}`}>
               <PipFace size={28} />
               <TutorText text={turn.text} className="text-[0.9375rem] leading-relaxed text-ink" />
               {/* a one-line result isn't repeated in a card right under itself */}
@@ -365,7 +389,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
               )}
             </li>
           ) : (
-            <li key={i} className="group/turn ml-auto flex max-w-[85%] flex-col items-end">
+            <li key={i} className={`group/turn ml-auto flex max-w-[85%] flex-col items-end ${i < fold ? 'max-md:hidden' : ''}`}>
               <div className="flex flex-col gap-2 rounded-2xl rounded-br-md bg-surface-2 px-3.5 py-2.5 text-[0.9375rem] text-ink">
                 {turn.image && <img src={turn.image} alt="Screenshot you sent" className="max-h-48 w-auto self-start rounded-lg border border-line" />}
                 {turn.quote && <QuoteBlock quote={turn.quote} />}
@@ -406,7 +430,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
             <ChatThinking />
           </li>
         )}
-        <div ref={end} className="max-md:scroll-mb-28" />
+        <div ref={end} className="max-md:scroll-mb-36" />
       </ol>
       <form
         data-tour="lesson-convo"

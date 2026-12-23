@@ -43,6 +43,7 @@ export function StepTrack({
   const listRef = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   // On a phone the steps don't fit; slide the row so the current one is always in view.
+  // Back at the first step (a new lesson has opened) it is simply there: a tap on a row still sliding gets lost.
   useEffect(() => {
     const list = listRef.current;
     const el = list?.querySelector<HTMLElement>('[aria-current="step"]');
@@ -50,7 +51,7 @@ export function StepTrack({
     const lr = list.getBoundingClientRect();
     const er = el.getBoundingClientRect();
     const target = list.scrollLeft + (er.left - lr.left) - (lr.width - er.width) / 2;
-    list.scrollTo({ left: Math.max(0, target), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    list.scrollTo({ left: Math.max(0, target), behavior: current === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [current]);
   const pct = Math.min(100, ((current + (step === 'mastered' ? 1 : 0.5)) / PHASES.length) * 100);
   return (

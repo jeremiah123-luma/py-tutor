@@ -30,7 +30,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
   const passed = grade.results.filter((r) => r.passed).length;
   // code that can't run stops every test the same way: say it once
   const failing = grade.results.filter((r) => !r.passed);
-  const stopped = failing.length > 1 && failing[0].error && !failing[0].checkFailed && failing.every((r) => r.error === failing[0].error) ? failing[0].error : null;
+  const stopped = failing.length > 1 && failing[0].error && !failing[0].checkFailed && failing.every((r) => r.error === failing[0].error) ? failing[0] : null;
   return (
     <div className="flex flex-col gap-3">
       {outdated && (
@@ -53,7 +53,8 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
       )}
       {stopped && (
         <div className="rounded-lg bg-surface-2 px-3 py-2.5">
-          <p className="font-code text-[13px] break-words text-err">{stopped}</p>
+          {stopped.friendly && <p className="mb-2 text-[0.9375rem] leading-relaxed text-ink">{stopped.friendly}</p>}
+          <p className="font-code text-[13px] break-words text-err">{stopped.error}</p>
           <p className="mt-1 text-sm text-ink-2">Python stopped here, so {failing.length === grade.results.length ? 'no test could finish' : 'these tests couldn’t finish'}. Fix this one thing first.</p>
         </div>
       )}
@@ -69,7 +70,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
               <span className={r.passed ? 'text-ink-2' : 'font-medium text-ink'}>{r.name}</span>
             </div>
             {!r.passed && !stopped && (r.expected != null || r.got != null) && (
-              <div className="mt-2 grid grid-cols-2 gap-2 pl-6">
+              <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">
                 {(
                   [
                     [r.file ? `${r.file} should contain` : 'Expected', r.expected ?? ''],
@@ -78,7 +79,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
                 ).map(([label, text]) => (
                   <div key={label} className="min-w-0">
                     <p className="mb-1 text-xs text-ink-3">{label}</p>
-                    <pre className="overflow-x-auto rounded-md bg-surface-2 px-2.5 py-2 font-code text-[13px] leading-relaxed whitespace-pre">
+                    <pre className="rounded-md bg-surface-2 px-2.5 py-2 font-code text-[13px] leading-relaxed break-words whitespace-pre-wrap">
                       {text ? <Visible text={text} /> : <span className="font-ui text-ink-3">{label === 'Your output' ? 'Nothing printed' : r.file && label.endsWith('contains') ? 'Empty' : '—'}</span>}
                     </pre>
                   </div>
@@ -101,6 +102,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
                 </p>
               ) : null;
             })()}
+            {r.friendly && !stopped && <p className="mt-1.5 pl-6 text-sm text-ink">{r.friendly}</p>}
             {r.error && !stopped && (
               <p className={`mt-1.5 pl-6 text-[13px] break-words ${r.checkFailed ? 'font-ui text-fix' : 'font-code text-err'}`}>{r.error}</p>
             )}

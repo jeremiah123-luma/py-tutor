@@ -156,6 +156,7 @@ app.post('/api/auth/signup/check', async (c) => {
   const ip = c.req.header('cf-connecting-ip') ?? 'local';
   if (c.env.SIGNUP_LIMITER && new URL(c.req.url).hostname !== 'localhost' && !(await c.env.SIGNUP_LIMITER.limit({ key: `check:${ip}` })).success)
     return c.json({ error: 'Too many tries from here. Wait a minute and try again.' }, 429);
+  if (/\s/.test(username)) return c.json({ error: 'Usernames can’t have spaces. Try a dash or an underscore.', field: 'username' }, 400);
   if (!USERNAME_RE.test(username))
     return c.json({ error: 'Usernames are 3 to 24 letters, numbers, dots, dashes or underscores.', field: 'username' }, 400);
   if (username.startsWith('e2e-') && !isLocal(c)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
@@ -179,6 +180,7 @@ app.post('/api/auth/signup', async (c) => {
   if (await tooManyTries(store, `signup:${ip}`, 300)) return c.json({ error: 'Too many new accounts from here. Wait 15 minutes and try again.' }, 429);
   const admin = !!c.env.ADMIN_CODE && code === c.env.ADMIN_CODE; // admin accounts are made through the API only
   if (!name) return c.json({ error: 'Enter your name.', field: 'name' }, 400);
+  if (/\s/.test(username)) return c.json({ error: 'Usernames can’t have spaces. Try a dash or an underscore.', field: 'username' }, 400);
   if (!USERNAME_RE.test(username))
     return c.json({ error: 'Usernames are 3 to 24 letters, numbers, dots, dashes or underscores.', field: 'username' }, 400);
   // "e2e-" names are the automated test accounts, which the class budget leaves out: only made on a dev machine

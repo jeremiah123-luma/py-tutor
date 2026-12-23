@@ -22,7 +22,7 @@ export async function answer(page: Page, q: DrillQuestion, right: boolean) {
       }
     } else {
       if (tiles) await page.getByRole('button', { name: 'Type it instead' }).click();
-      await page.getByLabel('Exact output, one printed line per line').fill(right ? String(q.answer) : 'not this');
+      await page.getByLabel('Type exactly what it prints').fill(right ? String(q.answer) : 'not this');
     }
   }
   await page.getByRole('button', { name: 'Check', exact: true }).click();

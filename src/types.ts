@@ -109,6 +109,8 @@ export interface TestResult {
   expected?: string;
   got?: string;
   error?: string;
+  /** The same error in plain words, and what to do about it. */
+  friendly?: string;
   /** error is an assert message from the test's check, not a crash. */
   checkFailed?: boolean;
   /** The mismatch is in this file's contents, not in printed output. */

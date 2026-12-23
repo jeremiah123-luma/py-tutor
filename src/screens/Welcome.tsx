@@ -67,6 +67,8 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
     const also = [...(before?.also ?? []), ...(before?.done ? [{ concept: before.concept, subskill: before.subskill }] : [])].filter((x) => x.concept !== unit);
     return { name: name.trim(), concept: unit, subskill: lesson.subskill, done, day: dayKey(), also };
   };
+  const saved = loadGuest();
+  const tried = new Set(saved?.done ? [saved.concept, ...(saved.also ?? []).map((x) => x.concept)] : []);
   const remember = () => keepPlace({ step, name, unit, knows, at: spot.current.unit === unit ? spot.current.at : 0, kept: spot.current.unit === unit ? spot.current.kept : undefined });
   useEffect(() => {
     if (!finished) remember();
@@ -211,12 +213,24 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
             )}
             {step === 'unit' && (
               <>
-                <Say sub="Nothing is locked, so you can change your mind.">Where should we start?</Say>
+                {tried.size ? (
+                  <Say sub="Try the start of another topic here. To go on with the one you started, make a free account.">What’s next?</Say>
+                ) : (
+                  <Say sub="Nothing is locked, so you can change your mind.">Where should we start?</Say>
+                )}
+                {tried.size > 0 && (
+                  <button type="button" onClick={save} className="welcome-pick press min-h-14 rounded-xl px-5 text-left font-semibold">
+                    Save my lesson and keep going
+                  </button>
+                )}
                 <div className="grid grid-cols-2 gap-2.5">
                   {conceptOrder.map((id) => (
-                    <button key={id} type="button" onClick={() => start(id, true)} className="welcome-pick press flex min-h-16 items-center gap-3 rounded-xl px-3 py-2 text-left text-[0.9375rem] leading-tight font-medium max-[430px]:gap-2">
+                    <button key={id} type="button" disabled={tried.has(id)} onClick={() => start(id, true)} className="welcome-pick press disabled:opacity-60 flex min-h-16 items-center gap-3 rounded-xl px-3 py-2 text-left text-[0.9375rem] leading-tight font-medium max-[430px]:gap-2">
                       <img src={topicArt(id)!} alt="" width={48} height={48} draggable={false} className="size-12 shrink-0 object-contain" />
-                      {concepts[id]!.title.replace(' and objects', '')}
+                      <span className="min-w-0">
+                        {concepts[id]!.title.replace(' and objects', '')}
+                        {tried.has(id) && <span className="block text-sm font-normal text-ok">Lesson 1 started</span>}
+                      </span>
                     </button>
                   ))}
                 </div>

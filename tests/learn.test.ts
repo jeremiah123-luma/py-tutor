@@ -73,6 +73,15 @@ describe('code in lesson text always looks like code', () => {
     expect(code('In Python, + adds, - subtracts, * multiplies, / divides.')).toEqual(['+', '-', '*', '/']);
     expect(code('Read = as gets, not equals.')).toEqual(['=']);
   });
+  it('keeps odd pieces of code whole, and words that only look like code as words', () => {
+    expect(code("This prints <class 'str'>, and str means string.")).toEqual(["<class 'str'>"]);
+    expect(code('There are also -=, *=, /= and %=.')).toEqual(['-=', '*=', '/=', '%=']);
+    expect(code('Adding end=" " tells print() to stay on the line.')).toEqual(['end=" "', 'print()']);
+    expect(code('Inside a string, \\n means start a new line.')).toEqual(['\\n']);
+    expect(code("Called with nothing inside, str() is ''.")).toEqual(['str()', "''"]);
+    expect(code('Think of a self-checkout machine.')).toEqual([]);
+    expect(code('laps = 4 puts 4 in laps.')).toEqual(['laps = 4']);
+  });
   it('leaves plain sentences alone', () => {
     expect(code('A program has to remember things while it works: a score, a name, a total.')).toEqual([]);
     expect(code('Python keeps the same split. "25" in quotes is text, called a string.')).toEqual(['"25"']);

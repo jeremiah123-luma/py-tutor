@@ -400,7 +400,7 @@ function Ready({ user, code, again, onDone }: { user: Account; code: string; /**
             setBusy(false);
           }}
         >
-          Add a passkey too (Face ID or Touch ID)
+          Add a passkey (face, fingerprint or PIN)
         </Button>
       )}
     </div>

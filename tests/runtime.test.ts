@@ -52,6 +52,29 @@ describe('runtime', () => {
     expect(r.stdout).toBe('False\n');
   });
 
+  it('says in plain words what a beginner got wrong', async () => {
+    const cases: [string, RegExp][] = [
+      ['pet = "Milo', /Line 1 opens a quote and never closes it/],
+      ['Print("hi")', /write print, not Print/],
+      ['pet = Milo', /put quotes around it/],
+      ['print("hi"', /Line 1 opens a \( and never closes it. Add the matching \)/],
+      ['a = 1\n  b = 2', /Line 2 starts with extra spaces/],
+      ['pet = \u201cMilo\u201d', /curly quotes/],
+      ['# make pet here pet = "Milo"\nprint(pet)', /Line 1 starts its code after a #/],
+      ['total = 3\nprint(Total)', /You made total, but this line says Total/],
+      ['total = 3\nprint(totl)', /Did you mean total\?/],
+      ['x = 1\nif x == 1\n    print(x)', /Line 2 needs a colon/],
+      ['x = 1\nif x == 1:\nprint(x)', /Line 3 belongs inside/],
+      ['x = 1\nif x = 1:\n    print(x)', /use ==/],
+      ['3 = x', /name goes on the left/],
+      ['print("a" "b" 3)', /side by side|bracket|quote/],
+    ];
+    for (const [code, says] of cases) expect((await py.run(code)).error?.friendly, code).toMatch(says);
+    // Check says the same thing as Run
+    const g = await py.grade('pet = "Milo', [{ name: 't', expectStdout: 'x' }]);
+    expect(g.results[0].friendly).toMatch(/never closes it/);
+  });
+
   it('explains a KeyError on the right line', async () => {
     const r = await py.run('d = {}\nprint(d["missing"])');
     expect(r.error).toMatchObject({ type: 'KeyError', line: 2 });

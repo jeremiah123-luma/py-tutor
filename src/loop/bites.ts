@@ -27,11 +27,26 @@ export type BiteItem =
   | { kind: 'question'; q: DrillQuestion; again?: boolean; warmup?: boolean }
   | { kind: 'order' };
 
-/** Learn slides in part 1: the first two are the idea, the next three how it is written. The rest are the catches. */
+/** Learn slides in part 1: the first two are the idea, then how it is written. Part 2 asks for code, so everything that
+ *  teaches comes before it; only the catches and official terms a lesson ends on wait for part 3. */
 const IDEAS = 2;
 const FIRST_IDEAS = 5;
-/** Catches on one screen. */
-const CATCHES = 3;
+const LATER = /^(The catch|A second catch|One more catch|One surprise|Official terms)/;
+export const isTerms = (t: string) => t.startsWith('Official terms');
+/** How many Learn slides part 1 shows. */
+export function taughtFirst(slides: string[]): number {
+  let n = slides.length;
+  while (n > FIRST_IDEAS && LATER.test(slides[n - 1])) n--;
+  return n;
+}
+/** Lines of Learn text on one screen. */
+const ON_SCREEN = 3;
+const screensOf = (texts: string[]): string[][] => {
+  // even screens: 4 lines are 2 and 2, never 3 and 1
+  const n = Math.ceil(texts.length / ON_SCREEN), out: string[][] = [];
+  for (let k = 0; k < n; k++) out.push(texts.slice(Math.round((k * texts.length) / n), Math.round(((k + 1) * texts.length) / n)));
+  return out;
+};
 /** Questions asked in part 1; part 3 gets the rest. */
 const FIRST_QUESTIONS = 2;
 
@@ -55,14 +70,12 @@ export function planPart(lesson: Lesson, questions: DrillQuestion[], part: numbe
     return [
       ...(guess ? [{ kind: 'guess', g: guess, choices: seeded([guess.right, ...guess.others], guess.code) } as BiteItem] : []),
       ...learn('idea', slides.slice(0, IDEAS), scene),
-      ...learn('syntax', slides.slice(IDEAS, FIRST_IDEAS)),
+      ...screensOf(slides.slice(IDEAS, taughtFirst(slides))).flatMap((t) => learn('syntax', t)),
       ...readScreens(lesson.walkthrough).map<BiteItem>((notes) => ({ kind: 'read', notes })),
       ...(orderFor(lesson) ? [{ kind: 'order' } as BiteItem] : []),
       ...ask(questions.slice(0, FIRST_QUESTIONS)),
     ];
-  const catches = slides.slice(FIRST_IDEAS);
-  const screens: string[][] = [];
-  for (let i = 0; i < catches.length; i += CATCHES) screens.push(catches.slice(i, i + CATCHES));
+  const screens = screensOf(slides.slice(taughtFirst(slides)));
   return [
     ...(warmup && !questions.some((q) => q.id === warmup.id) ? [{ kind: 'question', q: warmup, warmup: true } as BiteItem] : []),
     ...screens.flatMap((t) => learn('catch', t)),

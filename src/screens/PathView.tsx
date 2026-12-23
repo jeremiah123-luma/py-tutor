@@ -82,6 +82,11 @@ export function PathView(p: PathViewProps) {
   const [open, setOpen] = useState<string | null>(null);
   const currentRef = useRef<HTMLLIElement | null>(null);
   // Where the glowing stone is when it's off screen, for the button that brings it back.
+  // a stone low on the screen opens its card below the fold: bring the card into view
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) card.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [open]);
   const [away, setAway] = useState(false);
 
   // The path opens on the unit they are in. The units before it fold to a line each, and open when tapped.
@@ -218,7 +223,7 @@ export function PathView(p: PathViewProps) {
                         </p>
                       )}
                       {isOpen && (
-                        <div className="path-card mt-4 w-full max-w-[21rem]" style={{ '--tip': `${x}rem` } as CSSProperties}>
+                        <div ref={card} className="path-card mt-4 w-full max-w-[21rem] scroll-my-6" style={{ '--tip': `${x}rem` } as CSSProperties}>
                           <p className="text-sm text-ink-3">
                             Lesson {i + 1} of {c.lessons.length}
                             {st === 'done' ? ' · done' : ''}

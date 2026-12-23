@@ -35,7 +35,7 @@ for (const round of [1, 2, 3]) {
       const q = short[i];
       await expect(page.getByText(`${i + 1} of 18`)).toBeVisible();
       if (q.kind === 'predict') {
-        await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
+        await page.getByLabel('Type exactly what it prints').fill(String(q.answer));
         await page.getByRole('button', { name: 'Lock in answer' }).click();
       } else {
         await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();

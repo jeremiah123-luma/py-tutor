@@ -51,7 +51,7 @@ for (const set of extraSets) {
         const q = set.short[i];
         await expect(page.getByText(`${i + 1} of ${total}`, { exact: true })).toBeVisible();
         if (q.kind === 'predict') {
-          await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
+          await page.getByLabel('Type exactly what it prints').fill(String(q.answer));
           await page.getByRole('button', { name: 'Lock in answer' }).click();
         } else {
           await page.locator('body').click({ position: { x: 2, y: 2 } });

@@ -4,9 +4,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PipSpot } from '../pip/PipSpot';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Star, Target, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Star, Target, X } from 'lucide-react';
 import type { Concept, DrillQuestion, Lesson, RunResult, WalkNote } from '../types';
-import { checkShort, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartKept, type PartScore } from '../loop/bites';
+import { checkShort, isTerms, orderCode, orderFor, PART_NAMES, PARTS, planPart, tilesFor, tilesText, WRITE_PART, type BiteItem, type Order, type PartKept, type PartScore } from '../loop/bites';
 import { askTutor, CapError } from '../loop/api';
 import { practiceHelp, type Turn } from '../loop/practiceHelp';
 import { cheerFor } from '../ui/cheer';
@@ -101,6 +101,10 @@ export function BiteScreen(p: BiteProps) {
     window.scrollTo(0, 0);
   };
 
+  // The screen before can be read again as long as it is one to read: nothing answered is ever asked twice.
+  const before = items[at - 1];
+  const canGoBack = !verdict && (before?.kind === 'learn' || before?.kind === 'read');
+
   /** A question or the ordering was checked. */
   const judge = (right: boolean, body: ReactNode, q?: DrillQuestion, firstGo = true) => {
     const second = item?.kind === 'question' && !!item.again;
@@ -109,10 +113,16 @@ export function BiteScreen(p: BiteProps) {
       if (right) score.current.firstTry++;
       if (right && q && item?.kind === 'question' && !item.warmup) score.current.clean.push(q.id);
     }
+    // saved as soon as it is answered, so a reload can't wipe a miss (or ask the same question over)
+    const missed = !right && !!q && !second && item?.kind === 'question' && !item.warmup;
+    if ((right || q) && (at + 1 < items.length || missed)) {
+      const left = again.flatMap((x) => (x.kind === 'question' ? [x.q.id] : []));
+      p.onAt(at + 1, { firstTry: score.current.firstTry, of: score.current.of, clean: score.current.clean, seconds: Math.round((Date.now() - score.current.start) / 1000), again: missed && !left.includes(q!.id) ? [...left, q!.id] : left });
+    }
     const run = right ? streakRun + 1 : 0;
     setStreakRun(run);
     if (!right && q && !second && item?.kind === 'question' && !item.warmup) setAgain((a) => (a.some((x) => x.kind === 'question' && x.q.id === q.id) ? a : [...a, { kind: 'question', q, again: true }]));
-    setVerdict({ right, title: right ? cheerFor(q?.id ?? lesson.subskill, run, second).text : 'Not quite', body, again: !right && !!q && !second });
+    setVerdict({ right, title: right ? cheerFor(q?.id ?? lesson.subskill, run, second || !firstGo).text : 'Not quite', body, again: !right && !!q && !second });
   };
 
   // ---------- the tutor, one chat per screen ----------
@@ -195,6 +205,11 @@ export function BiteScreen(p: BiteProps) {
         <button type="button" onClick={p.onExit} aria-label="Leave this part" className="press grid size-10 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink">
           <X className="size-5" strokeWidth={2} aria-hidden="true" />
         </button>
+        {canGoBack && (
+          <button type="button" onClick={() => { setAt(at - 1); window.scrollTo(0, 0); }} aria-label="Read the last screen again" title="Read the last screen again" className="press -ml-2 grid size-10 shrink-0 place-items-center rounded-lg text-ink-2 hover:bg-surface-2 hover:text-ink">
+            <ArrowLeft className="size-5" strokeWidth={2} aria-hidden="true" />
+          </button>
+        )}
         <p className="hidden min-w-0 shrink-0 truncate text-[0.9375rem] lg:block lg:max-w-[24rem]">
           <span className="font-medium">{lesson.title}</span> <span className="text-ink-3">· {PART_NAMES[part - 1]}</span>
         </p>
@@ -255,7 +270,7 @@ export function BiteScreen(p: BiteProps) {
                   <>
                     {!right && item.q.kind === 'predict' && (
                       <>
-                        {wrongLine(String(given), String(item.q.answer))}It prints <code className="rounded bg-black/30 px-1.5 py-0.5 font-code text-[0.86em] whitespace-pre-wrap">{String(item.q.answer)}</code>.{' '}
+                        {wrongLine(String(given), String(item.q.answer))}It prints <Out text={String(item.q.answer)} />
                       </>
                     )}
                     {!right && item.q.kind !== 'predict' && (
@@ -263,7 +278,7 @@ export function BiteScreen(p: BiteProps) {
                         The answer is <span className="font-medium text-ink">{item.q.choices?.[Number(item.q.answer)]}</span>.{' '}
                       </>
                     )}
-                    {item.q.explain}
+                    {rich(item.q.explain)}
                   </>,
                   item.q,
                 );
@@ -300,10 +315,10 @@ export function BiteScreen(p: BiteProps) {
                       </span>
                     )}
                   </p>
-                  <p className="mt-1.5 max-w-[80ch] text-[0.9375rem] leading-relaxed text-ink-2">
+                  <div className="mt-1.5 max-w-[80ch] text-[0.9375rem] leading-relaxed text-ink-2">
                     {verdict.body}
                     {verdict.again && ' It comes back once more at the end.'}
-                  </p>
+                  </div>
                 </div>
               </div>
               <button
@@ -332,6 +347,17 @@ export function BiteScreen(p: BiteProps) {
         />
       )}
     </div>
+  );
+}
+
+/** What a program printed, inside a sentence: one line stays in it, several get a block of their own. */
+function Out({ text }: { text: string }) {
+  return text.includes('\n') ? (
+    <pre className="my-2 w-fit max-w-full overflow-x-auto rounded-lg bg-black/30 px-3 py-2 font-code text-[0.86em] leading-relaxed whitespace-pre-wrap text-ink">{text}</pre>
+  ) : (
+    <>
+      <code className="rounded bg-black/30 px-1.5 py-0.5 font-code text-[0.86em] whitespace-pre-wrap">{text}</code>.{' '}
+    </>
   );
 }
 
@@ -368,7 +394,7 @@ function Split({ head, stage, answers, bare }: { head: ReactNode; stage: ReactNo
   return (
     <div className={`bite-split ${answers ? 'has-answers' : ''}`}>
       <div className="bite-head">{head}</div>
-      <div className={`bite-stage ${bare ? 'max-lg:hidden' : ''}`}>{stage}</div>
+      <div className={`bite-stage ${bare ? 'bite-stage-bare' : ''}`}>{stage}</div>
       {answers && <div className="bite-answers">{answers}</div>}
     </div>
   );
@@ -478,7 +504,7 @@ function Learn({ item, lesson, art, files, run, onNext }: { item: Extract<BiteIt
         bare={item.about === 'catch'}
         head={
           <>
-            <p className="text-sm font-medium text-accent">{idea ? lesson.title : ABOUT[item.about]}</p>
+            <p className="text-sm font-medium text-accent">{idea ? lesson.title : item.texts.every(isTerms) ? 'What it’s called' : ABOUT[item.about]}</p>
             {idea ? (
               <>
                 <h1 className="font-voice text-[1.5rem] leading-[1.22] font-medium text-pretty lg:text-[2.25rem] lg:leading-[1.18]">{rich(lead!)}</h1>
@@ -509,16 +535,21 @@ function Learn({ item, lesson, art, files, run, onNext }: { item: Extract<BiteIt
 /** The lesson's example with a Run button: it really runs, and what it printed appears under it. */
 function RunIt({ code, files, run }: { code: string; files?: Record<string, string>; run: BiteProps['run'] }) {
   const [got, setGot] = useState<RunResult | 'busy' | null>(null);
+  const printed = useRef<HTMLDivElement>(null);
   const go = () => {
     setGot('busy');
-    void run(code, files).then(setGot);
+    void run(code, files).then((r) => {
+      setGot(r);
+      // on a phone it lands under the Continue bar: bring it into view
+      requestAnimationFrame(() => printed.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    });
   };
   const done = got && got !== 'busy' ? got : null;
   return (
     <>
       <FilePreview files={files} caption="The file it reads:" />
       <StageCode code={code} label="Example code" />
-      <div className="flex min-h-[6.5rem] flex-col items-start gap-3">
+      <div ref={printed} className="flex min-h-[6.5rem] scroll-mb-28 flex-col items-start gap-3">
         <Button onClick={go} disabled={got === 'busy'} icon={got === 'busy' ? <Spinner /> : done ? <RotateCw className="size-4" strokeWidth={2} /> : <Play className="size-4 text-ok" strokeWidth={2} fill="currentColor" />}>
           {got === 'busy' ? 'Running…' : done ? 'Run it again' : 'Run it'}
         </Button>
@@ -706,7 +737,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
         {q.kind === 'predict' && !useTiles && (
           <div className="flex flex-col gap-2">
             <label htmlFor={`bite-${q.id}`} className="text-sm text-ink-2">
-              Exact output, one printed line per line
+              Type exactly what it prints
             </label>
             <textarea
               id={`bite-${q.id}`}
@@ -786,17 +817,19 @@ function OrderIt({
     const r = await run(orderCode(order, placed.map((i) => order.pieces[i])), files);
     setBusy(false);
     const right = !r.error && !r.timedOut && r.stdout === want.stdout && sameFiles(r.files, want.files);
+    // these lines have no numbers on screen, so show the line itself
+    const stoppedAt = r.error?.line ? orderCode(order, placed.map((i) => order.pieces[i])).split('\n')[r.error.line - 1]?.trim() : '';
     onJudge(
       right,
       right ? (
         'It runs, and it does exactly what the example does.'
       ) : r.error ? (
         <>
-          Python stopped{r.error.line ? ` on line ${r.error.line}` : ''}: <span className="text-ink">{r.error.friendly ?? r.error.message}</span>
+          Python stopped{stoppedAt ? <> at <Out text={stoppedAt} /></> : '. '}<span className="text-ink">{(r.error.friendly ?? r.error.message).replace(/^Line \d+ /, 'That line ')}</span>
         </>
       ) : (
         <>
-          It ran, but it printed <code className="rounded bg-black/30 px-1.5 py-0.5 font-code text-[0.86em] whitespace-pre-wrap">{r.stdout.trim() || 'nothing'}</code>.
+          It ran, but it printed {r.stdout.trim() ? <Out text={r.stdout.trim()} /> : 'nothing.'}
         </>
       ),
       firstGo,
@@ -829,7 +862,7 @@ function OrderIt({
             {out && (
               <div>
                 <p className="mb-1.5 text-sm text-ink-2">It should print:</p>
-                <pre className="max-h-32 overflow-auto rounded-xl border border-line bg-code-bg px-4 py-3 font-code text-[0.9375rem] leading-relaxed whitespace-pre-wrap lg:max-h-48">{out}</pre>
+                <pre className="max-h-72 overflow-auto rounded-xl border border-line bg-code-bg px-4 py-3 font-code text-[0.9375rem] leading-relaxed whitespace-pre-wrap ">{out}</pre>
               </div>
             )}
           </>

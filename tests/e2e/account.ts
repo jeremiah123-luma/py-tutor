@@ -38,6 +38,11 @@ export async function signInApi(page: Page, who = E2E.username) {
     return;
   }
   const r = await page.request.post('/api/auth/signup', { data: { name: 'Test Student', username: who, password: E2E.password } });
+  // two runs side by side can both find no account and both try to make it: the slower one signs in
+  if (r.status() === 409 && (await page.request.post('/api/auth/login', { data: { username: who, password: E2E.password } })).ok()) {
+    sessions.set(who, await page.context().cookies());
+    return;
+  }
   if (!r.ok()) throw new Error(`could not create test account: ${r.status()} ${await r.text()}`);
   sessions.set(who, await page.context().cookies());
 }

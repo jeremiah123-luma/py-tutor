@@ -1,6 +1,6 @@
 # Runs inside Pyodide. Executes learner code with fresh globals, scripted input(),
 # a clean working directory seeded with lesson files, and captured output.
-import ast, builtins, inspect, io, json, os, shutil, sys, traceback
+import ast, builtins, difflib, inspect, io, json, os, re, shutil, sys, traceback
 
 WORK = "/home/pyodide/work"
 
@@ -35,6 +35,57 @@ FRIENDLY = {
     "EOFError": "The program asked for input and there was nothing left to read. Type the value under the output, or add a line in the program input box.",
     "UnsupportedOperation": "The file was opened in the wrong mode. 'r' reads, 'w' writes, 'a' adds to the end.",
 }
+
+
+def _friendly(etype, msg, code, line, names=()):
+    """What went wrong in plain words, as exact as it can be: someone's first error should say what to do."""
+    here = code.split("\n")[line - 1].strip() if line and 0 < line <= len(code.split("\n")) else ""
+    at = f"Line {line}" if line else "One line"
+    if etype == "NameError":
+        m = re.match(r"name '(\w+)' is not defined", msg)
+        name = m.group(1) if m else ""
+        if name:
+            # the line that makes it is there, but behind a #
+            for i, ln in enumerate(code.split("\n"), 1):
+                if "#" in ln and re.search(r"#.*\b" + re.escape(name) + r"\s*=(?!=)", ln):
+                    return f"Line {i} starts its code after a #. Python skips everything after a #, so {name} was never made. Move that code to its own line."
+            if name.lower() != name and hasattr(builtins, name.lower()):
+                return f"Python cares about capital letters: write {name.lower()}, not {name}."
+            for n in names:
+                if n.lower() == name.lower() and n != name:
+                    return f"You made {n}, but this line says {name}. Capital letters have to match."
+            close = difflib.get_close_matches(name, [n for n in names if not n.startswith("__")] + [b for b in dir(builtins) if b.islower()], 1, 0.75)
+            if close:
+                return f"Python doesn't know {name}. Did you mean {close[0]}?"
+            return f"Python doesn't know {name}. If it is a variable, make it on an earlier line. If it is meant to be words, put quotes around it."
+    if etype in ("SyntaxError", "IndentationError", "TabError"):
+        if "invalid character" in msg and any(q in msg for q in "\u201c\u201d\u2018\u2019"):
+            return f"{at} has curly quotes. Python only reads straight ones, so delete them and type the quotes again here."
+        if "unterminated" in msg and "string" in msg:
+            return f"{at} opens a quote and never closes it. Put the same quote mark at the end of the words."
+        m = re.match(r"'(.)' was never closed", msg)
+        if m:
+            return f"{at} opens a {m.group(1)} and never closes it. Add the matching {dict(zip('([{', ')]}')).get(m.group(1), ')')}."
+        m = re.match(r"unmatched '(.)'", msg)
+        if m:
+            return f"{at} has a {m.group(1)} with nothing opening it. Take it out, or add the missing one before it."
+        if msg.startswith("unexpected indent"):
+            return f"{at} starts with extra spaces. Delete them, so it lines up with the line above."
+        if msg.startswith("expected an indented block"):
+            return f"{at} belongs inside the line above it, the one ending in a colon. Start it with 4 spaces."
+        if msg.startswith("unindent does not match"):
+            return f"{at} doesn't line up with the lines around it. Lines in the same block start with the same number of spaces."
+        if msg.startswith("expected ':'"):
+            return f"{at} needs a colon (:) at the end."
+        if "Missing parentheses in call to 'print'" in msg:
+            return "print needs parentheses around what it shows: print(...)."
+        if "'=='" in msg and "instead of '='" in msg and re.match(r"(if|elif|while)\b", here):
+            return f"{at} uses one =, which stores a value. To ask whether two things are equal, use ==."
+        if "cannot assign to" in msg:
+            return f"{at} has the = the wrong way round, or something that can't be a name on its left. The name goes on the left and the value on the right."
+        if "forgot a comma" in msg:
+            return f"{at} has two things side by side with nothing between them. Is a comma, a quote or a + missing?"
+    return FRIENDLY.get(etype)
 
 
 # Dunder methods the lessons don't teach yet (only __init__).
@@ -111,7 +162,7 @@ def _read_dir():
                 out[rel] = "<binary>"
     return out
 
-def _error_info(exc, code_name):
+def _error_info(exc, code_name, code="", names=()):
     etype = type(exc).__name__
     line = None
     if isinstance(exc, SyntaxError):
@@ -123,7 +174,7 @@ def _error_info(exc, code_name):
     msg = str(exc)
     if isinstance(exc, SyntaxError):
         msg = exc.msg
-    return {"type": etype, "message": msg, "line": line, "friendly": FRIENDLY.get(etype)}
+    return {"type": etype, "message": msg, "line": line, "friendly": _friendly(etype, msg, code, line, names)}
 
 def _show(v):
     """How a value looks in the step-through variables panel."""
@@ -214,7 +265,7 @@ def run(code, stdin=None, files=None, check=None, trace=False):
         except SystemExit:
             pass
         except BaseException as e:  # noqa
-            error = _error_info(e, "<student>")
+            error = _error_info(e, "<student>", code, list(g))
         unclosed = sorted({str(getattr(v, "name", "?")) for v in list(g.values())
                            if isinstance(v, io.IOBase) and not v.closed and any(ch in str(getattr(v, "mode", "r")) for ch in "wax+")})
         before_check = len(out.getvalue())
@@ -286,6 +337,8 @@ def grade(code, tests, extra_allowed=()):
                 "expected": expected, "got": got, "error": errtxt}
         if check_failed:
             item["checkFailed"] = True
+        if r.get("error") and r["error"].get("friendly"):
+            item["friendly"] = r["error"]["friendly"]
         if file_name:
             item["file"] = file_name
         if not passed and t.get("why"):
@@ -486,7 +539,7 @@ def visualize(code, stdin=None, files=None):
         try:
             compiled = compile(code, "<student>", "exec")
         except SyntaxError as e:
-            error = _error_info(e, "<student>")
+            error = _error_info(e, "<student>", code, list(g))
             compiled = None
         if compiled is not None:
             sys.settrace(tracer)
@@ -497,7 +550,7 @@ def visualize(code, stdin=None, files=None):
             except SystemExit:
                 pass
             except BaseException as e:  # noqa
-                error = _error_info(e, "<student>")
+                error = _error_info(e, "<student>", code, list(g))
             finally:
                 sys.settrace(None)
     finally:

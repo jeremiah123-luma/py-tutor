@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { concepts, conceptOrder } from '../../src/curriculum';
 import { quizFor } from '../../src/curriculum/quiz';
 import type { DrillQuestion } from '../../src/types';
-import { openWhole, signInApi, skipTour, typeCode } from './account';
+import { openLesson, openWhole, signInApi, skipTour, typeCode } from './account';
 
 test.skip(!process.env.E2E_SWEEP, 'set E2E_SWEEP=1 to run the full-course sweep');
 test.setTimeout(60 * 60_000);
@@ -19,7 +19,7 @@ async function fits(page: Page, where: string, problems: string[]) {
 
 async function answer(page: Page, q: DrillQuestion) {
   if (q.kind === 'predict') {
-    await page.getByLabel('Exact output, one printed line per line').fill(String(q.answer));
+    await page.getByLabel('Type exactly what it prints').fill(String(q.answer));
     await page.getByRole('button', { name: 'Lock in answer' }).click();
   } else {
     await page.getByRole('button', { name: q.choices![Number(q.answer)], exact: true }).click();
@@ -38,9 +38,13 @@ test('every lesson works end to end', async ({ page }) => {
   await skipTour(page);
   await signInApi(page);
   await page.goto('/');
-  await openWhole(page);
 
-  const order = conceptOrder.flatMap((id) => concepts[id]!.lessons.map((l, i) => ({ id, i, l })));
+  // E2E_SWEEP=2/3 does the second third of the course, so the parts can run side by side
+  const all = conceptOrder.flatMap((id) => concepts[id]!.lessons.map((l, i) => ({ id, i, l })));
+  const [part, of] = /^\d+\/\d+$/.test(process.env.E2E_SWEEP!) ? process.env.E2E_SWEEP!.split('/').map(Number) : [1, 1];
+  const order = all.slice(Math.floor(((part - 1) * all.length) / of), Math.floor((part * all.length) / of));
+  if (part === 1) await openWhole(page);
+  else await openLesson(page, order[0].l.title);
   for (const { id, i, l } of order) {
     const where = `${id} ${i + 1} ${l.subskill}`;
     try {
