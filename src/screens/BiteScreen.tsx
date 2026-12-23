@@ -2,6 +2,7 @@
 // anything to tap) on the left and the code or the moving picture on the right; on a phone they stack. A miss is amber,
 // never red, costs nothing, and comes back once at the end of the part.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PipSpot } from '../pip/PipSpot';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Star, Target, X } from 'lucide-react';
 import type { Concept, DrillQuestion, Lesson, RunResult, WalkNote } from '../types';
@@ -62,6 +63,8 @@ export interface BiteProps {
   onNext: () => void;
   onExit: () => void;
   /** trying it out before making an account: no tutor chat, and the last screen leads to signing up */
+  /** that was the last lesson there is */
+  end?: boolean;
   guest?: boolean;
 }
 
@@ -883,7 +886,11 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
     <Aurora full className="bite-done grid min-h-dvh place-items-center px-5 py-6">
       <div className="mx-auto flex w-full max-w-[27rem] flex-col items-center gap-4 text-center lg:max-w-[30rem] lg:gap-6" role="status">
         <motion.div initial={reduce ? false : { scale: 0.6, y: 30, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} transition={{ type: 'spring', duration: 0.7, bounce: 0.4 }}>
-          <Pip pose={finished ? 'win' : p.part === 1 ? 'cheer' : 'proud'} size={finished && p.mine ? 140 : 168} className="bite-done-pip" />
+          {p.part === 1 || (finished && p.perfect) ? (
+            <PipSpot id={finished ? 'perfect' : 'bulb'} size={finished && p.mine ? 150 : 180} className="bite-done-spot" />
+          ) : (
+            <Pip pose={finished ? 'win' : 'proud'} size={finished && p.mine ? 140 : 168} className="bite-done-pip" />
+          )}
         </motion.div>
         <div>
           <p className="text-[0.9375rem] font-medium text-[#3a3340]">{p.lesson.title}</p>
@@ -946,7 +953,7 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
         <motion.div {...pop(1)} className={`flex w-full flex-col gap-2 ${p.guest ? '' : 'bite-done-go'}`}>
           <button ref={go} type="button" onClick={p.onNext} className="sun-go flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-xl text-base font-semibold">
             <Play className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" />
-            {p.guest ? 'Save my streak' : finished ? 'Next lesson' : p.part + 1 === WRITE_PART ? 'Now write it yourself' : `Next part: ${PART_NAMES[p.part]}`}
+            {p.guest ? 'Save my streak' : finished ? (p.end ? 'Continue' : 'Next lesson') : p.part + 1 === WRITE_PART ? 'Now write it yourself' : `Next part: ${PART_NAMES[p.part]}`}
           </button>
           {p.guest && <p className="mt-1 text-[0.9375rem] text-[#3a3340]">Make a free account and pick up right here, on any device.</p>}
           <button type="button" onClick={p.onExit} className="press flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[0.9375rem] font-medium hover:bg-black/10">

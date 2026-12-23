@@ -76,11 +76,12 @@ export const glasses = (c: Ctx) => {
   line(c, 'M428,206 Q451,192 474,206', 13);
   line(c, 'M428,206 Q451,192 474,206', 5, GO);
 };
+// The band stops above his eyes.
 export const gradcap = (c: Ctx) => {
-  both(c, 'M362,96 V148 C400,172 502,172 540,148 V96 Z', '#3B2A66', 11);
-  both(c, 'M451,14 L640,76 L451,134 L262,76 Z', '#3B2A66', 11);
-  line(c, 'M451,74 L596,92 V150', 7, GO);
-  oval(c, 596, 158, 11, 17, GO, 0, 6);
+  both(c, 'M362,74 V122 C400,146 502,146 540,122 V74 Z', '#3B2A66', 11);
+  both(c, 'M451,-8 L640,54 L451,112 L262,54 Z', '#3B2A66', 11);
+  line(c, 'M451,52 L596,70 V128', 7, GO);
+  oval(c, 596, 136, 11, 17, GO, 0, 6);
 };
 export const nightcap = (c: Ctx) => {
   both(c, 'M326,150 C330,30 470,-10 640,70 C660,82 664,110 650,130 C600,90 570,100 576,150 Z', '#5B8DEF', 11);

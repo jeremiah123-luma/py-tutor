@@ -245,6 +245,8 @@ export interface Progress {
   aim?: { n: number; at: number };
   /** Big moments already shown, by name ("pic-3", "version-2"), so each one comes once. */
   shown?: Record<string, true>;
+  /** What Pip is wearing ("chef"; "" for nothing), and when it was picked. */
+  wear?: { hat: string; at: number };
   /** The first program they wrote that passed its tests, and the latest. */
   programs?: { first: Program; last: Program };
   /** Streak freezes, by what earned them ("unit-basics", "aim-1766361600000"), and the day it happened. */

@@ -1,6 +1,7 @@
 // Today, beside the path: the streak and its goal, the day's quest, their version and its game, friends, and the reminder. On a phone it is one
 // line of numbers that opens when tapped, so the path stays near the top.
 import { useEffect, useState } from 'react';
+import { PipSpot } from '../pip/PipSpot';
 import { Bell, Check, ChevronDown, ChevronRight, Flame, Hand, Play, RotateCcw, Snowflake, Star, Target, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { friendAccept, friendFrom, friendInvite, friendNudge, friendRemove, friendStreaks, type FriendStreak } from '../loop/api';
@@ -164,6 +165,18 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
 
 // ---------- friend streaks ----------
 
+/** Make a link for one friend and share it. */
+export async function inviteFriend() {
+  track('friend:invite');
+  try {
+    const { token } = await friendInvite();
+    const how = await share(`${location.origin}/#friend=${token}`, 'Learn Python with me. We each do a part a day and keep a streak together:');
+    if (how === 'copied') toast.success('Link copied. Send it to one friend.', { description: 'It works for a week.' });
+  } catch (e) {
+    toast.error((e as Error).message || 'That didn’t work. Try again.');
+  }
+}
+
 function Friends() {
   const [list, setList] = useState<FriendStreak[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -186,17 +199,9 @@ function Friends() {
       },
     );
   }, []);
-  const invite = async () => {
+  const invite = () => {
     setBusy(true);
-    track('friend:invite');
-    try {
-      const { token } = await friendInvite();
-      const how = await share(`${location.origin}/#friend=${token}`, 'Learn Python with me. We each do a part a day and keep a streak together:');
-      if (how === 'copied') toast.success('Link copied. Send it to one friend.', { description: 'It works for a week.' });
-    } catch (e) {
-      toast.error((e as Error).message || 'That didn’t work. Try again.');
-    }
-    setBusy(false);
+    void inviteFriend().finally(() => setBusy(false));
   };
   return (
     <section aria-label="Friends" className={card}>
@@ -238,7 +243,7 @@ function Friends() {
       )}
       {!list?.length && <p className="mt-1.5 text-[0.9375rem]">Keep a streak with a friend. It grows on days you both do a part.</p>}
       {(list?.length ?? 0) < 5 && (
-        <Button size="sm" className="mt-3" loading={busy} onClick={() => void invite()} icon={<UserPlus className="size-4" strokeWidth={1.75} />}>
+        <Button size="sm" className="mt-3" loading={busy} onClick={invite} icon={<UserPlus className="size-4" strokeWidth={1.75} />}>
           Invite a friend
         </Button>
       )}
@@ -252,6 +257,7 @@ function Friends() {
         title={`Start a streak with ${from?.name ?? 'your friend'}?`}
         about="It grows on every day you both finish something. You’ll each see the other’s first name and whether they’ve done today, and nothing else."
       >
+        <PipSpot id="five" size={150} className="mx-auto mb-5" />
         <div className="flex flex-col gap-2">
           <Button
             variant="primary"
@@ -366,6 +372,7 @@ function Reminder() {
               : 'One notification, at a time you pick, only on days you haven’t done a part. After five it stops until you come back.'
         }
       >
+        <PipSpot id="bell" size={140} className="mx-auto mb-4" />
         {state === 'install' ? (
           <ol className="flex list-decimal flex-col gap-2 pl-5 text-[0.9375rem] leading-relaxed">
             <li>Tap the Share button in Safari.</li>

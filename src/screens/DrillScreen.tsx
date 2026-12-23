@@ -3,6 +3,7 @@ import { HaloCard } from '../ui/Halo';
 import { CountUp } from '../ui/CountUp';
 import { track } from '../loop/track';
 import { uiArt } from '../curriculum/art';
+import { PipSpot } from '../pip/PipSpot';
 import { ArrowLeft, ArrowRight, Check, Home, Lightbulb, ListChecks, MessageCircle, Play, RotateCw, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -329,7 +330,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     return (
       <Shell clock={null} label="Results" onExit={onExit} title={practice?.title}>
         {timeUp && <p className="mb-3 text-sm font-medium text-fix">Time’s up. Here’s how you did.</p>}
-        <HaloCard pulse art={uiArt(shortRight + codingRight === total ? 'trophy' : 'stopwatch')}>
+        <HaloCard pulse pip={<PipSpot id={practice ? (shortRight + codingRight === total ? 'tower' : 'again') : (shortRight + codingRight) / total >= 0.8 ? 'diploma' : 'again'} size={160} />}>
           <h1 className="font-voice text-2xl font-medium md:text-3xl">
             <CountUp to={shortRight + codingRight} ms={1200} /> of {total}
           </h1>

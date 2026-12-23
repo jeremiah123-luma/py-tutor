@@ -69,6 +69,7 @@ test('try a lesson with no account, then sign up and keep it', async ({ page }, 
     await page.waitForTimeout(350);
   }
   await expect(page.getByRole('button', { name: 'Save my streak' })).toBeVisible();
+  await expect(page.locator('[data-pip="bulb"]')).toBeVisible();
   await page.waitForTimeout(1500);
   await shot('7-done');
   await page.getByRole('button', { name: 'Save my streak' }).click();
@@ -84,6 +85,8 @@ test('try a lesson with no account, then sign up and keep it', async ({ page }, 
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
   // the one time the recovery code is on screen
   const code = (await page.getByText(/^[2-9A-Z]{4}(-[2-9A-Z]{4}){3}$/).textContent({ timeout: 15_000 }))!.trim();
+  await expect(page.locator('[data-pip="keep"]')).toBeAttached();
+  await expect(page.getByText('Make an account and it’s saved')).toHaveCount(0);
   await shot('8-recovery');
   await page.getByRole('button', { name: 'I saved it, let’s go' }).click();
   await expect(page.getByText('Part 2 of 3:')).toBeVisible();

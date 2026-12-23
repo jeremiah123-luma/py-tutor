@@ -2,7 +2,7 @@
 // the done screen and then one moment at most. Anything else that is due waits for the next part.
 import type { Concept, ConceptId, Progress } from '../types';
 import { PARTS, partsDone } from '../loop/bites';
-import { dayKey } from '../loop/daily';
+import { dayKey, daysAway, type Days } from '../loop/daily';
 import { chestOpened, isMilestone } from '../loop/points';
 import { isPerfect } from '../loop/quizScore';
 import { VERSIONS } from './game';
@@ -88,7 +88,13 @@ export type Moment =
   /** after: when the last goal was picked, so "Not now" is asked once per goal */
   | { kind: 'aim'; after: number }
   | { kind: 'snow' }
-  | { kind: 'picture'; n: number };
+  | { kind: 'picture'; n: number }
+  /** a freeze was spent on this day */
+  | { kind: 'saved'; day: string }
+  /** every unit is done */
+  | { kind: 'grad' }
+  /** the only one that isn't after a part: they opened the app after a few days away */
+  | { kind: 'back'; missed: number; last: string };
 
 export const PICTURES = 7;
 export const seen = (p: Progress, k: string) => !!p.shown?.[k];
@@ -105,20 +111,39 @@ export function momentKey(m: Moment, day: string = dayKey()): string {
   if (m.kind === 'milestone') return `days-${m.n}`;
   if (m.kind === 'picture') return `pic-${m.n}`;
   if (m.kind === 'snow') return winter(day)?.id ?? 'snow';
+  if (m.kind === 'saved') return `saved-${m.day}`;
+  if (m.kind === 'back') return `back-${m.last}`;
+  if (m.kind === 'grad') return 'grad';
   return '';
 }
+
+/** Three missed days or more: Pip has gone to sleep. Once for each time away. */
+export const AWAY = 3;
+export function backMoment(p: Progress, today: Date = new Date()): Moment | null {
+  const m: Moment = { kind: 'back', ...daysAway(p.days as Days | undefined, today) };
+  return m.missed >= AWAY && !seen(p, momentKey(m)) ? m : null;
+}
+/** The weekday a missed day fell on, as you'd say it. */
+export const sayDay = (day: string, today: string = dayKey()) => {
+  const d = new Date(`${day}T12:00:00`), ago = Math.round((new Date(`${today}T12:00:00`).getTime() - d.getTime()) / 86_400_000);
+  return ago === 1 ? 'yesterday' : d.toLocaleDateString('en-US', { weekday: 'long' });
+};
 
 /**
  * The one moment to show after a part, or none. Biggest first; the rest are still due after the next part.
  */
-export function nextMoment(p: Progress, course: Course, s: { streak: number; doneToday: boolean; day?: string }): Moment | null {
+export function nextMoment(p: Progress, course: Course, s: { streak: number; doneToday: boolean; /** the last day a freeze was used on, if this streak used one */ spent?: string; day?: string }): Moment | null {
   const day = s.day ?? dayKey(), fresh = (m: Moment) => !seen(p, momentKey(m, day)), on = s.doneToday, goal = aimNow(p);
   const chest = course.find((c) => unitDone(p, course, c.id) && !chestOpened(p, c.id));
   const v = version(p, course).major;
+  // old news isn't worth stopping them for
+  const lately = !!s.spent && new Date(`${day}T12:00:00`).getTime() - new Date(`${s.spent}T12:00:00`).getTime() < 7 * 86_400_000;
   const due: (Moment | false | undefined)[] = [
     on && s.streak === 1 && { kind: 'lit' },
+    on && lately && { kind: 'saved', day: s.spent! },
     chest && { kind: 'chest', unit: chest.id },
     v > 0 && { kind: 'version', n: v },
+    course.length > 0 && course.every((c) => unitDone(p, course, c.id)) && { kind: 'grad' },
     on && goal && s.streak >= goal.n && { kind: 'aim-met', ...goal },
     on && s.streak > PICTURES && isMilestone(s.streak) && { kind: 'milestone', n: s.streak },
     on && s.streak >= 2 && !goal && { kind: 'aim', after: p.aim?.at ?? 0 },

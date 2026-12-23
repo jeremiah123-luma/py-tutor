@@ -2,8 +2,9 @@
 // email draft to him in the student's mail app.
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Gauge, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import { Button } from './primitives';
+import { PipSpot } from '../pip/PipSpot';
 import { askForMore, type Usage } from '../loop/api';
 
 export function CapDialog({ open, usage, onClose }: { open: boolean; usage?: Usage; onClose: () => void }) {
@@ -24,9 +25,7 @@ export function CapDialog({ open, usage, onClose }: { open: boolean; usage?: Usa
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm" />
         <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-line-strong bg-surface p-6 shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] data-[state=open]:animate-[pop-in_220ms_var(--ease-out)]">
-          <span className="grid size-11 place-items-center rounded-full bg-surface-2 text-accent" aria-hidden="true">
-            <Gauge className="size-6" strokeWidth={1.75} />
-          </span>
+          <PipSpot id="empty" size={140} className="mx-auto" />
           <Dialog.Title className="mt-4 text-xl font-semibold">That’s all my help for today</Dialog.Title>
           <Dialog.Description className="mt-2 text-[0.9375rem] text-ink-2">
             {monthOut

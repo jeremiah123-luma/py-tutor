@@ -19,22 +19,22 @@ export const BANK = 3;
 /**
  * Days finished in a row. Today not being done yet doesn't break it. One missed day is forgiven, at most once in any
  * seven days; any other missed day uses up a freeze, if one was earned before it. Missed days aren't counted.
- * `earned` is the day each freeze was earned on.
+ * `earned` is the day each freeze was earned on. `spent`: the missed days that used one up, oldest first.
  */
-export function streak(days: Days | undefined, today: Date = new Date(), earned: string[] = []): { count: number; doneToday: boolean; frozen: string[]; bank: number } {
+export function streak(days: Days | undefined, today: Date = new Date(), earned: string[] = []): { count: number; doneToday: boolean; frozen: string[]; spent: string[]; bank: number } {
   const now = dayKey(today);
   const done = Object.keys(days ?? {}).filter((d) => d <= now).sort();
   const got: Record<string, number> = {};
   for (const d of earned) got[d] = (got[d] ?? 0) + 1;
   const first = [done[0], ...earned].filter((d): d is string => !!d && d <= now).sort()[0];
   const doneToday = !!days?.[now];
-  if (!first) return { count: 0, doneToday, frozen: [], bank: 0 };
+  if (!first) return { count: 0, doneToday, frozen: [], spent: [], bank: 0 };
   const span = Math.min(3000, Math.round((new Date(`${now}T12:00:00`).getTime() - new Date(`${first}T12:00:00`).getTime()) / 86_400_000));
   let count = 0;
   let bank = 0;
   let lastPass = Infinity;
   /** missed days this streak got past, and what was in the bank after each */
-  let past: { n: number; bank: number }[] = [];
+  let past: { n: number; bank: number; free: boolean }[] = [];
   for (let n = span; n >= 0; n--) {
     const day = back(today, n);
     if (days?.[day]) count++;
@@ -43,7 +43,7 @@ export function streak(days: Days | undefined, today: Date = new Date(), earned:
       if (free || bank > 0) {
         if (free) lastPass = n;
         else bank--;
-        past.push({ n, bank: Math.min(BANK, bank + (got[day] ?? 0)) });
+        past.push({ n, free, bank: Math.min(BANK, bank + (got[day] ?? 0)) });
       } else {
         // it broke: what is left starts right after the first day it got past, or here if there was none
         const from = past[0];
@@ -59,8 +59,15 @@ export function streak(days: Days | undefined, today: Date = new Date(), earned:
     }
     bank = Math.min(BANK, bank + (got[day] ?? 0));
   }
-  const frozen = past.map((x) => back(today, x.n));
-  return { count, doneToday, frozen, bank };
+  const frozen = past.map((x) => back(today, x.n)), spent = past.filter((x) => !x.free).map((x) => back(today, x.n));
+  return { count, doneToday, frozen, spent, bank };
+}
+
+/** Whole days missed since the last one with something done in it: 0 if that was today or yesterday, or never. */
+export function daysAway(days: Days | undefined, today: Date = new Date()): { missed: number; last: string } {
+  const now = dayKey(today), last = Object.keys(days ?? {}).filter((d) => d <= now).sort().pop() ?? '';
+  const n = last ? Math.round((new Date(`${now}T12:00:00`).getTime() - new Date(`${last}T12:00:00`).getTime()) / 86_400_000) - 1 : 0;
+  return { missed: Math.max(0, n), last };
 }
 
 /** The last seven days, oldest first, for the row of dots on Home. */

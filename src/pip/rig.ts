@@ -6,7 +6,7 @@ export type Ctx = CanvasRenderingContext2D;
 export type Pt = [number, number, number];
 
 export let B = '#8B5CF6', S = '#6D3FD9', SP = '#7A4BE8', H = '#B79CFB', BE = '#E9E0FF', BS = '#C6B4F5';
-type Coat = [string, string, string, string, string, string];
+export type Coat = [string, string, string, string, string, string];
 const BLUE: Coat = ['#38BDF8', '#0284C7', '#1EA5E3', '#A5E4FF', '#E6F7FF', '#B5DDF2'];
 /** Packed snow. */
 export const SNOWY: Coat = ['#F1F5FF', '#C3D0F2', '#DDE6FB', '#FFFFFF', '#FFFFFF', '#D3DEF8'];
@@ -240,12 +240,12 @@ export function star(r: number, k = 0.46, n = 5) {
   return p;
 }
 const STAR = typeof Path2D === 'undefined' ? (null as unknown as Path2D) : star(27);
-function eye(c: Ctx, x: number, kind: Eyes, [lx, ly]: [number, number], s: 1 | -1, lid: number) {
+function eye(c: Ctx, x: number, kind: Eyes, [lx, ly]: [number, number], s: 1 | -1, shut: boolean) {
   if (kind === 'happy') return line(c, `M${x - 32},228 Q${x},166 ${x + 32},228`, 15);
   if (kind === 'squeeze') return line(c, s === 1 ? `M${x - 26},186 L${x + 24},212 L${x - 26},238` : `M${x + 26},186 L${x - 24},212 L${x + 26},238`, 15);
-  if (kind === 'shut' || lid > 0.86) return line(c, `M${x - 32},212 Q${x},244 ${x + 32},212`, 14);
+  if (kind === 'shut' || shut) return line(c, `M${x - 32},212 Q${x},244 ${x + 32},212`, 14);
   const big = kind === 'sparkle' || kind === 'wide' ? 1.07 : 1;
-  at(c, x, 212, 0, [big, big * (1 - lid * 0.92)], () => {
+  at(c, x, 212, 0, big, () => {
     oval(c, 0, 0, 36, 54, K);
     c.save();
     c.beginPath();
@@ -279,7 +279,7 @@ export interface Face {
   eyes: Eyes;
   mouth: Mouth;
   look: [number, number];
-  /** 0 open, 1 shut: one number for both eyes */
+  /** 0 open, 1 shut: one number for both eyes. There is nothing between: a half-shut eye makes him look like someone else. */
   lid: number;
   /** how far the brows are up; left out, there are none */
   brows?: number;
@@ -310,8 +310,8 @@ export function face(c: Ctx, f: Face, over?: (c: Ctx) => void) {
   line(c, 'M398,268 Q451,242 506,268', 5);
   oval(c, 417, 298, 7, 13, K, -0.49);
   oval(c, 485, 298, 7, 13, K, 0.49);
-  eye(c, 370, f.eyes, f.look, 1, f.lid);
-  eye(c, 532, f.eyes, f.look, -1, f.lid);
+  eye(c, 370, f.eyes, f.look, 1, f.lid > 0.5);
+  eye(c, 532, f.eyes, f.look, -1, f.lid > 0.5);
   if (f.brows !== undefined) for (const [x, s] of [[370, -1], [532, 1]] as const) line(c, `M${x - 26 * s},${140 - f.brows} Q${x + 2 * s},${126 - f.brows} ${x + 28 * s},${138 - f.brows}`, 8);
   const corners = () => (line(c, 'M318,302 Q328,290 342,291', 6), line(c, 'M584,302 Q574,290 560,291', 6));
   const m = f.mouth;
@@ -415,7 +415,7 @@ export function act(keys: Key[], t: number, from: Pose = SIT): Pose {
 /** The small things that never stop: a breath, a drifting tail, a blink of both eyes. */
 export function alive(p: Pose, t: number, amount = 1): Pose {
   const b = Math.sin(t * 2.1) * amount, cyc = t % 3.7, blink = p.eyes === 'open' || p.eyes === 'soft' || p.eyes === 'wide' || p.eyes === 'sparkle' || p.eyes === 'tear';
-  const lid = blink && cyc > 3.45 ? Math.sin(((cyc - 3.45) / 0.25) * Math.PI) : 0;
+  const lid = blink && cyc > 3.56 ? 1 : 0;
   return {
     ...p,
     lid: Math.max(p.lid, lid),

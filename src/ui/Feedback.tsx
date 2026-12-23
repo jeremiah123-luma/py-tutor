@@ -1,6 +1,7 @@
 // Sending feedback: what broke, an idea, or anything else. One form, used on the Feedback page and (in its
 // small form) in the card that opens under a tutor message when a student says something is broken.
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { PipSpot } from '../pip/PipSpot';
 import { Check, ImagePlus, Send, X } from 'lucide-react';
 import { Button } from './primitives';
 import { sendFeedback, type FeedbackContext, type FeedbackKind } from '../loop/api';
@@ -182,11 +183,21 @@ export function FeedbackForm({ source, compact, initialKind = 'bug', initialText
 }
 
 export function FeedbackSent({ compact }: { compact?: boolean }) {
+  const box = useRef<HTMLDivElement>(null);
+  // the form was longer than this, so on a phone it can end up above the screen
+  // (in braces: newer Chrome hands back a promise from this, and React would call it as the clean-up)
+  useEffect(() => {
+    box.current?.scrollIntoView({ block: 'nearest' });
+  }, []);
   return (
-    <div role="status" className={`flex items-start gap-3 ${compact ? '' : 'rounded-xl bg-nail-bg p-4'}`}>
-      <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ok text-[#111]" aria-hidden="true">
-        <Check className="size-4" strokeWidth={2.5} />
-      </span>
+    <div ref={box} role="status" className={`flex ${compact ? 'items-start gap-3' : 'flex-col items-center gap-2 rounded-xl bg-nail-bg p-4 text-center sm:flex-row sm:gap-4 sm:text-left'}`}>
+      {compact ? (
+        <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-ok text-[#111]" aria-hidden="true">
+          <Check className="size-4" strokeWidth={2.5} />
+        </span>
+      ) : (
+        <PipSpot id="sent" size={128} className="shrink-0" />
+      )}
       <div className="text-[0.9375rem]">
         <p className="font-medium">Sent. Thank you.</p>
         <p className="mt-0.5 text-ink-2">We’re working on it as soon as possible.</p>

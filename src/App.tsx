@@ -9,6 +9,7 @@ import { extraParts, extraTryIt, extraTryItsOf, isExtraMore } from './curriculum
 import { drill as drillBank } from './curriculum/drill';
 import { Session, runFilesFor, sampleInputFor, type SavedWork } from './loop/engine';
 import { hideSplash } from './ui/splash';
+import { Unreached } from './ui/Unreached';
 import { tourDone, tourReset } from './loop/api';
 import { addPasskey, askTutor, setTutorMemory, deleteAccount, restoreAccount, googleClientId, removePasskeys, me, onCap, newsSeen, signInWithGoogle, signOut, type Account, type FeedbackContext, type Usage } from './loop/api';
 import { GoogleButton, GoogleG } from './ui/GoogleButton';
@@ -43,9 +44,11 @@ import { quizHelp } from './loop/quizHelp';
 import type { ExamProblem } from './types';
 import { MarksContext } from './ui/marks';
 import { BiteScreen } from './screens/BiteScreen';
-import { AimPick, Chest, Days, Lit, Picture, SnowDay, VersionUp } from './moments/Moments';
+import { Back, Graduate, Saved, AimPick, Chest, Days, Lit, Picture, SnowDay, VersionUp } from './moments/Moments';
 import { GameScreen } from './moments/GameScreen';
-import { aimNow, aimsFrom, chestFor, CHESTS, markShown, meetAim, momentKey, nextMoment, SNOW, snowPieces, version, winter, withAim, type Moment } from './moments/rules';
+import { aimNow, aimsFrom, backMoment, chestFor, CHESTS, markShown, meetAim, momentKey, nextMoment, sayDay, SNOW, snowPieces, unitDone, version, winter, withAim, type Moment } from './moments/rules';
+import { ProfileScreen } from './profile/ProfileScreen';
+import { wear, withHat } from './pip/hats';
 import { loadChest } from './pip/props';
 import { PROGRAM_MAX } from './loop/mergeProgress';
 import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart, type PartKept } from './loop/bites';
@@ -88,7 +91,7 @@ import { VisualizeScreen, type VizInit } from './screens/VisualizeScreen';
 import { track, trackingOn } from './loop/track';
 import { clearGuest, loadGuest, withGuest } from './loop/guest';
 
-type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final' | 'bite' | 'moment' | 'game';
+type Screen = 'home' | 'lesson' | 'drill' | 'viz' | 'admin' | 'practice' | 'cheat' | 'final' | 'bite' | 'moment' | 'game' | 'profile';
 
 const CONCEPTS = conceptOrder.map((id) => conceptMap[id]).filter(Boolean) as Concept[];
 /** Quick check questions from the earlier topics: the practice test mixes in a few, so earlier topics stay fresh. */
@@ -268,6 +271,12 @@ export default function App() {
     setReturning(Object.values(loaded.concepts).some((c) => Object.keys(c ?? {}).length > 0));
     progressRef.current = loaded;
     setProgressState(loaded);
+    const away = backMoment(loaded);
+    if (away) {
+      track('moment:back');
+      setMoment({ m: away, go: () => setScreen('home') });
+      setScreen('moment');
+    }
     setUnlocked(true);
     void me().then((m) => {
       if (!m) return;
@@ -277,13 +286,19 @@ export default function App() {
   }, []);
 
   // Boot: signed in already (cookie)? then progress.
-  useEffect(() => {
-    me().then((m) => {
+  const [unreached, setUnreached] = useState<'' | 'yes' | 'trying'>('');
+  const boot = useCallback(() => {
+    let lost = false;
+    setUnreached((x) => x && 'trying');
+    me(() => (lost = true)).then((m) => {
+      // someone new still gets the front page: a first lesson works without an account
+      setUnreached(lost && introSeen() ? 'yes' : '');
       if (!m) return setUnlocked(false);
       setUsage(m.usage);
       void enter(m.user);
     });
   }, [enter]);
+  useEffect(boot, [boot]);
 
   // Signed out somewhere else, or the 60-day sign-in ran out: back to the sign-in screen. Progress stays saved on
   // this device and merges back in once he signs in again.
@@ -583,10 +598,18 @@ export default function App() {
   /** Leave a finished part: by way of a moment, if one is due. */
   const leave = (go: () => void) => {
     const p = progressRef.current, s = streak(p.days, undefined, frozenBank(p));
-    const m = nextMoment(p, CONCEPTS, { streak: s.count, doneToday: s.doneToday });
+    const m = nextMoment(p, CONCEPTS, { streak: s.count, doneToday: s.doneToday, spent: s.spent[s.spent.length - 1] });
     if (m) showMoment(m, go);
     else go();
   };
+  const openProfile = () => {
+    track('profile:open');
+    runner();
+    stopEverything();
+    setScreen('profile');
+    window.scrollTo(0, 0);
+  };
+  useEffect(() => wear(progress.wear?.hat), [progress.wear?.hat]);
   const playGame = (n: number, back: () => void) => {
     track('game:play', String(n));
     runner();
@@ -791,6 +814,7 @@ export default function App() {
       toastOptions={{ style: { fontFamily: 'var(--font-ui)', background: 'var(--surface)', color: 'var(--ink)', border: '1px solid var(--line)' } }}
     />
   );
+  if (unreached && !unlocked && !resetLink) return <Unreached busy={unreached === 'trying'} onRetry={boot} />;
   if (!unlocked || resetLink)
     return (
       <>
@@ -822,6 +846,7 @@ export default function App() {
 
   const dayNow = streak(progress.days, undefined, frozenBank(progress));
   const quest = questFor(today);
+  const allDone = CONCEPTS.every((c) => unitDone(progress, CONCEPTS, c.id));
   const firstName = account?.name?.trim().split(/\s+/)[0];
   const doneCount = CONCEPTS.reduce((n, c) => n + doneIn(progress, c), 0);
   const lessonCount = CONCEPTS.reduce((n, c) => n + c.lessons.length, 0);
@@ -855,6 +880,10 @@ export default function App() {
       }
     },
     onAdmin: () => setScreen('admin'),
+    onProfile: () => {
+      if (screen === 'drill' && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
+      openProfile();
+    },
     onOpen: () =>
       void me().then((m) => {
         if (!m) return;
@@ -1266,12 +1295,14 @@ export default function App() {
                 leave(() => {
                   if (bite.part + 1 === WRITE_PART) openWrite(concept.id, bite.index);
                   else if (bite.part < PARTS) openBite(concept.id, bite.index, bite.part + 1);
+                  else if (allDone) goHome();
                   else {
                     const n = nextLesson(progressRef.current);
                     openStone(n.concept, n.index);
                   }
                 })
               }
+              end={allDone}
               // closed half-way there is nothing to celebrate
               onExit={() => (partsDone(progressRef.current, concept.id, lesson.subskill) >= bite.part && partsDone(biteFrom.current, concept.id, lesson.subskill) < bite.part ? leave(goHome) : goHome())}
             />
@@ -1323,6 +1354,32 @@ export default function App() {
               />
             ) : m.kind === 'aim-met' || m.kind === 'milestone' ? (
               <Days n={m.n} met={m.kind === 'aim-met'} name={firstName} onNext={next} />
+            ) : m.kind === 'saved' ? (
+              <Saved n={dayNow.count} when={sayDay(m.day)} left={dayNow.bank} onNext={next} />
+            ) : m.kind === 'back' ? (
+              <Back
+                name={firstName}
+                missed={m.missed}
+                lessons={doneCount}
+                streak={dayNow.count}
+                next={!allDone ? conceptMap[cont.concept]?.lessons[cont.index]?.title : undefined}
+                onHome={next}
+                onNext={() => {
+                  setProgress(markShown(progressRef.current, momentKey(m)));
+                  openStone(cont.concept, cont.index);
+                }}
+              />
+            ) : m.kind === 'grad' ? (
+              <Graduate
+                name={firstName}
+                lessons={lessonCount}
+                units={CONCEPTS.length}
+                onNext={next}
+                onProfile={() => {
+                  setProgress(markShown(progressRef.current, momentKey(m)));
+                  openProfile();
+                }}
+              />
             ) : m.kind === 'picture' ? (
               <Picture n={m.n} onNext={next} />
             ) : (
@@ -1331,6 +1388,32 @@ export default function App() {
           </Reveal>
         );
       })()}
+
+      {screen === 'profile' && account && (
+        <Reveal key="profile">
+          <ProfileScreen
+            name={account.name}
+            username={account.username}
+            joined={account.createdAt}
+            progress={progress}
+            course={CONCEPTS}
+            streak={dayNow.count}
+            lessons={{ done: doneCount, total: lessonCount }}
+            run={(mine) => {
+              const [c, sub] = mine.key.split('/');
+              const l = conceptMap[c as ConceptId]?.lessons.find((x) => x.subskill === sub), typed = l ? sampleInputFor(l) : '';
+              return runner().run(mine.code, typed ? typed.split('\n') : [], l ? runFilesFor(l, 'doit') : undefined, false);
+            }}
+            onWear={(id) => {
+              if (id) track('pip:dress', id);
+              setProgress(withHat(progressRef.current, id));
+            }}
+            onPlay={(n) => playGame(n, openProfile)}
+            onStart={() => openStone(cont.concept, cont.index)}
+            onHome={goHome}
+          />
+        </Reveal>
+      )}
 
       {screen === 'game' && game && (
         <Reveal key={`game-${game.n}`}>

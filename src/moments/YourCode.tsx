@@ -8,18 +8,19 @@ import { SNOW } from './rules';
 import './moments.css';
 
 const SHOWN = 5;
-export function YourCode({ code, run }: { code: string; run: () => Promise<RunResult> }) {
+export function YourCode({ code, run, label = 'You wrote this', all }: { code: string; run: () => Promise<RunResult>; label?: string; /** every line, not just the first few */ all?: boolean }) {
   const [out, setOut] = useState<string>();
   const [busy, setBusy] = useState(false);
   const lines = code.replace(/\s+$/, '').split('\n').filter((l, i, a) => l.trim() || (i && a[i - 1]!.trim()));
-  const more = lines.length - SHOWN;
+  const more = all ? 0 : lines.length - SHOWN;
   return (
     <div className="mo-yours">
       <div>
-        <span>You wrote this</span>
+        <span>{label}</span>
         <button
           type="button"
           disabled={busy}
+          aria-label={label === 'You wrote this' ? undefined : `Run: ${label}`}
           onClick={() => {
             setBusy(true);
             void run().then((r) => {

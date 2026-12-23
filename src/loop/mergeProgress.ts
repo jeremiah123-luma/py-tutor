@@ -102,6 +102,7 @@ export function cleanProgress(v: unknown): Progress {
   }
   if (o.aim && count(o.aim.n, 366) >= 2) out.aim = { n: count(o.aim.n, 366), at: time(o.aim.at) };
   for (const [k, v] of entries(o.shown, 200)) if (v === true) (out.shown ??= {})[k] = true;
+  if (o.wear && typeof o.wear.hat === 'string' && /^[a-z]{0,20}$/.test(o.wear.hat)) out.wear = { hat: o.wear.hat, at: time(o.wear.at) };
   const prog = (x: any): Program | null => (x && typeof x.code === 'string' && x.code.trim() && typeof x.key === 'string' && /^[\w-]{1,30}\/[\w-]{1,40}$/.test(x.key) ? { code: x.code.slice(0, PROGRAM_MAX), key: x.key, at: time(x.at) } : null);
   const first = prog(o.programs?.first), last = prog(o.programs?.last);
   if (first && last) out.programs = { first, last };
@@ -180,6 +181,8 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
   const aim = a.aim && b.aim ? (b.aim.at >= a.aim.at ? b.aim : a.aim) : (a.aim ?? b.aim);
   if (aim) out.aim = aim;
   for (const k of new Set([...Object.keys(a.shown ?? {}), ...Object.keys(b.shown ?? {})])) (out.shown ??= {})[k] = true;
+  const wear = a.wear && b.wear ? (b.wear.at >= a.wear.at ? b.wear : a.wear) : (a.wear ?? b.wear);
+  if (wear) out.wear = wear;
   if (a.programs || b.programs) {
     const x = a.programs ?? b.programs!, y = b.programs ?? a.programs!;
     out.programs = { first: x.first.at <= y.first.at ? x.first : y.first, last: y.last.at >= x.last.at ? y.last : x.last };
@@ -198,5 +201,5 @@ export function mergeProgress(a: Progress, b: Progress): Progress {
 
 /** Longer programs are cut here, so an account stays small. */
 export const PROGRAM_MAX = 2000;
-const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts', 'tally', 'freezes', 'aim', 'shown', 'programs'] as const;
+const SYNCED = ['concepts', 'quiz', 'stars', 'extraPassed', 'extraBest', 'misses', 'qstars', 'slips', 'days', 'taught', 'parts', 'tally', 'freezes', 'aim', 'shown', 'programs', 'wear'] as const;
 export const sameProgress = (a: Progress, b: Progress) => SYNCED.every((f) => JSON.stringify(a[f] ?? {}) === JSON.stringify(b[f] ?? {}));

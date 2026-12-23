@@ -4,7 +4,7 @@
 import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
 import { track } from '../loop/track';
-import { uiArt } from '../curriculum/art';
+import { PipSpot } from '../pip/PipSpot';
 import { ArrowLeft, ArrowRight, ArrowUp, Check, Eye, MessageCircle, Minus, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { DrillQuestion } from '../types';
@@ -141,6 +141,10 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
   }, [answers, n, order, run, onFinish, retry]);
 
   const scrollUp = () => top.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+  // the score is at the top, and on a phone they are at the bottom of the last answer
+  useEffect(() => {
+    if (finished) scrollUp();
+  }, [finished]);
   const next = (latest?: Record<string, ShortAnswer>) => {
     stopAid();
     const ans = latest ?? answers;
@@ -221,7 +225,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     const missedNow = order.filter((x) => !answers[x.id]?.correct);
     return (
       <div ref={top} className="flex flex-col gap-5 animate-[stage-in_220ms_var(--ease-out)]" role="status">
-        <HaloCard pulse art={uiArt(perfect ? 'star' : 'target')}>
+        <HaloCard pulse pip={<PipSpot id={perfect ? 'perfect' : 'again'} size={150} />}>
           <div className="flex flex-col gap-3">
             <p className="text-sm text-ink-3">{retry ? 'Second go at the ones you missed' : practice ? 'Practice done' : 'Quick check done'}</p>
             <h2 className="font-voice text-3xl font-medium tracking-[-0.02em]">

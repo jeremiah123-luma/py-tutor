@@ -48,6 +48,9 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   await answer(page, qs[0]);
   await page.getByRole('button', { name: 'See your score' }).click();
   await expect(page.getByRole('heading', { name: `${qs.length - 1} of ${qs.length}` })).toBeVisible();
+  await expect(page.locator('[data-pip="again"]')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `test-results/spot-${test.info().project.name}-quiz-again.png` });
 
   // Try again for a perfect score
   await page.getByRole('button', { name: 'Try again' }).click();
@@ -57,6 +60,9 @@ test('Quick check: perfect score saved, shown on Home, and topic practice opens'
   }
   await expect(page.getByRole('heading', { name: `${qs.length} of ${qs.length}` })).toBeVisible();
   await expect(page.getByText('Perfect score! It shows as a check on Home 🎉')).toBeVisible();
+  await expect(page.locator('[data-pip="perfect"]')).toBeInViewport({ ratio: 0.9 });
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `test-results/spot-${test.info().project.name}-quiz-perfect.png` });
   await expect.poll(() => saved.some((p) => p?.quiz?.dictionaries?.[lesson.subskill]?.best === qs.length)).toBe(true);
 
   // Next skill moves on to lesson 2

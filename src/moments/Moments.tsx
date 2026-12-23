@@ -1,7 +1,7 @@
 // The big moments. In every one the student runs a line or two of real Python and it makes the thing happen.
 import { useMemo, useState } from 'react';
 import { Play } from 'lucide-react';
-import { aim as aimDraw, chestUp, COUNT_LEN, days, lift, lit, picture, snowScene, thumb } from './draw';
+import { aim as aimDraw, chestUp, COUNT_LEN, days, grad, lift, lit, picture, snowScene, thaw, thumb, wakeUp } from './draw';
 import { VERSIONS } from './game';
 import { Go, Moment, Program, Quiet, Say, Stage, tint, useRun } from './parts';
 import { CHESTS, SNOW } from './rules';
@@ -184,6 +184,57 @@ export function SnowDay({ pieces, onNext }: { pieces: number; onNext: () => void
         ))}
       </div>
       <Go label={all ? 'Continue' : 'Got it'} onClick={onNext} />
+    </Moment>
+  );
+}
+
+const SAVED = ['if missed_a_day:', '    freezes -= 1', 'print(streak)'], SAVED_MS = [500, 750, 500];
+/** A freeze was spent on a day they missed: the flame was kept in ice, and it is still burning. */
+export function Saved({ n, when, left, onNext }: { n: number; /** "Tuesday" */ when: string; /** freezes still in the bank */ left: number; onNext: () => void }) {
+  const r = useRun(SAVED_MS), draw = useMemo(() => thaw(n), [n]);
+  return (
+    <Moment label="Your streak was saved">
+      <Stage draw={draw} h={280} ran={r.ran} />
+      <Program lines={SAVED} at={r.at} out={String(n)} />
+      <div className="mt-5" />
+      <Say
+        title={r.done ? `Still ${n} days` : `You missed ${when}`}
+        sub={r.done ? (left ? `You have ${left} ${left === 1 ? 'freeze' : 'freezes'} left. Finish a unit to earn another.` : 'That was your last freeze. Finish a unit to earn another.') : 'That’s OK. A streak freeze kept your flame safe. Run this to let it out.'}
+      />
+      <Go run={r.at < 0} wait={r.at >= 0 && !r.done} label={r.at < 0 ? 'Run it' : r.done ? 'Continue' : 'Running…'} onClick={r.at < 0 ? r.run : onNext} />
+    </Moment>
+  );
+}
+
+const WAKE = ['while away:', '    pip.sleep()', 'pip.wake_up()'], WAKE_MS = [600, 700, 900];
+/** Back after a few days. Nothing is counted against them: what they did is still here, and so is the next thing. */
+export function Back({ name, missed, lessons, streak, next, onNext, onHome }: { name?: string; missed: number; lessons: number; streak: number; /** the lesson they were up to, or nothing if they have done them all */ next?: string; onNext: () => void; onHome: () => void }) {
+  const r = useRun(WAKE_MS);
+  const kept = lessons ? `${lessons === 1 ? 'The lesson you finished is' : `All ${lessons} lessons you finished are`} still here.` : 'Everything you did is still here.';
+  return (
+    <Moment label="Welcome back">
+      <Stage draw={wakeUp} h={290} ran={r.ran} />
+      <Program lines={WAKE} at={r.at} />
+      <div className="mt-5" />
+      <Say title={r.done ? `You’re back${name ? `, ${name}` : ''}!` : 'Shh. Pip’s asleep.'} sub={r.done ? `${kept} ${streak ? `So is your ${streak}-day streak.` : next ? `Next up: ${next}.` : ''}` : `It’s been ${missed} days. Run this to wake him.`} />
+      <Go run={r.at < 0} wait={r.at >= 0 && !r.done} label={r.at < 0 ? 'Run it' : r.done ? 'Keep going' : 'Waking up…'} onClick={r.at < 0 ? r.run : next ? onNext : onHome} />
+      <Quiet label="Go to Home" onClick={onHome} />
+    </Moment>
+  );
+}
+
+const GRAD_MS = [500, 1000];
+/** Every unit is done. It ends on the first two things the course taught: a variable, and print(). */
+export function Graduate({ name, lessons, units, onProfile, onNext }: { name?: string; lessons: number; units: number; onProfile: () => void; onNext: () => void }) {
+  const r = useRun(GRAD_MS), draw = useMemo(() => grad(units), [units]), who = (name ?? '').replace(/["\\]/g, '') || 'You';
+  return (
+    <Moment label="You finished the course">
+      <Stage draw={draw} h={290} ran={r.ran} />
+      <Program lines={[`name = "${who}"`, 'print(name, "can code")']} at={r.at} out={`${who} can code`} />
+      <div className="mt-5" />
+      <Say title={r.done ? `You did it${name ? `, ${name}` : ''}!` : `All ${lessons} lessons. Done.`} sub={r.done ? 'Go and see the first program you wrote next to your latest.' : 'One last program, made of the first two things you learned.'} />
+      <Go run={r.at < 0} wait={r.at >= 0 && !r.done} label={r.at < 0 ? 'Run it' : r.done ? 'See how far you’ve come' : 'Running…'} onClick={r.at < 0 ? r.run : onProfile} />
+      <Quiet label={r.done ? 'Back to the path' : 'Later'} onClick={onNext} />
     </Moment>
   );
 }

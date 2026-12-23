@@ -4,7 +4,7 @@ import { PARTS } from '../src/loop/bites';
 import { mergeProgress } from '../src/loop/mergeProgress';
 import { openChest } from '../src/loop/points';
 import { emptyProgress } from '../src/loop/progress';
-import { aimNow, aimsFrom, chestFor, markShown, meetAim, momentKey, nextMoment, SNOW, snowPieces, version, winter, withAim } from '../src/moments/rules';
+import { aimNow, aimsFrom, backMoment, chestFor, markShown, meetAim, momentKey, nextMoment, sayDay, SNOW, snowPieces, version, winter, withAim } from '../src/moments/rules';
 import type { Concept, Progress } from '../src/types';
 
 const course = conceptOrder.map((id) => concepts[id]!) as Concept[];
@@ -92,4 +92,32 @@ describe('Snow days', () => {
     expect(snowPieces(p, '2027-01-03')).toBe(3);
     expect(snowPieces({ ...p, tally: { ...p.tally, '2027-01-03': { pts: 1, parts: 40 } } }, '2027-01-03')).toBe(SNOW.length);
   });
+});
+
+describe('missing days', () => {
+  const today = new Date(2026, 5, 10, 9), days = (...d: number[]) => ({ days: Object.fromEntries(d.map((n) => [`2026-06-${String(n).padStart(2, '0')}`, true as const])) });
+  const due = (p: Progress, spent?: string) => nextMoment(p, course, { streak: 5, doneToday: true, spent, day: DAY })?.kind;
+  it('says a freeze was used, once, and only while it is news', () => {
+    expect(due(units(0, 1), '2026-06-09')).toBe('saved');
+    expect(due(markShown(units(0, 1), 'saved-2026-06-09'), '2026-06-09')).not.toBe('saved');
+    expect(due(units(0, 1), '2026-06-03')).not.toBe('saved');
+    expect(due(units(0, 1))).not.toBe('saved');
+    // the next freeze is its own news
+    expect(due(markShown(units(0, 1), 'saved-2026-06-07'), '2026-06-09')).toBe('saved');
+  });
+  it('names the day', () => expect([sayDay('2026-06-09', DAY), sayDay('2026-06-08', DAY)]).toEqual(['yesterday', 'Monday']));
+  it('Pip sleeps after three missed days, not two, and not for someone new', () => {
+    expect(backMoment({ ...units(0, 1), ...days(1, 7) }, today)).toBeNull();
+    expect(backMoment({ ...units(0, 1), ...days(1, 6) }, today)).toEqual({ kind: 'back', missed: 3, last: '2026-06-06' });
+    expect(backMoment({ ...units(0, 1), ...days(10) }, today)).toBeNull();
+    expect(backMoment(emptyProgress(), today)).toBeNull();
+    expect(backMoment(markShown({ ...units(0, 1), ...days(1, 6) }, 'back-2026-06-06'), today)).toBeNull();
+  });
+});
+
+it('the course ends once, after its last chest and version', () => {
+  const all = queue(units(11), 0);
+  expect(all.slice(-2)).toEqual(['version-5', 'grad']);
+  expect(all.filter((k) => k === 'grad')).toHaveLength(1);
+  expect(queue(units(10, 1), 0)).not.toContain('grad');
 });

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { useState, type ReactNode } from 'react';
 import '../../src/styles/app.css';
 import './board.css';
-import { AimPick, Chest, Days, Lit, Picture, SnowDay, VersionUp } from '../../src/moments/Moments';
+import { AimPick, Back, Chest, Days, Graduate, Lit, Picture, Saved, SnowDay, VersionUp } from '../../src/moments/Moments';
 import { GameScreen, type RunCode } from '../../src/moments/GameScreen';
 import { YourCode } from '../../src/moments/YourCode';
 import type { RunResult } from '../../src/types';
@@ -41,6 +41,9 @@ const FRAMES: Record<string, (again: () => void) => ReactNode> = {
   snow: (x) => <SnowDay pieces={6} onNext={x} />,
   snow0: (x) => <SnowDay pieces={0} onNext={x} />,
   snow9: (x) => <SnowDay pieces={9} onNext={x} />,
+  saved: (x) => <Saved n={12} when="Tuesday" left={1} onNext={x} />,
+  back: (x) => <Back name="Jojo" missed={6} lessons={27} streak={0} next="Lists inside lists" onNext={x} onHome={x} />,
+  grad: (x) => <Graduate name="Jojo" lessons={74} units={11} onProfile={x} onNext={x} />,
   yours: () => (
     <div className="grid min-h-dvh content-center gap-4 bg-paper p-5">
       <YourCode code={MINE} run={async () => res('Total: 12\n')} />
@@ -49,8 +52,9 @@ const FRAMES: Record<string, (again: () => void) => ReactNode> = {
 };
 const GROUPS: [string, string, [string, string][]][] = [
   ['Streaks', 'The student’s own code lights the flame and sets the goal.', [['lit', 'Day 1'], ['aim', 'Day 2: pick a goal'], ['picture', 'Days 2 to 7: a picture'], ['met', 'Goal reached']]],
+  ['Missing days', 'A gap is never told off. The streak is either safe, or it starts again with the next part.', [['saved', 'A freeze was used'], ['back', 'Back after a few days']]],
   ['Finishing a unit', 'A better unit earns a better chest. It is never luck.', [['chest', 'Every check perfect'], ['chest0', 'One check perfect']]],
-  ['Your version', 'The score ladder. Each whole number is a better version of one game they can play.', [['version1', '1.0, after two units'], ['version', '2.0, after four'], ['game', 'Playing 2.0'], ['version5', '5.0, the whole course']]],
+  ['Your version', 'The score ladder. Each whole number is a better version of one game they can play.', [['version1', '1.0, after two units'], ['version', '2.0, after four'], ['game', 'Playing 2.0'], ['version5', '5.0, the whole course'], ['grad', 'The very end']]],
   ['Snow days', 'December 15 to January 15. Every part finished adds a piece.', [['snow0', 'The first snow'], ['snow', 'The carrot'], ['snow9', 'Finished']]],
 ];
 

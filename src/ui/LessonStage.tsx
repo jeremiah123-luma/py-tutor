@@ -1,10 +1,10 @@
 import { ArrowLeft, ArrowRight, Check, Lightbulb, MessageCircle, Dumbbell, Star } from 'lucide-react';
+import { PipSpot } from '../pip/PipSpot';
 import { isBlankLine } from '../loop/engine';
 import type { Lesson, LoopStep } from '../types';
 import { Button } from './primitives';
 import { FilePreview, sampleFiles } from './FilePreview';
 import { PracticePrompt } from './PracticePrompt';
-import { Pip } from './Pip';
 import { PARTS } from '../loop/bites';
 
 export interface LessonStageProps {
@@ -70,7 +70,7 @@ function Voice({ children }: { children: React.ReactNode }) {
 function PipSays({ cheer, children }: { cheer?: boolean; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3">
-      {cheer && <Pip pose="cheer" size={88} />}
+      {cheer && <PipSpot id="works" size={104} className="shrink-0" />}
       <p className="text-lg leading-snug font-medium tracking-[-0.02em]">{children}</p>
     </div>
   );

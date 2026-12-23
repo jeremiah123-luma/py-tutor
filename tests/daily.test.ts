@@ -37,3 +37,10 @@ describe('finished days are saved', () => {
     expect(sameProgress(a, b)).toBe(false);
   });
 });
+
+it('tells a day a freeze paid for from one that was forgiven', () => {
+  // the 18th is this week's free one; the 20th costs the freeze earned on the 15th
+  const days = Object.fromEntries(['15', '16', '17', '19', '21', '22'].map((d) => [`2026-12-${d}`, true as const]));
+  expect(streak(days, new Date(2026, 11, 22, 9), ['2026-12-15'])).toMatchObject({ count: 6, frozen: ['2026-12-18', '2026-12-20'], spent: ['2026-12-20'], bank: 0 });
+  expect(streak(days, new Date(2026, 11, 22, 9)).spent).toEqual([]);
+});

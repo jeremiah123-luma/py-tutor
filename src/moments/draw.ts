@@ -1,8 +1,9 @@
 // The pictures in the big moments. t is seconds since the screen opened; u is seconds since the student ran the code
 // (below 0 until they do). Nothing here is needed to understand the screen: the words say it all.
-import { act, alive, at, both, clamp, ease, fill, friend, GO, go, H, line, LIP, lower, MASK, mix, oval, reach, SIT, skull, SK, SNOWY, T, tube, upper, W, type Ctx, type Key, type Pose } from '../pip/rig';
-import { beanie, chest, cloud, cloudFront, coin, confetti, flame, FLAMES, glow, keyboard, propeller, rnd, rr, scarf, spark, text } from '../pip/props';
-import { KB, onKey, put, typing } from '../pip/scenes';
+import { act, alive, at, both, curve, clamp, ease, fill, friend, GO, go, H, line, LIP, lower, MASK, mix, oval, reach, SIT, skull, SK, SNOWY, T, tube, star, upper, W, type Ctx, type Extras, type Key, type Pose } from '../pip/rig';
+import { beanie, chest, cloud, cloudFront, coin, confetti, flame, FLAMES, glow, gradcap, keyboard, nightcap, propeller, rnd, rr, scarf, spark, text } from '../pip/props';
+import { KB, onKey, put as place, typing } from '../pip/scenes';
+import { worn } from '../pip/hats';
 import { day, DAYS } from '../pip/scenes2';
 
 export type Draw = (c: Ctx, t: number, u: number) => void;
@@ -10,6 +11,8 @@ const fade = (c: Ctx, a: number, f: () => void) => {
   if (a <= 0.004) return;
   c.save(), (c.globalAlpha *= clamp(a)), f(), c.restore();
 };
+/** Pip, in whatever the student has him wearing, unless the picture has its own hat for him. */
+const put = (c: Ctx, x: number, y: number, s: number, p: Pose, e?: Extras) => place(c, x, y, s, p, { ...e, hat: e?.hat ?? worn(performance.now() / 1000) });
 const pose = (o: Partial<Pose>): Pose => ({ ...SIT, ...o });
 /** Sparks thrown out from one point. */
 const burst = (c: Ctx, x: number, y: number, u: number, n: number, far: number) => {
@@ -206,4 +209,122 @@ export const snowMini = (n: number): Draw => (c, t) => {
   fill(c, 'M0,50 C16,44 44,46 64,50 V64 H0 Z', '#F4F1FF');
   at(c, 31 - 452 * 0.055, 58 - 905 * 0.055, 0, 0.055, () => (fade(c, n ? 1 : 0.25, () => snowPip(c, n || 9, 1))));
   fall(c, 64, 64, t, 2, 5, 0.36, [6, 14, 47, 53, 60]);
+};
+
+// ---------- freezes -= 1 ---------- 390 by 280
+/** Cracks in the ice, each one from the edge inwards. */
+const CRACKS: [number, number][][] = [[[-70, -112], [-42, -102], [-34, -78], [-10, -66]], [[50, -60], [32, -66], [22, -46], [2, -52], [-12, -34]], [[8, -150], [14, -126], [-4, -112], [6, -90], [-10, -66]], [[-42, 0], [-34, -24], [-12, -34], [-10, -66]]];
+export const THAW = 1.25;
+/** The flame has been kept in ice since the day they missed. Spending the freeze lets it out, still burning. */
+export const thaw = (n: number): Draw => (c, t, u) => {
+  const out = u > THAW, f = go(u, THAW, 0.75, 'spring'), hue = n < 7 ? 0 : n < 14 ? 1 : n < 30 ? 2 : 3, shake = u > 0.5 && !out ? Math.sin(u * 58) * 2.6 * clamp((u - 0.5) / 0.7) : 0;
+  oval(c, 104, 262, 66, 7, 'rgb(23 17 31 / .16)');
+  if (out) {
+    // what is left of the ice
+    fade(c, 0.9, () => oval(c, 104, 260, 74 * go(u, THAW, 0.5), 8 * go(u, THAW, 0.5), '#BFDBFE'));
+    glow(c, 104, 172, 106, FLAMES[hue]![1], 0.65 * f);
+    flame(c, 104, 252, mix(1.02, 1.5, f), t, hue, 0.4, u > THAW + 0.45 ? String(n) : '');
+    for (let i = 0; i < 13; i++) {
+      const q = u - THAW, a = -Math.PI * (0.06 + (i / 12) * 0.88), v = 120 + rnd(i + 4) * 130, x = 104 + (rnd(i + 7) - 0.5) * 80 + Math.cos(a) * v * q, y = 176 + (rnd(i + 2) - 0.5) * 100 + Math.sin(a) * v * q + 520 * q * q, r = 7 + rnd(i + 5) * 9;
+      if (y < 272) at(c, x, y, q * (rnd(i) - 0.5) * 14, 1, () => both(c, `M${-r},${r * 0.5} L${-r * 0.3},${-r} L${r},${-r * 0.35} L${r * 0.45},${r * 0.9} Z`, i % 3 ? '#DBEAFE' : '#93C5FD', 3));
+    }
+    burst(c, 104, 180, u - THAW, 22, 170);
+  } else at(c, 104 + shake, 256, 0, 1, () => {
+    flame(c, -8, -14, 1.02, 0, hue, 0.4);
+    const g = c.createLinearGradient(-70, -150, 50, 0);
+    g.addColorStop(0, 'rgb(239 246 255 / .74)'), g.addColorStop(0.5, 'rgb(147 197 253 / .42)'), g.addColorStop(1, 'rgb(96 165 250 / .62)');
+    both(c, 'M50,-150 L78,-174 V-24 L50,0 Z', 'rgb(96 150 235 / .8)', 5);
+    both(c, 'M-70,-150 L-42,-174 H78 L50,-150 Z', 'rgb(248 251 255 / .92)', 5);
+    both(c, 'M-70,-150 H50 V0 H-70 Z', g, 5);
+    line(c, 'M-55,-130 V-90', 8, 'rgb(255 255 255 / .92)'), line(c, 'M-55,-72 V-67', 8, 'rgb(255 255 255 / .92)'), line(c, 'M22,-18 H34', 6, 'rgb(255 255 255 / .8)');
+    CRACKS.forEach((k, i) => {
+      const p = clamp((u - 0.5 - i * 0.16) / 0.22) * (k.length - 1);
+      if (p <= 0) return;
+      let d = `M${k[0]}`;
+      for (let j = 1; j < k.length; j++) {
+        const q = clamp(p - j + 1), [ax, ay] = k[j - 1]!, [bx, by] = k[j]!;
+        if (q > 0) d += ` L${mix(ax, bx, q)},${mix(ay, by, q)}`;
+      }
+      line(c, d, 6, '#fff'), line(c, d, 2.5, '#5B7FC7');
+    });
+  });
+  const p = act(
+    [
+      { t: 0.5, d: 0.2, to: { eyes: 'wide', head: [447, 396, -0.06, 1] } },
+      { t: THAW, d: 0.14, e: 'out', to: { all: [0, 0, 0, 1.09, 0.88] } },
+      { t: THAW + 0.14, d: 0.26, e: 'out', to: { all: [0, -120, 0, 0.95, 1.07], eyes: 'happy', mouth: 'laugh', blush: 1, tail: reach(860, 430, 14) } },
+      { t: THAW + 0.4, d: 0.22, e: 'in', to: { all: [0, 0, 0, 1.07, 0.92] } },
+      { t: THAW + 0.62, d: 0.4, e: 'spring', to: { all: [0, 0, 0, 1, 1] } },
+      { t: THAW + 1.4, d: 0.4, to: { eyes: 'sparkle', mouth: 'smile', look: [-9, 0], head: [451, 392, 0, 1] } },
+    ],
+    u, pose({ look: [-13, 2], mouth: 'o' }),
+  );
+  put(c, 266, 258, 0.24, alive(p, t, out ? 0.7 : 0.4));
+};
+
+// ---------- pip.wake_up() ---------- 390 by 290
+export const WAKE = 1.35;
+const NOD = curve([[452, 690, 92], [452, 626, 88], [450, 566, 70], [446, 508, 63]]);
+/** Asleep through the night in the window. The loop ends, the sun comes up and his nightcap flies off. */
+export const wakeUp: Draw = (c, t, u) => {
+  const up = u > WAKE, sun = go(u, WAKE, 1, 'out'), X = 195, Y = 136, R = 124;
+  c.save();
+  const disc = new Path2D();
+  disc.arc(X, Y, R, 0, 7), c.clip(disc);
+  const sky = (a: string, b: string) => {
+    const g = c.createLinearGradient(0, Y - R, 0, Y + R);
+    return g.addColorStop(0, a), g.addColorStop(1, b), g;
+  };
+  c.fillStyle = sky('#1E1B4B', '#4C46A8'), c.fillRect(X - R, Y - R, R * 2, R * 2);
+  for (let i = 0; i < 16; i++) fade(c, 0.45 + 0.4 * Math.sin(t * 1.6 + i * 2), () => oval(c, X - R + rnd(i) * R * 2, Y - R + rnd(i + 20) * 150, 1.1 + rnd(i + 3) * 1.1, 1.1 + rnd(i + 3) * 1.1, W));
+  at(c, X - 62, Y - 58 + sun * 60, -0.35, 1, () => fill(c, 'M10,-24 C-16,-22 -26,8 -10,22 C0,31 18,28 24,16 C6,20 -8,2 10,-24 Z', '#FDE68A'));
+  fade(c, sun, () => ((c.fillStyle = sky('#7DD3FC', '#FEF3C7')), c.fillRect(X - R, Y - R, R * 2, R * 2)));
+  if (sun > 0) glow(c, X + 82, Y + 74 - sun * 122, 70, '#FDE047', 0.8 * sun), oval(c, X + 82, Y + 74 - sun * 122, 21, 21, GO);
+  c.restore();
+  const p = act(
+    [
+      { t: WAKE, d: 0.2, e: 'out', to: { eyes: 'wide', mouth: 'o', all: [0, 0, 0, 1.08, 0.9] } },
+      { t: WAKE + 0.16, d: 0.34, e: 'back', to: { spine: SIT.spine, head: [451, 392, 0, 1], all: [0, -90, 0, 0.95, 1.07] } },
+      { t: WAKE + 0.5, d: 0.2, e: 'in', to: { all: [0, 0, 0, 1.07, 0.92] } },
+      { t: WAKE + 0.7, d: 0.4, e: 'spring', to: { all: [0, 0, 0, 1, 1] } },
+      { t: WAKE + 1.1, d: 0.3, to: { eyes: 'happy', mouth: 'laugh', blush: 1, tail: reach(870, 420, 14) } },
+      { t: WAKE + 2.3, d: 0.4, to: { eyes: 'sparkle', mouth: 'smile', tail: SIT.tail } },
+    ],
+    u, pose({ eyes: 'shut', mouth: 'sleep', spine: NOD, head: [446, 508 + Math.sin(t * 1.5) * 7, 0.13, 1] }),
+  );
+  put(c, X, 268, 0.27, up ? alive(p, t, 0.7) : p, { hat: up ? undefined : nightcap });
+  if (!up) for (let i = 0; i < 3; i++) {
+    const k = (t * 0.3 + i / 3) % 1;
+    fade(c, Math.sin(k * Math.PI), () => text(c, 'z', 264 + k * 22 + Math.sin(k * 6 + i) * 4, 112 - k * 50, 15 + k * 15, { w: 800, f: '#E0E7FF' }));
+  }
+  // up and over his head, then down behind the code
+  const q = u - WAKE;
+  if (up && q < 1.5) at(c, X - q * 128, 94 - q * 320 + q * q * 400, 0.13 - q * 4.4, 0.27, () => (c.translate(-451, -110), nightcap(c)));
+};
+
+// ---------- the whole course ---------- 390 by 290
+/** One star for each unit, lit left to right. Then the cap goes up, and he is standing where it lands. */
+export const grad = (units: number): Draw => (c, t, u) => {
+  const TOSS = 1.5, X = 195, Y = 276, z = 0.215, air = clamp((u - TOSS) / 1.25), flying = u > TOSS && air < 1;
+  glow(c, X, 180, 150, '#A78BFA', 0.55);
+  for (let i = 0; i < units; i++) {
+    const a = mix(200, 340, i / Math.max(1, units - 1)) * (Math.PI / 180), k = u < 0 ? 0 : go(u, 0.1 + i * 0.1, 0.45, 'back'), on = k > 0;
+    at(c, X + Math.cos(a) * 172, 216 + Math.sin(a) * 172, Math.sin(t * 1.4 + i) * 0.08, on ? mix(0.5, 1, k) : 1, () => (on ? both(c, star(16, 0.52), GO, 3.5) : (fill(c, star(16, 0.52), 'rgb(23 17 31 / .13)'))));
+  }
+  const p = act(
+    [
+      { t: 0.1, d: 0.3, to: { look: [0, -13], mouth: 'o' } },
+      { t: TOSS - 0.16, d: 0.16, e: 'out', to: { all: [0, 0, 0, 1.09, 0.88] } },
+      { t: TOSS, d: 0.26, e: 'out', to: { all: [0, -70, 0, 0.95, 1.07], eyes: 'happy', mouth: 'laugh', blush: 1, tail: reach(870, 420, 14) } },
+      { t: TOSS + 0.26, d: 0.22, e: 'in', to: { all: [0, 0, 0, 1.06, 0.93] } },
+      { t: TOSS + 0.48, d: 0.4, e: 'spring', to: { all: [0, 0, 0, 1, 1] } },
+      { t: TOSS + 1.25, d: 0.1, e: 'out', to: { all: [0, 0, 0, 1.05, 0.95] } },
+      { t: TOSS + 1.35, d: 0.4, e: 'spring', to: { all: [0, 0, 0, 1, 1], eyes: 'star', mouth: 'big' } },
+    ],
+    u, pose({}),
+  );
+  const cap = (d: Ctx) => gradcap(d);
+  put(c, X, Y, z, alive(p, t, 0.6), { hat: flying ? () => undefined : cap });
+  if (flying) at(c, X + Math.sin(air * Math.PI) * 6, Y - (905 - 110) * z - Math.sin(air * Math.PI) * 74, air * Math.PI * 2, z, () => (c.translate(-451, -110), cap(c)));
+  confetti(c, X, 56, u - TOSS - 0.1, 70, 380);
 };

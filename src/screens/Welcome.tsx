@@ -1,6 +1,7 @@
 // The first minutes, before any account: Pip says hello and asks a name, asks where to start, and they do the first
 // short part of a real lesson. Only then does it ask them to make an account, to keep what they just did.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { PipSpot } from '../pip/PipSpot';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
 import { concepts, conceptOrder } from '../curriculum';
@@ -159,7 +160,8 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
 
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 py-6 lg:max-w-xl">
         <div className="self-center">
-          {step !== 'unit' && <Pip pose={step === 'name' ? 'hello' : 'think'} size={168} />}
+          {step === 'name' && <PipSpot id="tag" name={name} size={184} />}
+          {step === 'level' && <Pip pose="think" size={168} />}
         </div>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} initial={reduce ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -12 }} transition={{ duration: 0.24, ease: EASE }} className="flex flex-col gap-5">

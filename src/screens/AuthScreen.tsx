@@ -1,6 +1,7 @@
 // Sign in / create account. Real <form>s with the right autocomplete fields so iPhone and Chrome
 // offer to save the username and password, plus passkeys (Face ID / Touch ID).
 import { useEffect, useRef, useState } from 'react';
+import { PipSpot } from '../pip/PipSpot';
 import { ArrowLeft, Fingerprint } from 'lucide-react';
 import { Button } from '../ui/primitives';
 import { Logo } from '../ui/TopBar';
@@ -155,9 +156,11 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
             <img key={name} src={`/art/o-${name}.webp`} alt="" draggable={false} />
           ))}
         </div>
-        <Pip pose={guest?.done ? 'proud' : 'hello'} size={112} className="mx-auto mb-3" />
+        {forgot && !offer ? <PipSpot id="search" size={128} className="mx-auto mb-3" /> : offer ? <PipSpot id="keep" size={128} className="mx-auto mb-3" /> : naming ? <PipSpot id="tag" name={f.name} size={128} className="mx-auto mb-3" /> : <Pip pose={guest?.done ? 'proud' : 'hello'} size={112} className="mx-auto mb-3" />}
         <h1 className="font-voice text-[2.5rem] leading-[1.02] md:text-[4rem]">{guest?.done ? `Keep it going${guest.name ? `, ${guest.name.split(/\s+/)[0]}` : ''}!` : 'Learn Python.'}</h1>
-        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : friend ? `${friend} wants to keep a streak with you. Try a lesson or make an account to start it.` : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
+        <p className="mx-auto mt-3 max-w-[40ch] text-base text-[#3a3340]">{offer ? 'You’re signed in. Save the code below, then carry on.' : guest?.done ? 'Part 1 is done and your streak is at 1. Make an account and it’s saved.' : friend ? `${friend} wants to keep a streak with you. Try a lesson or make an account to start it.` : 'A few minutes a day, from your first variable to classes. You write the code, and Pip coaches you.'}</p>
+        {!offer && (
+        <>
         <button type="button" onClick={() => setTrying(true)} className="sun-go mx-auto mt-5 flex h-[3.25rem] items-center justify-center rounded-xl px-7 text-base font-semibold">
           {guest?.done ? 'Try another lesson' : 'Try a lesson, no account'}
         </button>
@@ -171,6 +174,8 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
               Watch the short intro
             </button>
           </div>
+        )}
+        </>
         )}
       </Aurora>
 

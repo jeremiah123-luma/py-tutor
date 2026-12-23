@@ -53,6 +53,9 @@ for (const round of [1, 2, 3]) {
     }
     await page.getByRole('button', { name: 'Finish and score' }).click();
     await expect(page.getByRole('heading', { name: '18 of 18' })).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('[data-pip="diploma"]')).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `test-results/spot-${test.info().project.name}-diploma.png` });
     await expect(page.getByRole('button', { name: 'Take another one' }).first()).toBeVisible();
     await page.screenshot({ path: `test-results/exam-perfect-${round}.png`, fullPage: true });
     expect(errors).toEqual([]);

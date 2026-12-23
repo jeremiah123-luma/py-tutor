@@ -3,7 +3,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { concepts, conceptOrder } from '../../src/curriculum';
 import type { Concept } from '../../src/types';
+import { quizFor } from '../../src/curriculum/quiz';
+import { planPart } from '../../src/loop/bites';
 import { signInApi, skipTour } from './account';
+import { doPart } from './play';
 
 const units = conceptOrder.map((id) => concepts[id]!) as Concept[];
 const done = (n: number) => Object.fromEntries(units.slice(0, n).flatMap((c) => c.lessons.map((l) => [`${c.id}/${l.subskill}`, 3])));
@@ -98,4 +101,66 @@ test('the game at the version they are at, in real Python', async ({ page }, inf
   await expect(page.getByRole('log')).not.toContainText('First game ever');
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByRole('heading', { name: 'Your path through Python' })).toBeAttached();
+});
+
+test('back after a few days: Pip wakes up, nothing is lost, and it goes on to the next lesson', async ({ page }, info) => {
+  const box = await start(page, { parts: done(2), days: { [key(8)]: true, [key(7)]: true } });
+  await expect(page.getByRole('heading', { name: 'Shh. Pip’s asleep.' })).toBeVisible();
+  await expect(page.getByText('It’s been 6 days.')).toBeVisible();
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `test-results/moment-${info.project.name}-back-1.png` });
+  await page.getByRole('button', { name: 'Run it' }).click();
+  await expect(page.getByRole('heading', { name: 'You’re back, Test!' })).toBeVisible();
+  await expect(page.getByRole('status')).toContainText(`All ${units[0]!.lessons.length + units[1]!.lessons.length} lessons you finished are still here. Next up: ${units[2]!.lessons[0]!.title}.`);
+  await page.waitForTimeout(1200);
+  await page.screenshot({ path: `test-results/moment-${info.project.name}-back-2.png` });
+  expect(await inWidth(page)).toBe(true);
+  await page.getByRole('button', { name: 'Keep going' }).click();
+  await expect(page.getByRole('progressbar', { name: 'Part 1 of 3' })).toBeVisible();
+  await expect.poll(() => box.saved.shown?.[`back-${key(7)}`]).toBe(true);
+});
+
+// everything done but the last part of the last lesson, with a freeze used two days ago
+const lastUnit = units[units.length - 1]!, last = lastUnit.lessons[lastUnit.lessons.length - 1]!;
+const nearly = {
+  parts: { ...done(units.length), [`${lastUnit.id}/${last.subskill}`]: 2 },
+  days: { [key(7)]: true, [key(6)]: true, [key(4)]: true, [key(3)]: true, [key(1)]: true },
+  freezes: { ...Object.fromEntries(units.map((c) => [`unit-${c.id}`, key(60)])), 'aim-1': key(7) },
+};
+const finish = async (page: Page) => {
+  await page.locator('[data-tour="home-continue"]').click();
+  await expect(page.getByRole('progressbar', { name: 'Part 3 of 3' })).toBeVisible();
+  await page.waitForTimeout(1200);
+  await doPart(page, planPart(last, quizFor(lastUnit.id, last.subskill), 3), async () => undefined, undefined, last);
+  await page.getByRole('button', { name: 'Back to my path' }).click();
+};
+
+test('a freeze that was used is said once, after the next part', async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const box = await start(page, nearly);
+  await finish(page);
+  await expect(page.getByRole('heading', { name: /^You missed / })).toBeVisible();
+  await page.getByRole('button', { name: 'Run it' }).click();
+  await expect(page.getByRole('heading', { name: 'Still 6 days' })).toBeVisible();
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `test-results/moment-${info.project.name}-saved.png` });
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect.poll(() => box.saved.shown?.[`saved-${key(2)}`]).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Your path through Python' })).toBeAttached();
+});
+
+test('the end of the course, and on to the profile', async ({ page }, info) => {
+  test.setTimeout(150_000);
+  const box = await start(page, { ...nearly, shown: { [`saved-${key(2)}`]: true, 'version-5': true } });
+  await finish(page);
+  await expect(page.getByRole('heading', { name: 'All 74 lessons. Done.' })).toBeVisible();
+  await page.getByRole('button', { name: 'Run it' }).click();
+  await expect(page.getByRole('heading', { name: 'You did it, Test!' })).toBeVisible();
+  await expect(page.getByText('Test can code')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `test-results/moment-${info.project.name}-grad.png` });
+  expect(await inWidth(page)).toBe(true);
+  await page.getByRole('button', { name: 'See how far you’ve come' }).click();
+  await expect(page.getByRole('button', { name: 'Dress Pip' })).toBeVisible();
+  await expect.poll(() => box.saved.shown?.grad).toBe(true);
 });

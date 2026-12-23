@@ -18,6 +18,8 @@ const LABEL: Record<string, string> = {
   'moment:milestone': 'Reached a long streak',
   'moment:picture': 'Got a streak picture',
   'moment:snow': 'Finished a snow Pip',
+  'profile:open': 'Opened their profile',
+  'pip:dress': 'Dressed Pip',
   'game:play': 'Played their game',
   'friend:invite': 'Made a friend link',
   'friend:start': 'Started a friend streak',

@@ -142,13 +142,15 @@ function timeout(ms: number): AbortSignal | undefined {
   }
 }
 
-export async function me(): Promise<{ user: Account; usage: Usage; feedbackNew?: number } | null> {
+export async function me(/** told when the server never answered, which is not the same as being signed out */ unreached?: () => void): Promise<{ user: Account; usage: Usage; feedbackNew?: number } | null> {
   try {
     const r = await fetch('/api/me', { signal: timeout(8000) });
+    if (r.status >= 500) unreached?.();
     if (!r.ok) return null;
     const j = await r.json();
     return j?.user ? j : null; // signed out: { user: null }
   } catch {
+    unreached?.();
     return null;
   }
 }

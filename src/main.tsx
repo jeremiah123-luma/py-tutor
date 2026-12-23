@@ -4,6 +4,7 @@ import './styles/app.css';
 import App from './App';
 import { SceneSheet } from './screens/SceneSheet';
 import { unlockSfx } from './ui/sfx';
+import { Oops } from './ui/Oops';
 import { hideSplash } from './ui/splash';
 
 // Browsers allow sound only after a tap; unlock interface sounds on the first one.
@@ -14,7 +15,7 @@ if (theme === 'dark' || theme === 'light') document.documentElement.dataset.them
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {location.hash === '#scenes' ? <SceneSheet /> : <App />}
+    {location.hash === '#scenes' ? <SceneSheet /> : <Oops><App /></Oops>}
   </StrictMode>,
 );
 

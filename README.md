@@ -11,7 +11,7 @@ A Python tutor that makes you write the code. It starts at your first variable a
 
 Home is one path of 74 lessons and nothing on it is locked. Each lesson comes in three parts: **The idea** (guess what a tiny program prints, read how it works, run it, answer a couple of questions), **Write it** (your own code, graded by real tests), and **Make it stick** (the common mistakes and more questions). The whole lesson is also there on one screen, with a line-by-line walkthrough and a **Quick check** whose best score sticks.
 
-There are points, a daily quest, a weekly goal, streaks with a friend, and one optional reminder a day. A missed day a week is forgiven, and a wrong answer never locks anyone out.
+There are points, a daily quest, a streak goal you pick, streaks with a friend, and one optional reminder a day. Rewards are set off by Python: `chest.open()` opens a finished unit's chest. Your own version number runs from 0.0 to 5.0, and each new version is a better guessing game built only from what you've been taught. A missed day a week is forgiven, and a wrong answer never locks anyone out.
 
 The lesson screen has an editor, a console that takes program input up front, and tests that show expected vs. actual output with whitespace visible. There is also a timed **practice test**, open-ended **extra practice** sets, a cheat sheet, and a visualizer that steps through any program.
 

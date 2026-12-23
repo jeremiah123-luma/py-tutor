@@ -162,6 +162,27 @@ Pip is the snake who coaches: plain purple, dark outline, pale belly, sitting in
 - **Always friendly.** Never angry eyes or slanted brows. A miss gets a sheepish peek over his coil, never a telling-off.
 - **Both eyes blink together, the same way.** With reduced motion on, he holds still.
 - **One Pip per screen, and only for a moment:** meeting someone, a first guess, a second look at a miss, a run of right answers, a finished part, an empty chat. On the path he stands once per unit, in grey until they get there.
+- **Rewards happen because of code.** In a big moment (`src/moments`) one short line of Python is on the screen, the student runs it, and that is what lights the flame or opens the chest. At most one of these after a part, on the pastel background with black cards and buttons.
+- **Outfits mean something.** Each is earned by a unit and fits what it teaches (a chef hat for functions, since a function is a recipe). Nothing is for sale.
+- **From above on the path,** acting out the unit, with three stars under him: half, all, and every Quick check perfect.
+- **Small places have their own picture** (`src/pip/spots.ts`, shown with `PipSpot`), and what he is doing says what the screen is for:
+  | Picture | Where |
+  |---|---|
+  | A bulb comes on | Part 1 of a lesson is done |
+  | Three stars over his head | A perfect Quick check |
+  | Typing so fast it sparks | Your code passed in the whole lesson |
+  | Name tag that fills in as you type | Pip asks your name |
+  | Holding up a big key | Your recovery code |
+  | Searching with a torch | Forgot your password |
+  | Alarm clock on his head | Daily reminder |
+  | High five with a friend | A friend's invitation |
+  | Paper plane | Feedback sent |
+  | Asleep by an empty battery | The day's AI help is used up |
+  | Two plugs that don't meet | The server can't be reached when the app opens |
+  | Magnifying glass | The visualizer, before it runs |
+  | Diploma | Practice test, 80% or more |
+  | Towel round his neck | A score with something left to fix |
+  | The last block on a tower | An extra set, all right |
 - **Not** at the top of Home, in menus, on buttons, or on every question. In a chat it is only his face, small and still.
 
 ## Texture

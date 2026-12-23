@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { CircleUserRound, LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { GoogleG } from './GoogleButton';
 
@@ -33,6 +33,8 @@ export interface ProfileInfo {
   onFeedback?: () => void;
   /** Admin only: feedback nobody has read yet. */
   feedbackNew?: number;
+  /** Open their profile page. */
+  onProfile?: () => void;
   onSignOut: () => void;
   /** Open the "Delete my account" screen. */
   onDeleteAccount?: () => void;
@@ -98,6 +100,11 @@ export function ProfileMenu() {
               </div>
             )}
           </div>
+          {p.onProfile && (
+            <Menu.Item onSelect={p.onProfile} className={`${item} font-medium text-ink`}>
+              <CircleUserRound className="size-4" strokeWidth={1.75} aria-hidden="true" /> Your profile
+            </Menu.Item>
+          )}
           {p.admin && p.onAdmin && (
             <Menu.Item onSelect={p.onAdmin} className={item}>
               <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Admin: how it’s going
