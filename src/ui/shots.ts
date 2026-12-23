@@ -42,6 +42,9 @@ export function canCaptureScreen() {
   return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;
 }
 
+/** How long a shared window gets to send its first picture. One that closed or was minimized never does. */
+const PICTURE_MS = 5000;
+
 /** Ask the browser for a window, tab or screen, and take one picture of it. Null if he cancels. */
 export async function captureScreen(): Promise<Shot | null> {
   let stream: MediaStream;
@@ -55,13 +58,16 @@ export async function captureScreen(): Promise<Shot | null> {
     video.muted = true;
     video.playsInline = true;
     video.srcObject = stream;
-    await video.play();
+    const late = new Promise<false>((res) => setTimeout(() => res(false), PICTURE_MS));
+    if ((await Promise.race([video.play().then(() => true), late])) === false) throw new Error('no picture arrived');
     // the first frames of a capture can be blank: wait for a real one
-    await new Promise<void>((res) => {
+    const frame = new Promise<void>((res) => {
       const v = video as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => void };
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => res());
       else setTimeout(res, 250);
     });
+    await Promise.race([frame, late]);
+    if (!video.videoWidth) throw new Error('no picture arrived');
     await new Promise((res) => setTimeout(res, 150));
     return shotFrom(video, video.videoWidth, video.videoHeight);
   } finally {
