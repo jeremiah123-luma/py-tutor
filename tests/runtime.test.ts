@@ -81,6 +81,12 @@ describe('runtime', () => {
     expect((await py.grade(code, tests, [])).passed).toBe(false);
   });
 
+  it('a test that runs out of input never points at an input box', async () => {
+    const r = await py.grade('a = input()\nb = input()\nprint(a)', [{ name: 't', stdin: ['1'], expectStdout: '1' }], []);
+    expect(r.results[0]!.friendly).toMatch(/^Line 2 asked for input\(\), but/);
+    expect(r.results[0]!.friendly).not.toContain('box');
+  });
+
   it('shows a function’s own variables while it runs', async () => {
     const r = await py.run('def tip(bill):\n    t = bill * 2\n    return t\nx = tip(5)\nprint(x)', [], {}, true);
     const at = r.steps!.find((s) => s.line === 3)!;

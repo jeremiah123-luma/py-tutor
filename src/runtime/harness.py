@@ -351,6 +351,9 @@ def grade(code, tests, extra_allowed=()):
             item["checkFailed"] = True
         if r.get("error") and r["error"].get("friendly"):
             item["friendly"] = r["error"]["friendly"]
+            if r["error"].get("type") == "EOFError":  # a test types the input: there is no box to add a line to
+                where = f"Line {r['error']['line']}" if r["error"].get("line") else "Your code"
+                item["friendly"] = where + " asked for input(), but the test had nothing left to give it. Call input() only as many times as the problem says."
         if file_name:
             item["file"] = file_name
         if not passed and t.get("why"):
