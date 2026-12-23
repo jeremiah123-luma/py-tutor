@@ -334,6 +334,18 @@ export function HomeScreen(p: HomeScreenProps) {
 
   return (
     <div className="min-h-dvh">
+      {/* for the keyboard: seen only when Tab lands on it */}
+      <button
+        type="button"
+        onClick={() => {
+          const main = document.getElementById('home-main');
+          main?.focus({ preventScroll: true });
+          main?.scrollIntoView({ block: 'start' });
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2.5 focus:text-[0.9375rem] focus:font-medium focus:text-paper"
+      >
+        Skip to my lessons
+      </button>
       <header className="sticky top-0 z-20 bg-paper [transform:translateZ(0)] md:bg-paper/80 md:backdrop-blur-xl">
         <TopBar crumbs={['Home']} />
         <nav aria-label="Sections" data-tour="home-sections" className="tabs-fade flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
@@ -402,7 +414,7 @@ export function HomeScreen(p: HomeScreenProps) {
         </motion.p>
       </Aurora>
 
-      <main className="mx-auto -mt-[4.5rem] max-w-4xl px-4 pb-24 md:px-6">
+      <main id="home-main" tabIndex={-1} className="scroll-mt-28 mx-auto -mt-[4.5rem] max-w-4xl px-4 pb-24 outline-none md:px-6">
         <motion.form
           {...(reduce ? {} : { initial: { opacity: 0, y: 24, scale: 0.98 }, animate: { opacity: 1, y: 0, scale: 1 }, transition: { duration: 0.7, delay: 0.25, ease: EASE } })}
           onSubmit={(e) => {

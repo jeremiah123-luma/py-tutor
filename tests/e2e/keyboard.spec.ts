@@ -123,3 +123,15 @@ test('a wrong choice in a practice test says the answer in words', async ({ page
     await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
 });
+
+test('Home: the first Tab offers a way past the menus', async ({ page }) => {
+  await home(page);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const skip = page.getByRole('button', { name: 'Skip to my lessons' });
+  await skip.focus();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#home-main')).toBeFocused();
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('#home-main'))).toBe(true);
+});
