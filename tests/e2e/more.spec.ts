@@ -137,14 +137,18 @@ test('a practice test comes back where it was left, with its answers, code and c
   await expect(page.getByText('1 of 18')).toBeVisible();
   await expect(page.locator('[role="status"][data-correct]')).toHaveText(verdict); // question 1 is still answered
 
-  // finishing clears it: the site opens on Home next time
+  // a reload keeps the results; leaving them is what clears it, and the best score stays on Home
   for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   page.once('dialog', (d) => void d.accept()); // "15 questions have no answer yet. Finish anyway?"
   await page.getByRole('button', { name: /^Finish/ }).click();
   await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible({ timeout: 45_000 }); // scoring runs the code problems' tests first
   await page.reload();
+  await expect(page.getByRole('heading', { name: /of 18/ })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Home', exact: true }).last().click();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText(/of 18/)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: /of 18/ })).toHaveCount(0);
 });
 
 test('leaving a practice test on purpose does not bring it back', async ({ page }) => {
@@ -159,4 +163,19 @@ test('leaving a practice test on purpose does not bring it back', async ({ page 
   await page.reload();
   await expect(page.getByRole('button', { name: /^(Start|Continue):/ })).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText('1 of 18')).toHaveCount(0);
+});
+
+test('Cmd or Ctrl + Enter checks the code, in a practice test too', async ({ page }, info) => {
+  test.skip(info.project.name !== 'laptop', 'a real keyboard');
+  await home(page);
+  await page.getByRole('button', { name: 'Practice test', exact: true }).click();
+  await page.getByRole('button', { name: 'Start the clock' }).click();
+  for (let i = 0; i < 16; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const code = page.getByLabel('Your code');
+  await code.click();
+  await page.keyboard.type('x = 1');
+  const before = await code.innerText();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(page.getByText(/tests? pass|of \d+ tests/).first()).toBeVisible({ timeout: 45_000 });
+  expect(await code.innerText()).toBe(before); // no new line was added
 });

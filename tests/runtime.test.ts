@@ -75,6 +75,19 @@ describe('runtime', () => {
     expect(g.results[0].friendly).toMatch(/never closes it/);
   });
 
+  it('counts any working code in a test, and still keeps a lesson to what it teaches', async () => {
+    const code = 'print(sum([x * 2 for x in (1, 2)]))', tests = [{ name: 't', expectStdout: '6' }];
+    expect((await py.grade(code, tests, ['*'])).passed).toBe(true);
+    expect((await py.grade(code, tests, [])).passed).toBe(false);
+  });
+
+  it('shows a function’s own variables while it runs', async () => {
+    const r = await py.run('def tip(bill):\n    t = bill * 2\n    return t\nx = tip(5)\nprint(x)', [], {}, true);
+    const at = r.steps!.find((s) => s.line === 3)!;
+    expect(Object.fromEntries(at.vars)).toMatchObject({ bill: '5', t: '10' });
+    expect(Object.fromEntries(r.steps!.at(-1)!.vars)).toEqual({ x: '10' });
+  });
+
   it('explains a KeyError on the right line', async () => {
     const r = await py.run('d = {}\nprint(d["missing"])');
     expect(r.error).toMatchObject({ type: 'KeyError', line: 2 });

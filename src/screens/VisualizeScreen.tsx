@@ -118,7 +118,10 @@ export function VisualizeScreen({
   const [i, setI] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => save({ code, stdin, files: Object.fromEntries(files) }), [code, stdin, files]);
+  // Their own program is kept for next time. One opened from a lesson belongs to the lesson: it never replaces it.
+  useEffect(() => {
+    if (!init) save({ code, stdin, files: Object.fromEntries(files) });
+  }, [init, code, stdin, files]);
 
   const examples = useMemo(
     () =>

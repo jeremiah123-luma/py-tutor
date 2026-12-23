@@ -1,5 +1,6 @@
 // When output is off by a character, Check says exactly what in plain words (not the test's usual reason).
 import { describe, expect, it } from 'vitest';
+import { whatDiffered } from '../src/ui/QuestionCard';
 import { gradeFeedback, nearMiss } from '../src/loop/feedback';
 
 describe('near misses', () => {
@@ -20,5 +21,15 @@ describe('near misses', () => {
     } as never);
     expect(fb.fix[0]).toContain('missing an apostrophe');
     expect(fb.fix[0]).not.toContain('pizza');
+  });
+  it('blames the text inside input() before the test’s usual reason', () => {
+    const fb = gradeFeedback({ passed: false, bannedUsed: [], results: [{ name: 'Dune', passed: false, expected: 'Dune', got: 'Title: Dune', why: 'Check that __init__ has self.' }] } as never, 't = input("Title: ")\nprint(t)');
+    expect(fb.fix[0]).toContain('text inside input(Title: )');
+  });
+  it('says so when only the spaces are off', () => {
+    expect(whatDiffered("['coffee','muffin']", "['coffee', 'muffin']")).toEqual([{ got: "['coffee','muffin']", want: "['coffee', 'muffin']", spaces: true }]);
+    expect(whatDiffered('a  b', 'a b')).toEqual([{ got: 'a  b', want: 'a b', spaces: true }]);
+    expect(whatDiffered('4 5', '4 6')).toEqual([{ got: '5', want: '6' }]);
+    expect(whatDiffered('a b', 'a b')).toEqual([]);
   });
 });

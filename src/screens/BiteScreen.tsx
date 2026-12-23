@@ -461,7 +461,7 @@ function TakeGuess({ item, lesson, name, locked, onCheck }: { item: Extract<Bite
       }
       stage={
         <>
-          <FilePreview files={g.files} caption="The file:" />
+          <FilePreview files={g.files} caption="The file:" ends />
           <StageCode code={g.code} label="Question code" />
         </>
       }
@@ -653,7 +653,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
         stage={
           q.code || Object.keys(q.files ?? {}).length ? (
             <>
-              <FilePreview files={q.files} caption="The file it reads:" />
+              <FilePreview files={q.files} caption="The file it reads:" ends />
               {q.code && <StageCode code={q.code} label="Question code" />}
             </>
           ) : (

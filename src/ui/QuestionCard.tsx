@@ -9,6 +9,7 @@ import { emojiSrc, KIND_EMOJI, type Cheer } from './cheer';
 import type { DrillQuestion } from '../types';
 import { CodeEditor } from './CodeEditor';
 import { FilePreview } from './FilePreview';
+import { rich } from './SlideDeck';
 import { Button } from './primitives';
 
 
@@ -82,7 +83,7 @@ export function QuestionCard({
         )}
       </p>
       {q.prompt.trim() !== kindLabel && <p className="font-voice text-lg leading-snug xl:text-xl">{q.prompt}</p>}
-      <FilePreview files={q.files} caption="The file it reads:" />
+      <FilePreview files={q.files} caption="The file it reads:" ends />
       {q.code && (
         <div className="overflow-hidden rounded-xl border border-line bg-code-bg">
           <CodeEditor value={q.code} readOnly label="Question code" minHeight="0" />
@@ -198,7 +199,8 @@ export function QuestionCard({
                 {off.map((d, k) => (
                   <span key={k}>
                     {k > 0 && ', '}
-                    you typed <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px]">{d.got}</code>, it prints <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px]">{d.want}</code>
+                    you typed <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px] whitespace-pre-wrap">{d.got}</code>, it prints <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px] whitespace-pre-wrap">{d.want}</code>
+                    {d.spaces && ' (only the spaces are off)'}
                   </span>
                 ))}
                 .
@@ -210,7 +212,7 @@ export function QuestionCard({
               Watch the capital letters, though. It prints exactly <code className="rounded bg-code-bg px-1 py-0.5 font-code text-[13px] whitespace-pre-wrap">{String(q.answer)}</code>, and Python treats capitals and small letters as different.
             </p>
           )}
-          <p className="mt-1 text-[0.9375rem] text-ink-2">{q.explain}</p>
+          <div className="mt-1 text-[0.9375rem] text-ink-2">{rich(q.explain)}</div>
         </div>
       )}
     </div>
@@ -221,13 +223,19 @@ export function QuestionCard({
  * For a wrong "what does this print" answer that is close: the words that differ, in order. Only when both have
  * the same lines and the same number of words on each (otherwise the full output above says it better).
  */
-export function whatDiffered(given: string, answer: string): { got: string; want: string }[] {
+export function whatDiffered(given: string, answer: string): { got: string; want: string; spaces?: boolean }[] {
   const lines = (s: string) => s.replace(/\r/g, '').replace(/[ \t]+$/gm, '').replace(/^\n+|\n+$/g, '').split('\n');
   const a = lines(given), b = lines(answer);
   if (a.length !== b.length) return [];
-  const out: { got: string; want: string }[] = [];
+  const out: { got: string; want: string; spaces?: boolean }[] = [];
   for (let i = 0; i < a.length; i++) {
     const x = a[i].trim().split(/\s+/), y = b[i].trim().split(/\s+/);
+    // the same characters with different spaces: show the whole line, since that is all that is off
+    const same = (s: string) => s.replace(/"/g, "'");
+    if (same(a[i]) !== same(b[i]) && same(a[i]).replace(/\s/g, '') === same(b[i]).replace(/\s/g, '')) {
+      out.push({ got: a[i], want: b[i], spaces: true });
+      continue;
+    }
     if (x.length !== y.length) return [];
     for (let k = 0; k < x.length; k++) if (x[k] !== y[k] && x[k].replace(/"/g, "'") !== y[k].replace(/"/g, "'")) out.push({ got: x[k], want: y[k] });
   }

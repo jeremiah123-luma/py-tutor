@@ -387,7 +387,7 @@ export function LessonScreen(p: LessonScreenProps) {
                 </Button>
               )}
               {writing && (
-                <Button data-tour="lesson-check" size="sm" variant="primary" onClick={p.onCheck} aria-label="Check my code" icon={<ListChecks className="size-4" strokeWidth={2} />}>
+                <Button data-tour="lesson-check" size="sm" variant="primary" onClick={p.onCheck} aria-label="Check my code" title="Check my code (Cmd or Ctrl + Enter)" icon={<ListChecks className="size-4" strokeWidth={2} />}>
                   {/* one label, so the button's icon gap doesn't also open up between the words */}
                   <span>
                     Check<span className="max-[420px]:hidden"> my code</span>
@@ -405,6 +405,7 @@ export function LessonScreen(p: LessonScreenProps) {
               focus={walking}
               label={ownCode ? 'Your code' : 'Example code'}
               onAsk={setQuote}
+              onSubmit={writing ? p.onCheck : undefined}
             />
           </div>
           {showConsole && (

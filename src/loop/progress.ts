@@ -201,6 +201,9 @@ export function withExtraPassed(p: Progress, more: number): Progress {
   return { ...p, extraPassed: { ...p.extraPassed, [more]: true }, updatedAt: Date.now() };
 }
 
+/** The Practice test's best score is kept beside the Extra practice sets', under this name. */
+export const PRACTICE_TEST = 'practice-test';
+
 export function withExtraBest(p: Progress, set: string, right: number, total: number): Progress {
   const was = p.extraBest?.[set];
   if (was && right < was.right) return p;

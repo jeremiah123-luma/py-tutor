@@ -21,7 +21,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
+import { PRACTICE_TEST, emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -642,13 +642,17 @@ export default function App() {
     const c = o && Object.hasOwn(conceptMap, o.concept) ? conceptMap[o.concept as ConceptId] : undefined;
     // a practice test in progress comes first: its clock is still running
     const d = saved<SavedDrill>(`py-tutor.drill.${account.id}`).load();
-    if (d?.drill?.short && Array.isArray(d.codes) && d.codes.length === d.drill.coding?.length && typeof d.end === 'number' && screen === 'home') {
+    // finished a while ago: its results have been seen, and the best score is on the Practice test card
+    if (d?.done && Date.now() > d.end + 6 * 3_600_000) saved<SavedDrill>(`py-tutor.drill.${account.id}`).clear();
+    else if (d?.drill?.short && Array.isArray(d.codes) && d.codes.length === d.drill.coding?.length && typeof d.end === 'number' && screen === 'home') {
       runner();
       setDrillResume(d);
       setDrill(d.drill);
       setScreen('drill');
       return;
     }
+    // an Extra practice set that was running: its answers were kept, so go straight back to them
+    if (o?.extra && extraSets.some((x) => x.id === o.extra) && screen === 'home') return openExtra(o.extra, true);
     if (o && c && Number.isInteger(o.index) && c.lessons[o.index] && screen === 'home') {
       if (o.bite && o.bite !== WRITE_PART && o.bite <= PARTS) {
         // the page was closed on a part's last screen: it is done, so Home is the place to be
@@ -666,8 +670,9 @@ export default function App() {
     // a Extra practice problem only borrows a lesson's screen: a reload must not reopen that lesson
     if (screen === 'lesson' && session && !isExtraMore(session.state.more)) store.save({ concept: session.concept.id, index: session.state.lessonIndex, write: writeMode });
     else if (screen === 'bite' && bite) store.save({ concept: bite.concept, index: bite.index, bite: bite.part });
-    else if (screen === 'home' || screen === 'lesson') store.clear();
-  }, [screen, session, unlocked, account, writeMode, bite]);
+    else if (screen === 'final' && extraSet && extraTrace && !only) store.save({ concept: '', index: 0, extra: extraSet });
+    else if (screen === 'home' || screen === 'lesson' || screen === 'final') store.clear();
+  }, [screen, session, unlocked, account, writeMode, bite, extraSet, extraTrace, only]);
 
   // Passing the lesson's own Try it is part 2 of its three parts.
   const passedStep = !!session && !extraNow && (state?.more ?? 0) === 0 && (state?.step === 'check' || state?.step === 'mastered');
@@ -1022,6 +1027,7 @@ export default function App() {
             showMoment({ kind: 'chest', unit: id }, goHome);
           }}
           review={toReview.length}
+          testBest={progress.extraBest?.[PRACTICE_TEST]}
           onReview={openReview}
           onExtra={() => {
             track('final:open');
@@ -1447,7 +1453,7 @@ export default function App() {
               practice={{ title: set.title }}
               resume={ok ? { ...resume!, drill: fresh } : null}
               store={store}
-              grade={(code, problem) => runner().grade(code, problem.tests, [])}
+              grade={(code, problem) => runner().grade(code, problem.tests, ['*'])}
               onExit={() => (mine ? goHome() : openExtra(set.id))}
               onAgain={() => openExtra(set.id, true, only)}
               onRetry={(ids) => openExtra(set.id, true, ids)}
@@ -1473,10 +1479,14 @@ export default function App() {
           drill={drill}
           onPractice={openPractice}
           onAgain={newDrill}
-          grade={(code, problem) => runner().grade(code, problem.tests, [])}
+          onReview={toReview.length ? openReview : undefined}
+          grade={(code, problem) => runner().grade(code, problem.tests, ['*'])}
           store={saved<SavedDrill>(`py-tutor.drill.${account?.id ?? ''}`)}
           resume={drillResume}
-          onScore={(right) => awardSet(progressRef.current, right)}
+          onScore={(right, total) => {
+            awardSet(progressRef.current, right);
+            setProgress(withExtraBest(progressRef.current, PRACTICE_TEST, right, total));
+          }}
           onExit={goHome}
           conceptTitle={(id) => conceptMap[id]?.title ?? id}
         />

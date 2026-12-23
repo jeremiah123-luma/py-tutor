@@ -79,7 +79,7 @@ const hl: DrillQuestion[] = [
     prompt: PRINTS,
     code: 'line = "cat bird frog fish ox"\nlongest = ""\nfor word in line.split():\n    if len(word) >= len(longest):\n        longest = word\nprint(longest)',
     answer: 'fish',
-    explain: 'bird, frog and fish all have 4 letters. >= lets each tie replace the one before, so the last 4-letter word wins. This is how her longest-word-per-line answer picks the last one.',
+    explain: 'bird, frog and fish all have 4 letters. >= lets each tie replace the one before, so the last 4-letter word wins. Use > instead to keep the first one.',
   },
   {
     id: 'fp-hl-dict-key-vs-value',
@@ -243,7 +243,7 @@ const av: DrillQuestion[] = [
     prompt: ERR,
     code: 'total = 0\ncount = 0\nfor x in []:\n    total += x\n    count += 1\nprint(total / count)',
     answer: 'ZeroDivisionError',
-    explain: 'The loop never runs, so count is still 0 and Python can\'t divide by it. That is why her calculateAverage checks count != 0 first.',
+    explain: 'The loop never runs, so count is still 0 and Python can\'t divide by it. So check count != 0 before you divide.',
   },
 ];
 

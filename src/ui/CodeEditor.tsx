@@ -2,8 +2,8 @@ import { useMemo, useRef } from 'react';
 import type { CodeQuote } from '../types';
 import CodeMirror from '@uiw/react-codemirror';
 import { python } from '@codemirror/lang-python';
-import { EditorView, Decoration, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view';
-import { RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
+import { EditorView, Decoration, ViewPlugin, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view';
+import { Prec, RangeSetBuilder, type EditorState, type Extension } from '@codemirror/state';
 import { HighlightStyle, syntaxHighlighting, indentUnit } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
 
@@ -218,15 +218,20 @@ export interface CodeEditorProps {
   minHeight?: string;
   /** He pressed the Ask tab on a line (or on the code he selected). */
   onAsk?: (quote: CodeQuote) => void;
+  /** Cmd+Enter (Ctrl+Enter on Windows): the same as the Check button. */
+  onSubmit?: () => void;
 }
 
-export function CodeEditor({ value, onChange, readOnly, highlightLines = [], focus, label, minHeight = '12rem', onAsk }: CodeEditorProps) {
+export function CodeEditor({ value, onChange, readOnly, highlightLines = [], focus, label, minHeight = '12rem', onAsk, onSubmit }: CodeEditorProps) {
   const ask = useRef(onAsk);
   ask.current = onAsk;
   const canAsk = !!onAsk;
+  const submit = useRef(onSubmit);
+  submit.current = onSubmit;
   const key = highlightLines.join(',');
   const extensions = useMemo(
     () => [
+      Prec.highest(keymap.of([{ key: 'Mod-Enter', run: () => (submit.current?.(), !!submit.current) }])),
       python(),
       theme,
       syntaxHighlighting(highlight),

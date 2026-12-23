@@ -52,6 +52,8 @@ export interface HomeScreenProps {
   /** Short questions missed or starred, and the way into them. */
   review?: number;
   onReview?: () => void;
+  /** their best Practice test so far */
+  testBest?: { right: number; total: number };
   /** "Things you keep mixing up" and "Test me on ___". */
   tutorExtras?: React.ReactNode;
   onUnstar?: (key: string) => void;
@@ -514,6 +516,11 @@ export function HomeScreen(p: HomeScreenProps) {
                 <span className="text-md font-semibold tracking-[-0.02em]">Practice test</span>
               </span>
               <span className="text-[0.9375rem] text-ink-2">18 questions in 90 minutes, from the whole course. Best once you’ve finished the path. No help from Pip.</span>
+              {!!p.testBest?.right && (
+                <span className="tnum text-[0.9375rem] font-medium text-accent">
+                  Your best: {p.testBest.right} of {p.testBest.total}
+                </span>
+              )}
               <span className="flex items-center gap-2 text-[0.9375rem] font-medium">
                 Start it
                 <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />

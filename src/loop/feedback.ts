@@ -112,6 +112,9 @@ export function gradeFeedback(grade: GradeResult, code = ''): { text: string; na
     const last = (bad.error.trim().split('\n').pop() ?? bad.error).replace(/\.+$/, '');
     fix.push(`"${bad.name}" stopped with an error: ${last}. Find the line it points to and fix that first.`);
     }
+  } else if (!bad.file && bad.expected != null && bad.got != null && inputPrompt(code, bad.got, bad.expected)) {
+    // input("Enter a name: ") prints that text, as most autograders do, and the tests don't expect it
+    fix.push(`Your output includes the text inside input(${show(inputPrompt(code, bad.got, bad.expected)!)}). The tests type the input for you, so use plain input() with nothing inside.`);
   } else if (!bad.file && bad.expected != null && bad.got != null && nearMiss(bad.expected, bad.got)) {
     // his logic is right and the text is off by a character: say exactly that, not the test's usual reason
     fix.push(`"${bad.name}": ${nearMiss(bad.expected, bad.got)}`);
@@ -139,9 +142,6 @@ export function gradeFeedback(grade: GradeResult, code = ''): { text: string; na
         else fix.push(`"${bad.name}": ${bad.file} line ${d.line} should be ${show(d.want)} but it is ${show(d.have)}.${modeHint}`);
       }
     }
-  } else if (bad.expected != null && bad.got != null && inputPrompt(code, bad.got, bad.expected)) {
-    // input("Enter a name: ") prints that text, as most autograders do, and the tests don't expect it
-    fix.push(`Your output includes the text inside input(${show(inputPrompt(code, bad.got, bad.expected)!)}). The tests type the input for you, so use plain input() with nothing inside.`);
   } else if (bad.expected != null && bad.got != null) {
     const d = firstDiff(bad.expected, bad.got);
     if (!d) fix.push(`"${bad.name}" is off only by spacing or a blank line at the end. Compare your output with the expected output character by character.`);

@@ -34,6 +34,7 @@ export function TestMe({ topics, initial, onMake }: { topics: { id: ConceptId; t
           onChange={(e) => setTopic(e.target.value)}
           placeholder="counting with a dictionary"
           autoComplete="off"
+          required
           maxLength={200}
           className="h-10 min-w-[12rem] flex-1 rounded-lg border border-line-strong bg-paper px-3 text-[0.9375rem] placeholder:text-ink-3"
         />
@@ -44,7 +45,7 @@ export function TestMe({ topics, initial, onMake }: { topics: { id: ConceptId; t
             </option>
           ))}
         </select>
-        <Button variant="primary" type="submit" loading={busy} disabled={!topic.trim()} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
+        <Button variant="primary" type="submit" loading={busy} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />}>
           {busy ? 'Writing it' : 'Test me'}
         </Button>
       </div>

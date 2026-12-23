@@ -92,6 +92,8 @@ def _friendly(etype, msg, code, line, names=()):
 _ALLOWED_DUNDERS = {"__init__"}
 
 def banned_used(code, extra_allowed=()):
+    if "*" in extra_allowed:  # a practice test or an extra set: any code that works is right
+        return []
     try:
         tree = ast.parse(code)
     except SyntaxError:
@@ -125,6 +127,8 @@ def banned_used(code, extra_allowed=()):
 
 def style_notes(code, extra_allowed=()):
     """Correct Python the lesson isn't practicing: passes, but the learner should know."""
+    if "*" in extra_allowed:
+        return []
     try:
         tree = ast.parse(code)
     except SyntaxError:
@@ -225,16 +229,24 @@ def run(code, stdin=None, files=None, check=None, trace=False):
     steps = []
     pending = {}  # per frame: the line that just started, recorded once it finishes (next line in that frame, or return)
 
+    def seen(frame):
+        """Inside a function, its own names come first: they are what the line is working with."""
+        if frame.f_code.co_name == "<module>":
+            return _snapshot(g)
+        own = _snapshot(frame.f_locals)
+        names = {k for k, _ in own}
+        return own + [v for v in _snapshot(g) if v[0] not in names]
+
     def local(frame, event, arg):
         if len(steps) >= 300:
             return local
         key = id(frame)
         if event == "line":
             if key in pending:
-                steps.append({"line": pending[key], "vars": _snapshot(g), "out": out.getvalue()})
+                steps.append({"line": pending[key], "vars": seen(frame), "out": out.getvalue()})
             pending[key] = frame.f_lineno
         elif event == "return" and key in pending:
-            steps.append({"line": pending.pop(key), "vars": _snapshot(g), "out": out.getvalue()})
+            steps.append({"line": pending.pop(key), "vars": seen(frame), "out": out.getvalue()})
         return local
 
     # class bodies aren't steps of their own (the step after the class shows it); methods are traced when called

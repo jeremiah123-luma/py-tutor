@@ -20,6 +20,8 @@ import { distortionWave } from '../ui/wave';
 import { rich } from '../ui/SlideDeck';
 import { SideTutor } from '../ui/SideTutor';
 import { cheerFor } from '../ui/cheer';
+import { useMarks } from '../ui/marks';
+import { gradeFeedback } from '../loop/feedback';
 import { practiceHelp, type PracticeAsk, type Turn } from '../loop/practiceHelp';
 import { Masthead } from '../ui/Masthead';
 
@@ -43,6 +45,8 @@ export interface DrillScreenProps {
   onPractice?: (id: ConceptId) => void;
   /** From the results: a fresh exam (back to the start screen). */
   onAgain?: () => void;
+  /** From the results: go over every question still to get right. */
+  onReview?: () => void;
   /** Extra practice: no clock, hints on the coding problems, and the set's name in the top bar. */
   practice?: { title: string };
   /** Called once, when it is scored. */
@@ -87,7 +91,7 @@ function DrillIntro({ drill, onStart, onExit, practice }: { drill: Drill; onStar
             : `${drill.short.length} short questions, then ${drill.coding.length} coding problems. See how much you’ve got.`}
         </Masthead>
       </motion.div>
-      <motion.h2 {...rise(1)} className="mt-9 text-sm font-medium text-ink-3">It gets harder as it goes</motion.h2>
+      <motion.h2 {...rise(1)} className="mt-9 text-sm font-medium text-ink-3">{practice ? 'What’s in it' : 'It gets harder as it goes'}</motion.h2>
       <ol className="mt-3 divide-y divide-line border-y border-line">
         {LEVELS.filter((l) => count(l.n) > 0).map((l, i) => (
           <motion.li key={l.n} {...rise(2 + i)} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3.5">
@@ -159,6 +163,8 @@ export interface SavedDrill {
   codes: string[];
   grades: (GradeResult | null)[];
   gradedFor: string[];
+  /** it has been scored: this is its results */
+  done?: boolean;
 }
 
 
@@ -180,7 +186,7 @@ function useClock(minutes: number, running: boolean, endAt?: number) {
   return { left, end: end.current, text: `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` };
 }
 
-function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, practice, onScore, onRetry, tutorWhere }: DrillScreenProps) {
+function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPractice, onAgain, onReview, practice, onScore, onRetry, tutorWhere }: DrillScreenProps) {
   const onExit = () => {
     store?.clear(); // left or finished: nothing to come back to
     exit();
@@ -194,7 +200,8 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const gradedFor = useRef<string[]>(resume?.gradedFor ?? drill.coding.map(() => ''));
   const codesRef = useRef(codes);
   codesRef.current = codes;
-  const [done, setDone] = useState(false);
+  const marks = useMarks();
+  const [done, setDone] = useState(!!resume?.done);
   const [timeUp, setTimeUp] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const { left, end, text: clock } = useClock(drill.minutes, !done && !practice, resume?.end);
@@ -227,9 +234,11 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     }
     show(error ?? last, false, error ?? undefined);
   };
-  // Everything answered so far is saved as it changes; once it is scored there is nothing left to resume.
+  // Everything answered so far is saved as it changes. A scored test stays too, so a reload keeps its results; leaving
+  // them clears it. A practice set keeps only its best score.
   useEffect(() => {
-    if (done) store?.clear();
+    if (done && practice) store?.clear();
+    else if (done) store?.save({ drill, end, i, answers, codes, grades, gradedFor: gradedFor.current, done: true });
     else store?.save({ drill, end, i, answers, codes, grades, gradedFor: gradedFor.current });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [done, i, answers, codes, grades]);
@@ -241,6 +250,8 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     // a grade only counts for the exact code it graded; anything unchecked or edited since is graded now
     const final = await Promise.all(drill.coding.map((c, k) => (grades[k] && gradedFor.current[k] === codes[k] ? grades[k]! : grade(codes[k], c.problem))));
     setGrades(final);
+    // left blank on the test is missed too: it comes back in Review like the rest (a set has its own retry button)
+    if (!practice) for (const x of drill.short) if (!answers[x.id]) marks?.answered(x.id, false);
     onScore?.(drill.short.filter((x) => answers[x.id]?.correct).length + final.filter((g) => g?.passed).length, total);
     setFinishing(false);
     setDone(true);
@@ -288,6 +299,20 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const q = isShort ? drill.short[i] : null;
   const ci = i - drill.short.length;
 
+  const check = async () => {
+    if (checking || finishing) return;
+    setChecking(true);
+    const code = codes[ci];
+    const k0 = ci;
+    const g = await grade(code, drill.coding[k0].problem);
+    // edited while it was grading: this result is for old code, so drop it
+    if (codesRef.current[k0] === code) {
+      gradedFor.current[k0] = code;
+      setGrades((gs) => gs.map((x, k) => (k === k0 ? g : x)));
+    }
+    setChecking(false);
+  };
+
   if (done) {
     const shortRight = drill.short.filter((x) => answers[x.id]?.correct).length;
     const codingRight = grades.filter((g) => g?.passed).length;
@@ -298,7 +323,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     drill.coding.forEach((c, k) => {
       if (!grades[k]?.passed) missedBy[c.concept] = (missedBy[c.concept] ?? 0) + 2;
     });
-    const weakest = Object.entries(missedBy).sort((a, b) => b[1] - a[1])[0]?.[0] as ConceptId | undefined;
+    const [weakest, ...alsoWeak] = Object.entries(missedBy).sort((a, b) => b[1] - a[1]).map(([id]) => id as ConceptId);
     // what to do next sits under the score and again under the answers, so no one scrolls back up for it
     const nextSteps = (
       <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -322,8 +347,13 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
             </Button>
           )
         )}
+        {!practice && weakest && onReview && (
+          <Button size="lg" icon={<RotateCw className="size-4" strokeWidth={2} />} onClick={onReview}>
+            Go over what you missed
+          </Button>
+        )}
         <Button variant="ghost" size="lg" icon={practice ? <ArrowLeft className="size-4" strokeWidth={1.75} /> : <Home className="size-4" strokeWidth={1.75} />} onClick={onExit}>
-          {practice ? 'Back to the set' : 'Home'}
+          {practice && practice.title !== 'Review' ? 'Back to the set' : 'Home'}
         </Button>
       </div>
     );
@@ -341,7 +371,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
                 ? drill.coding.length ? ' Clean sweep. Try another set.' : ' Clean sweep. Now write this set’s problems.'
                 : ' Go through the ones you missed below: each shows the real answer and why.'
               : weakest
-                ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.`
+                ? ` You lost the most on ${conceptTitle(weakest).toLowerCase()}, so practice that next.${alsoWeak.length ? ` Then ${alsoWeak.slice(0, 2).map((id) => conceptTitle(id).toLowerCase()).join(', then ')}.` : ''}`
                 : ' Clean sweep. That’s the whole course, down.'}
           </p>
         </HaloCard>
@@ -361,6 +391,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
                   {x.prompt}
                 </p>
                 {x.level && <p className="mt-1.5"><LevelChip level={x.level} small /></p>}
+                {answers[x.id]?.correct && x.code && <pre className="mt-2 max-h-20 overflow-auto rounded-md bg-code-bg px-3 py-2 font-code text-[13px] leading-relaxed text-ink-3">{x.code}</pre>}
                 {!answers[x.id]?.correct && (
                   <>
                     {answers[x.id] && x.kind === 'predict' && (
@@ -380,7 +411,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
                       {answers[x.id] && x.kind !== 'predict' && <span className="block text-ink-3">You picked: {x.choices?.[Number(answers[x.id]!.given)]}</span>}
                       {!answers[x.id] && <span className="block text-ink-3">Not answered.</span>}
                     </div>
-                    <p className="mt-1 text-sm text-ink-2">{x.explain}</p>
+                    <div className="mt-1 text-sm text-ink-2">{rich(x.explain)}</div>
                   </>
                 )}
               </div>
@@ -401,6 +432,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
                 {!grades[k]?.passed && grades[k] && (
                   <p className="mt-1 text-sm text-ink-2">
                     {grades[k]!.results.filter((r) => r.passed).length} of {grades[k]!.results.length} tests passed.
+                    {codes[k] !== c.problem.starter && gradeFeedback(grades[k]!, codes[k]).fix[0] && <span className="mt-1 block">{rich(gradeFeedback(grades[k]!, codes[k]).fix[0]!)}</span>}
                   </p>
                 )}
               </div>
@@ -507,6 +539,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
               }}
               label="Your code"
               minHeight="16rem"
+              onSubmit={() => void check()}
             />
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -514,18 +547,8 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
               variant="primary"
               loading={checking}
               icon={<ListChecks className="size-4" strokeWidth={2} />}
-              onClick={async () => {
-                setChecking(true);
-                const code = codes[ci];
-                const k0 = ci;
-                const g = await grade(code, drill.coding[k0].problem);
-                // edited while it was grading: this result is for old code, so drop it
-                if (codesRef.current[k0] === code) {
-                  gradedFor.current[k0] = code;
-                  setGrades((gs) => gs.map((x, k) => (k === k0 ? g : x)));
-                }
-                setChecking(false);
-              }}
+              onClick={() => void check()}
+              title="Check my code (Cmd or Ctrl + Enter)"
             >
               Check my code
             </Button>
@@ -600,7 +623,7 @@ function Shell({ clock, label, onExit, children, title, live, tutorButton, side 
     <div className="min-h-dvh">
       <header className="sticky top-0 z-10 bg-paper [transform:translateZ(0)] md:bg-paper/90 md:backdrop-blur-md">
         <TopBar
-          crumbs={title ? (label ? ['Extra practice', title, label] : ['Extra practice', title]) : label ? [name, label] : [name]}
+          crumbs={title === 'Review' ? (label ? [title, label] : [title]) : title ? (label ? ['Extra practice', title, label] : ['Extra practice', title]) : label ? [name, label] : [name]}
           onHome={onExit}
           right={
             <>
@@ -615,8 +638,8 @@ function Shell({ clock, label, onExit, children, title, live, tutorButton, side 
                   Leave
                 </Button>
               ) : (
-                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={title ? 'Back to the set' : 'Home'}>
-                  <span className="hidden sm:inline">{title ? 'Back to the set' : 'Home'}</span>
+                <Button variant="ghost" size="sm" onClick={onExit} icon={<ArrowLeft className="size-4" strokeWidth={2} />} aria-label={title && title !== 'Review' ? 'Back to the set' : 'Home'}>
+                  <span className="hidden sm:inline">{title && title !== 'Review' ? 'Back to the set' : 'Home'}</span>
                 </Button>
               )}
             </>

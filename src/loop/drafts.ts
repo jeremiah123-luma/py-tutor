@@ -85,7 +85,7 @@ export const workStore = <T>(user: string, concept: string, subskill: string) =>
 /** What is typed in the program-input box for one lesson. */
 export const inputStore = (user: string, concept: string, subskill: string) => saved<{ text: string }>(lessonKey('input', user, concept, subskill));
 /** The lesson that was open when the page closed, so opening the site again lands back in it. */
-export const openStore = (user: string) => saved<{ concept: string; index: number; /** it was open as part 2 of a short lesson */ write?: boolean; /** a short part was open */ bite?: number }>(`py-tutor.open.${user}`);
+export const openStore = (user: string) => saved<{ concept: string; index: number; /** it was open as part 2 of a short lesson */ write?: boolean; /** a short part was open */ bite?: number; /** an Extra practice set was running */ extra?: string }>(`py-tutor.open.${user}`);
 
 /** The code that last passed a lesson's Try it, per account and lesson. */
 export function passedStore(user: string, concept: string, subskill: string) {
