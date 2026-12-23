@@ -174,6 +174,7 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
                 }}
               >
                 <Say sub="I teach Python a few minutes at a time. No account needed to try it.">Hi, I’m Pip! What should I call you?</Say>
+                <div className="name-field">
                 <input
                   aria-label="Your name or nickname"
                   name="nickname"
@@ -183,18 +184,29 @@ export function Welcome({ run, warm, onSave, onSignIn }: { run: (code: string, f
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Name or nickname"
-                  className="sun-card h-14 w-full rounded-xl border border-[#161616] px-5 text-center text-xl font-medium placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111]"
                 />
-                <Go disabled={!called}>That’s me</Go>
+                  <button type="submit" disabled={!called} className="press">
+                    That’s me
+                  </button>
+                </div>
+                <Skip
+                  onClick={() => {
+                    setName('');
+                    setStep('level');
+                  }}
+                >
+                  Skip
+                </Skip>
               </form>
             )}
             {step === 'level' && (
               <>
-                <Say>Nice to meet you, {called}! Have you written Python before?</Say>
+                <Say>{called ? `Nice to meet you, ${called}! Have` : 'Have'} you written Python before?</Say>
                 <div className="flex flex-col gap-3">
                   <Pick onClick={() => start(conceptOrder[0], false)} sub="Your first question is one tap away.">Never, I’m new</Pick>
                   <Pick onClick={() => setStep('unit')} sub="Pick the topic you want to start on.">A bit, or a lot</Pick>
                 </div>
+                <Skip onClick={() => start(conceptOrder[0], false)}>Skip, start at the beginning</Skip>
               </>
             )}
             {step === 'unit' && (
@@ -227,9 +239,9 @@ function Say({ children, sub }: { children: ReactNode; sub?: string }) {
   );
 }
 
-function Go({ children, disabled }: { children: ReactNode; disabled?: boolean }) {
+function Skip({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
-    <button type="submit" disabled={disabled} className="sun-go h-[3.25rem] w-full rounded-xl text-base font-semibold disabled:cursor-not-allowed disabled:opacity-55">
+    <button type="button" onClick={onClick} className="press mx-auto -mt-1 h-11 rounded-full px-5 text-[0.9375rem] font-semibold hover:bg-black/10">
       {children}
     </button>
   );

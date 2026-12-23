@@ -116,3 +116,25 @@ test('try a lesson with no account, then sign up and keep it', async ({ page }, 
   await page.getByRole('button', { name: 'I saved it, let’s go' }).click();
   await expect(page.getByText('Part 2 of 3:')).toBeVisible({ timeout: 15_000 });
 });
+
+test('every question before the account can be skipped', async ({ page }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skip intro' }).click();
+  await page.getByRole('button', { name: 'Try a lesson, no account' }).click();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Have you written Python before?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip, start at the beginning' }).click();
+  const skip = page.getByRole('button', { name: 'Skip this question' });
+  const on = page.getByRole('button', { name: 'Continue', exact: true });
+  const end = page.getByRole('button', { name: 'Save my streak' });
+  await expect(skip).toBeVisible();
+  for (let i = 0; i < 20; i++) {
+    await expect(skip.or(on).or(end).first()).toBeVisible();
+    if (await end.isVisible()) break;
+    await ((await skip.isVisible()) ? skip : on).click();
+    await page.waitForTimeout(250);
+  }
+  // nothing was answered, so nothing is claimed
+  await expect(page.getByRole('heading', { name: 'That’s part one!' })).toBeVisible();
+  await page.screenshot({ path: `test-results/welcome-${info.project.name}-skipped.png` });
+});

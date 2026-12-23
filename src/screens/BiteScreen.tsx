@@ -201,6 +201,12 @@ export function BiteScreen(p: BiteProps) {
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={`Part ${part} of ${PARTS}`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={at}>
           <motion.div className="bite-bar h-full rounded-full" initial={false} animate={{ width: `${Math.max(4, ((at + (verdict?.right ? 1 : 0)) / total) * 100)}%` }} transition={{ duration: reduce ? 0 : 0.45, ease: EASE }} />
         </div>
+        {/* a guess never counts, so anyone can pass it; someone only trying the app out can pass any question */}
+        {!verdict && (item.kind === 'guess' || (p.guest && (item.kind === 'question' || item.kind === 'order'))) && (
+          <button type="button" onClick={next} className="press h-10 shrink-0 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
+            Skip<span className="sr-only"> this question</span>
+          </button>
+        )}
         {!p.guest && (
           <button type="button" onClick={() => setTutorOpen((o) => !o)} aria-label="Ask Pip" aria-expanded={tutorOpen} className="press flex h-10 shrink-0 items-center gap-2 rounded-lg px-2 text-[0.9375rem] text-ink-2 hover:bg-surface-2 hover:text-ink">
             <MessageCircle className="size-[1.125rem]" strokeWidth={1.75} aria-hidden="true" />
@@ -894,7 +900,7 @@ function PartDone({ p, score }: { p: BiteProps; score: PartScore }) {
         </motion.div>
         <div>
           <p className="text-[0.9375rem] font-medium text-[#3a3340]">{p.lesson.title}</p>
-          <h1 className="mt-1 font-voice text-[2.5rem] leading-[1.04] lg:text-[3.25rem]">{finished ? `Lesson done${who}!` : p.part === 1 ? `You get it${who}!` : `Part ${p.part} of ${PARTS} done`}</h1>
+          <h1 className="mt-1 font-voice text-[2.5rem] leading-[1.04] lg:text-[3.25rem]">{finished ? `Lesson done${who}!` : p.part === 1 ? (score.of ? `You get it${who}!` : `That’s part one${who}!`) : `Part ${p.part} of ${PARTS} done`}</h1>
           {finished && p.perfect && (
             <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#111] px-3 py-1 text-sm font-medium text-[#fcd34d]">
               <Star className="size-4" strokeWidth={2} fill="currentColor" aria-hidden="true" /> Perfect Quick check

@@ -197,20 +197,21 @@ const diploma: Draw = (c, t) => {
   });
 };
 
-/** Over his neck, with an end hanging down each side. */
-const towel = (c: Ctx) => {
-  for (const [x, l, a] of [[376, 172, 0.05], [526, 146, -0.05]]) at(c, x!, 440, a!, 1, () => {
-    both(c, rr(-37, -22, 74, l!, 12), W, 12);
-    line(c, `M-31,${l! - 62} H31 M-31,${l! - 46} H31`, 8, T);
-  });
-  both(c, 'M344,424 C380,462 522,462 558,424 L566,470 C526,508 376,508 336,470 Z', W, 12);
-};
-/** Not there yet: a towel round his neck, ready to go again. */
+/** Not there yet: he hops on a big retry key, it sinks under him, and its arrow goes round. */
 const again: Draw = (c, t) => {
-  const k = Math.sin(t * 2.2);
-  put(c, 112, G, S, alive(pose({ head: [451 + k * 12, 392, k * 0.07, 1], mouth: 'smile', blush: 1, tail: reach(850, 470 + k * 34, 14) }), t, 0.5), { neck: towel });
-  const q = (t % 2) / 1.1;
-  if (q < 1) fade(c, Math.sin(q * Math.PI), () => at(c, 160, 72 + q * 22, 0.2, 1, () => both(c, 'M0,-9 C6,-1 7,3 5,7 C3,10 -3,10 -5,7 C-7,3 -6,-1 0,-9 Z', SK, 2.4)));
+  const X = 130, u = (t % 2.8) - 0.6, jump = u > 0 && u < 0.5 ? Math.sin((u / 0.5) * Math.PI) : 0, v = u - 0.5;
+  const down = v < 0 ? 0 : v < 0.07 ? v / 0.07 : clamp(1 - (v - 0.2) / 0.22), turn = go(v, 0, 0.8) * Math.PI * 2, top = G - 74 + down * 13;
+  shade(c, X, 76);
+  // the key: a skirt that stays put, and a cap that sinks into it
+  both(c, rr(X - 68, G - 56, 136, 56, 17), '#5B34C9', INK);
+  both(c, rr(X - 68, top, 136, 58, 17), '#FFFFFF', INK);
+  at(c, X, top + 34, turn, 1, () => {
+    const a = -Math.PI / 2 + 0.3, r = 14;
+    c.beginPath(), c.arc(0, 0, r, a + 0.62, a + Math.PI * 2 - 0.42), (c.lineWidth = 6), (c.lineCap = 'round'), (c.strokeStyle = '#7C3AED'), c.stroke();
+    at(c, Math.cos(a - 0.42) * r, Math.sin(a - 0.42) * r, a - 0.42 + Math.PI / 2, 1, () => both(c, 'M-1,-9 L12.5,0 L-1,9 Z', '#7C3AED', 2.5, '#7C3AED'));
+  });
+  const flat = v > 0 && v < 0.3 ? Math.sin((v / 0.3) * Math.PI) * 0.07 : 0;
+  put(c, X, top + 5, 0.142, alive(pose({ all: [0, -jump * 150, 0, 1 + flat, 1 - flat], eyes: v > 0.05 && v < 1.2 ? 'happy' : 'open', mouth: v > 0.05 && v < 1.2 ? 'laugh' : 'smile', blush: 1 }), t, 0.3));
 };
 
 /** An extra set is finished: the last block goes on the tower. 290 wide */

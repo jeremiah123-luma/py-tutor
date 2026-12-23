@@ -181,7 +181,7 @@ Pip is the snake who coaches: plain purple, dark outline, pale belly, sitting in
   | Two plugs that don't meet | The server can't be reached when the app opens |
   | Magnifying glass | The visualizer, before it runs |
   | Diploma | Practice test, 80% or more |
-  | Towel round his neck | A score with something left to fix |
+  | Hopping on a big retry key | A score with something left to fix |
   | The last block on a tower | An extra set, all right |
 - **Not** at the top of Home, in menus, on buttons, or on every question. In a chat it is only his face, small and still.
 
