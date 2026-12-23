@@ -90,7 +90,12 @@ test('the path: a lesson reached with Tab is never under the unit banner', async
   for (const key of ['Tab', 'Shift+Tab'])
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press(key);
-      const at = await page.evaluate(() => {
+      const at = await page.evaluate(async () => {
+        // the page scrolls to it on the next frames: look at where it comes to rest
+        for (let y = NaN, n = 0; n < 30 && y !== scrollY; n++) {
+          y = scrollY;
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        }
         const el = document.activeElement as HTMLElement;
         if (!el?.matches('.stone, .chest')) return null;
         const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
