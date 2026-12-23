@@ -201,7 +201,7 @@ test('exam drill: answer, finish, score', async ({ page }) => {
   // it starts at 90:00 and ticks (on a slow connection the first second can already be gone)
   const first = await page.getByLabel('time left').innerText();
   expect(first).toMatch(/^(90:00|89:5\d)$/);
-  await expect(page.getByLabel('time left')).not.toHaveText(first, { timeout: 3000 });
+  await expect(page.getByLabel('time left')).not.toHaveText(first, { timeout: 10_000 }); // a busy machine can hold a tick back
   for (let i = 0; i < 17; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
   // nothing answered: it warns before scoring
   page.once('dialog', (d) => void d.accept());

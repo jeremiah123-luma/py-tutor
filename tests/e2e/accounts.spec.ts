@@ -18,18 +18,16 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
 
   const username = `e2e-${info.project.name.slice(0, 2)}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
   await page.goto('/');
-  // First visit: the intro plays before anything else, and moves on with taps or arrow keys.
+  // First visit: the intro plays before anything else, the arrow keys step through it, and it opens onto this page.
   const intro = page.getByRole('dialog', { name: 'What py-tutor is' });
   await expect(intro).toBeVisible();
-  await expect(intro.getByText('No more three tabs', { exact: true })).toHaveCount(0);
+  await expect(intro).toHaveAttribute('data-at', /^[0-9]/, { timeout: 15_000 });
   await page.screenshot({ path: shot('0-intro') });
-  await page.keyboard.press('ArrowRight'); // the >_ mark -> the topic wheel
-  await page.keyboard.press('ArrowRight'); // -> the tabs flying apart
-  await expect(intro.getByText('No more three tabs', { exact: true })).toBeVisible();
-  for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
-  await intro.getByRole('button', { name: 'Get started' }).click();
+  await page.keyboard.press('ArrowRight'); // through the glass, to the guess
+  await expect.poll(async () => Number(await intro.getAttribute('data-at'))).toBeGreaterThanOrEqual(4.75);
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
   await expect(intro).toHaveCount(0, { timeout: 5000 });
-  // Get started goes straight to Pip, who asks a name; someone with an account is one tap from signing in.
+  await page.getByRole('button', { name: 'Try a lesson, no account' }).click();
   await expect(page.getByRole('heading', { name: 'Hi, I’m Pip! What should I call you?' })).toBeVisible();
   await page.getByRole('button', { name: 'I have an account' }).click();
   await expect(page.getByRole('tab', { name: 'Sign in' })).toHaveAttribute('aria-selected', 'true');

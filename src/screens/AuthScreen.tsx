@@ -45,7 +45,7 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
   const [page, setPage] = useState<'account' | 'name'>('account');
   const naming = tab === 'signup' && page === 'name';
   const canPasskey = passkeysSupported();
-  const [intro, setIntro] = useState(() => !introSeen() && !stillTrying() && !resetToken);
+  const [intro, setIntro] = useState<'' | 'first' | 'asked'>(() => (!introSeen() && !stillTrying() && !resetToken ? 'first' : ''));
   const cardRef = useRef<HTMLDivElement>(null);
   const revealRef = useScreenReveal<HTMLElement>();
   // Signing in opens the app out of the button that was tapped (Home's page transition).
@@ -170,7 +170,7 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
         {about && (
           <div className="mx-auto mt-3 max-w-[46ch] rounded-2xl bg-white/45 px-5 py-4 text-left text-[0.9375rem] leading-relaxed text-[#1d1530] animate-[stage-in_220ms_var(--ease-out)]">
             <p>Python is the language behind a lot of websites, data work, games and AI, and it reads almost like English. py-tutor teaches it from zero in short parts, about five minutes each. You write the code, it runs right here, and I help when you’re stuck. It’s free.</p>
-            <button type="button" onClick={() => setIntro(true)} className="mt-2 font-semibold underline underline-offset-4 hover:no-underline">
+            <button type="button" onClick={() => setIntro('asked')} className="mt-2 font-semibold underline underline-offset-4 hover:no-underline">
               Watch the short intro
             </button>
           </div>
@@ -349,14 +349,10 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
 
       {intro && (
         <Intro
-          onDone={(how) => {
+          asked={intro === 'asked'}
+          onDone={() => {
             markIntroSeen();
-            setIntro(false);
-            if (how === 'start') setTrying(true);
-            else if (how !== 'skip') {
-              setTab(how === 'signin' ? 'signin' : 'signup');
-              setError(null);
-            }
+            setIntro('');
           }}
         />
       )}

@@ -84,17 +84,16 @@ One theme: a dark studio. Near-black surfaces, white primary actions, a violet a
 
 **Aurora** (heroes only): blobs of #A5B4FC, #C4B5FD, #F9A8D4, #A78BFA, #FBCFE8, #93C5FD that drift and shift hue on a #F4E8F7 to #F7DCEE base, with grain and a halftone ramp into the dark page. Dark text sits on it.
 
-**Intro grounds** are that same aurora in each of our colours (aurora, night, violet, lilac, pink, sky): a base colour with four soft blobs drifting by transform, plus static grain. Colours come only from the palette: studio black #111111, surface #1A1A1A, paper white #F5F5F5, violet #A78BFA, lilac #C4B5FD, pink #F9A8D4, sky #93C5FD. Dark slabs take lilac or pink text; light slabs take #111111. Nothing outside these, ever.
+**Intro grounds** are that same aurora, night while the logo lands and pale once we're through the glass, drawn with the film.
 
 ## Type
 Geist does everything. One family keeps it ours.
 
 | Role | Face | Use |
 |---|---|---|
-| UI and display | Geist Variable | everything, including intro statements (700, tracking -0.055em, leading 0.95) |
+| UI and display | Geist Variable | everything, including the intro's headlines (700, tracking -0.05em) |
 | Code | Geist Mono Variable | code, program input and output, the `>_` mark, topic cards |
 
-- Intro statement size: `clamp(2.75rem, min(12.5vw, 15vh), 9.5rem)`.
 - UI scale (rem): 0.75 / 0.875 / 1 / 1.1875 / 1.4375 / 1.75 / 2.125 / 2.5. Headings tighten to -0.035em or more.
 - Body measure stays under 68ch. Numbers use tabular figures.
 
@@ -116,34 +115,23 @@ Tones:
 | Tone | Colour | When |
 |---|---|---|
 | success | green | a passing Check my code |
-| iridescent | violet → pink → lilac → sky | mastering a skill, handing in the practice test, "Get started" at the end of the intro |
+| iridescent | violet → pink → lilac → sky | mastering a skill, handing in the practice test |
 
 It plays only on a real success or a deliberate tap. Never on load, never on a timer, never on a failure.
 
 **Page transitions.** Every screen change opens out of the point that was tapped: the new screen reveals in a circle (clip-path, 0.5 s ease-out) over the old one, which stays pinned exactly where it was until it's covered, so there's never a blank or doubled frame. The new page's main heading lands with a small pink and sky colour split that settles. No wave on everyday page changes; it's kept for real moments. Built light for phones (`src/ui/pageTransition.ts`, `src/ui/Reveal.tsx`). Reduced motion swaps instantly.
 
 ### Signature 2: the intro
-How py-tutor introduces itself, about 23 seconds, every scene on our aurora gradients. Inspired by Anagram's motion for Raison, rebuilt in Geist and our colours (`src/ui/Intro.tsx`, scenes in `src/intro/slides.ts`).
+About 14 seconds, with music. The picture is drawn live on a canvas at the screen's own size (`src/intro/film.ts`); only the computer is filmed (Blender, `scripts/intro/scene.py`, one wide shot and one tall one), and `src/intro/shot.ts` lays the live picture on its glass.
 
-Scenes:
-1. **The mark builds.** One bar grows on the night gradient, the `>` unfolds out of it like a fan (ghost rays spread and fold away), the `_` slides out, a lilac flash shows the mark in outline, then it goes solid, shrinks, and types `py-tutor` beside itself. Selection blocks (violet, pink, sky, lilac) sweep the letters; a caret blinks at the end.
-2. **The topic wheel.** A ring of rounded gradient bars spins and zooms out around a card that springs through `{ }` Dictionaries, `open()` Files, `class` Classes.
-3. **The old way drifts apart.** App windows float out to the corners behind "No more three tabs and two apps just to learn Python.", then gather to the centre and vanish.
-4. **Statements.** One screen. / the lesson, editor, tests, and tutor side by side / It coaches. You code. / chatbots hand you the answer / Check your code. Free. / Watch your code think. / Study in the car. / Learn it by writing it.
+1. **The desk.** A beige computer on a desk on a salt flat at dusk. The tube wakes, `python` runs, and `import py_tutor` types itself, a key at a time.
+2. **The logo.** Enter: the arrows close into one, the underscore jumps out of the name, and they land as the chrome mark beside "py-tutor". Pip's head pops up in the bottom corner of the screen and laughs. He is only ever inside the screen.
+3. **Through the glass.** The wordmark becomes the title of the app's own window, and one tiny program goes through the whole loop: "Guess first." / "Then write it yourself." / "Pip gives hints, not answers." / "You make it pass."
+4. **The path.** The finished lesson shrinks into a stone, the camera climbs, the chest opens: "74 short lessons, one path." A circle opens onto the real page underneath.
 
-Every headline carries one short plain line under it that names the problem or says what it means (the mark: "A Python tutor that makes you write it."; the tabs: "A textbook in one tab, videos in another..."; each topic card shows what it covers). The line fades up after the headline lands and drops away before the headline exits.
+Every big moment lands on a beat (120 a minute): the times are `AT` in `film.ts`, and the sound is cut to the same list, so change them together. When the code breaks, the music goes under water until the fix.
 
-The statement grammar (from Raison):
-- **Enter:** hard cuts alternate with slabs wiping up. Lines rise out of masks, top first on a cut and bottom first on a wipe.
-- **Hold:** nothing holds still. Big statements slowly grow (0.97 to 1.05) or settle (1.06 to 1); small paragraphs breathe, their leading opening up.
-- **Exit:** big statements split, alternate lines flying out left and right; a paragraph drops its lines one at a time from the top.
-- **Size:** type is sized from its longest line so it fills the width, capped by height.
-
-Smoothness rules: only `transform` and `opacity` ever animate. Grounds, holds, the wheel spin, and the window float are CSS keyframes on the compositor; entrances and exits are Motion (WAAPI). No animated blur, letter-spacing, width, or backdrop-filter. The progress bars fill by `scaleX`.
-
-Sound is on by default: the browser lets it start on the first tap, so the first tap (or key) anywhere starts it without pausing, and where autoplay is allowed it starts on load. The Sound button mutes (remembered). It a soft synth loop at 96 BPM (pad chords, sub bass, shaker, a plucked arpeggio) synthesized live with Web Audio, plus effects on each beat of the story: a swell and shimmer as the >_ unfolds, key clicks as the wordmark types, ticks on the topic cards, whooshes for slabs, thumps for cuts, swishes when lines split, and a rising chime under the wave on Get started. Pausing holds the music.
-
-Each scene moves on by itself. Tap (or Space) pauses and resumes, and everything freezes in place; swipe left or the right arrow skips ahead, swipe right or the left arrow goes back. Plays on first visit, once for existing accounts, and from Replay tour.
+Skip and Sound are there from the first moment. The first tap (or key) only starts the sound, which joins at the right place; after that a tap or Space pauses, and the arrow keys step between scenes. Where motion is turned down it doesn't play by itself, only from "Watch the short intro". If the filmed shot can't load, the terminal fills the screen instead. Plays on a first visit and once for accounts that haven't seen it.
 
 ### Interface sounds
 One Sound setting (on by default; the intro's button or "Sounds" in the profile menu) covers everything. Synthesized with Web Audio (`src/ui/sfx.ts`), soft and short:

@@ -1555,7 +1555,6 @@ export default function App() {
 
       {introOpen && (
         <Intro
-          signedIn
           onDone={() => {
             markIntroSeen();
             setIntroOpen(false);
