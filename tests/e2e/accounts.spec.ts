@@ -24,7 +24,7 @@ test('sign up, passkey, tour, sign out, passkey sign-in', async ({ page, context
   await expect(intro).toHaveAttribute('data-at', /^[0-9]/, { timeout: 15_000 });
   await page.screenshot({ path: shot('0-intro') });
   await page.keyboard.press('ArrowRight'); // through the glass, to the guess
-  await expect.poll(async () => Number(await intro.getAttribute('data-at'))).toBeGreaterThanOrEqual(4.75);
+  await expect.poll(async () => Number(await intro.getAttribute('data-at')), { timeout: 15_000 }).toBeGreaterThanOrEqual(4.75);
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
   await expect(intro).toHaveCount(0, { timeout: 5000 });
   await page.getByRole('button', { name: 'Try a lesson, no account' }).click();

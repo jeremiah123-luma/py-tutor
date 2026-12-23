@@ -82,7 +82,8 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
     }
   }, [saveKey, order, queue, i, answers, again, finished]);
   const top = useRef<HTMLDivElement>(null);
-  const reported = useRef(-1);
+  // a reload during the second look: the first pass was already counted, so it isn't counted again
+  const reported = useRef(saved && questions.every((x) => saved.answers[x.id]) ? 0 : -1);
   // A second go at only the ones he missed doesn't count as a new score (2 of 2 there is not a perfect Quick check).
   const [retry, setRetry] = useState(false);
   // The tutor chat for the question on screen: opened with the tutor button, it keeps what was asked and answered

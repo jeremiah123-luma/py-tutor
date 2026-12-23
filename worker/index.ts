@@ -160,7 +160,7 @@ app.post('/api/auth/signup/check', async (c) => {
   if (!USERNAME_RE.test(username))
     return c.json({ error: 'Usernames are 3 to 24 letters, numbers, dots, dashes or underscores.', field: 'username' }, 400);
   if (username.startsWith('e2e-') && !isLocal(c)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
-  if (password.length < 8) return c.json({ error: 'Use at least 8 characters for your password.', field: 'password' }, 400);
+  if (password.trim().length < 8) return c.json({ error: 'Use at least 8 characters for your password.', field: 'password' }, 400);
   if (await store.userByName(username)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
   return c.json({ ok: true });
 });
@@ -185,7 +185,7 @@ app.post('/api/auth/signup', async (c) => {
     return c.json({ error: 'Usernames are 3 to 24 letters, numbers, dots, dashes or underscores.', field: 'username' }, 400);
   // "e2e-" names are the automated test accounts, which the class budget leaves out: only made on a dev machine
   if (username.startsWith('e2e-') && !isLocal(c)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
-  if (password.length < 8) return c.json({ error: 'Use at least 8 characters for your password.', field: 'password' }, 400);
+  if (password.trim().length < 8) return c.json({ error: 'Use at least 8 characters for your password.', field: 'password' }, 400);
   if (await store.userByName(username)) return c.json({ error: 'That username is taken. Try another.', field: 'username' }, 409);
   const recovery = newRecoveryCode();
   const user: User = { id: randomId(12), username, name, admin, createdAt: Date.now(), pw: await hashPassword(password), recovery: await hashRecovery(recovery), passkeys: [] };
@@ -248,7 +248,7 @@ async function newPassword(c: C, user: User, password: string) {
   startSession(c, await store.newSession(user.id));
   return { user: publicUser(user), recovery };
 }
-const shortPassword = (p: string) => (p.length < 8 ? { error: 'Use at least 8 characters for your password.', field: 'password' } : null);
+const shortPassword = (p: string) => (p.trim().length < 8 ? { error: 'Use at least 8 characters for your password.', field: 'password' } : null);
 
 app.post('/api/auth/reset/code', async (c) => {
   const store = c.get('store');
@@ -929,8 +929,13 @@ app.post('/api/events', async (c) => {
 
 // ---------- progress, per account ----------
 
+// A tab left open after someone else signed in on the same browser still holds the first person's progress. Each
+// request says whose it is, so it can never land in (or come from) another account.
+const someoneElse = (c: { req: { header: (k: string) => string | undefined } }, id: string) => (c.req.header('x-progress-for') ?? id) !== id;
+
 app.get('/api/progress', async (c) => {
   const u = c.get('user');
+  if (someoneElse(c, u.id)) return c.json({ error: 'signed in as someone else' }, 409);
   const store = c.get('store');
   let v = await store.raw().get(`progress:${u.id}`);
   if (!v && u.admin) v = await store.raw().get('progress'); // carry over progress from before accounts
@@ -943,6 +948,7 @@ app.get('/api/progress', async (c) => {
 
 app.put('/api/progress', async (c) => {
   const u = c.get('user');
+  if (someoneElse(c, u.id)) return c.json({ error: 'signed in as someone else' }, 409);
   const raw = await c.req.text();
   if (raw.length > 64_000) return c.json({ error: 'too big' }, 413);
   let body: unknown;

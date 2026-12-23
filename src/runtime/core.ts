@@ -9,8 +9,9 @@ export type PyRequest =
 
 export type PyResponse = RunResult | GradeResult | VizResult;
 
-export async function setupHarness(py: PyodideInterface, source: string) {
+export async function setupHarness(py: PyodideInterface, source: string, /** hears what a program prints, as it prints it */ said?: (text: string) => void) {
   await py.runPythonAsync(source);
+  if (said) py.globals.set('_said', said);
   const handle = py.globals.get('handle') as (s: string) => string;
   return (req: PyRequest): PyResponse => {
     const t0 = performance.now();

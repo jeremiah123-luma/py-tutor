@@ -301,6 +301,7 @@ export function describeStep(step: VizStep, i: number): ReactNode {
     case 'done':
       return <>The program finished. This is how everything ended up.</>;
     default:
+      if (step.line === 0) return <>There’s no code to run yet.</>;
       if (i === 0 || step.prevLine == null) return <>Ready to run line {step.line}.</>;
       if (step.frames.length > 1 && fname && !fname.startsWith('Defining class ')) return <>Inside <code className="font-code">{fname}()</code>: running line {step.line}.</>;
       return <>Line {step.prevLine} just ran. Next up: line {step.line}.</>;

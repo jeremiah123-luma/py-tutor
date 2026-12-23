@@ -36,7 +36,7 @@ test('any lesson in a topic can be opened from the top bar', async ({ page }, in
   // and back
   await choose(1);
   await settled(page);
-  await expect(page.getByRole('heading', { name: dictionaries.lessons[1].title })).toBeVisible();
+  await expect(page.getByRole('heading', { name: dictionaries.lessons[1].title }).first()).toBeVisible();
   await expect(page.getByLabel('Go to a lesson in this topic')).toContainText('2. ');
 
   // nothing sticks out past the right edge

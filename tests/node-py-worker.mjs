@@ -7,6 +7,7 @@ const source = readFileSync(new URL('../src/runtime/harness.py', import.meta.url
 const ready = (async () => {
   const py = await loadPyodide();
   await py.runPythonAsync(source);
+  py.globals.set('_said', (text) => parentPort.postMessage({ type: 'out', text }));
   const handle = py.globals.get('handle');
   return (req) => {
     const t0 = performance.now();

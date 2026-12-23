@@ -1,7 +1,9 @@
 // A short lesson: part 1 or part 3 of a lesson, about five minutes. On a laptop each screen is two halves, the words (and
 // anything to tap) on the left and the code or the moving picture on the right; on a phone they stack. A miss is amber,
 // never red, costs nothing, and comes back once at the end of the part.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Settling, useSettling } from '../ui/settle';
+import { notLoaded } from '../runtime/runner';
 import { PipSpot } from '../pip/PipSpot';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Flame, Home, Keyboard, LayoutGrid, MessageCircle, Play, RotateCw, Star, Target, X } from 'lucide-react';
@@ -88,6 +90,8 @@ export function BiteScreen(p: BiteProps) {
   const [done, setDone] = useState<PartScore | null>(null);
   const item = items[at];
   const screen = useHeadingFocus<HTMLElement>(at);
+
+  const settling = useSettling(`${at}:${verdict ? 1 : 0}`);
 
   const next = () => {
     setVerdict(null);
@@ -220,7 +224,7 @@ export function BiteScreen(p: BiteProps) {
         </div>
         {/* a guess never counts, so anyone can pass it; someone only trying the app out can pass any question */}
         {!verdict && (item.kind === 'guess' || (p.guest && (item.kind === 'question' || item.kind === 'order'))) && (
-          <button type="button" onClick={next} className="press h-10 shrink-0 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
+          <button type="button" aria-disabled={settling || undefined} onClick={() => !settling && next()} className="press h-10 shrink-0 rounded-lg px-3 text-[0.9375rem] font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
             Skip<span className="sr-only"> this question</span>
           </button>
         )}
@@ -232,6 +236,7 @@ export function BiteScreen(p: BiteProps) {
         )}
       </header>
 
+      <Settling.Provider value={settling}>
       <main key={at} ref={screen} className="flex min-h-0 flex-1 flex-col">
           {item.kind === 'guess' && (
             <TakeGuess
@@ -289,6 +294,7 @@ export function BiteScreen(p: BiteProps) {
           )}
           {item.kind === 'order' && <OrderIt lesson={lesson} files={p.files} run={p.run} locked={!!verdict?.right} judged={!!verdict} onJudge={(right, body, firstGo) => judge(right, body, undefined, firstGo)} onSkip={next} />}
       </main>
+      </Settling.Provider>
 
       <AnimatePresence>
         {verdict && (
@@ -326,7 +332,8 @@ export function BiteScreen(p: BiteProps) {
               <button
                 type="button"
                 autoFocus
-                onClick={verdict.right || item.kind !== 'order' ? next : () => setVerdict(null)}
+                aria-disabled={settling || undefined}
+                onClick={() => (settling ? undefined : verdict.right || item.kind !== 'order' ? next() : setVerdict(null))}
                 className="chunky flex h-12 w-full shrink-0 items-center justify-center gap-2 rounded-lg px-8 text-base font-semibold lg:w-auto lg:min-w-[13rem]"
               >
                 {verdict.guess ? 'Show me how it works' : verdict.right ? 'Continue' : item.kind === 'order' ? 'Try again' : 'Got it'}
@@ -365,21 +372,22 @@ function Out({ text }: { text: string }) {
 
 /** The button every screen ends on, pinned to the bottom so it is always under the thumb. */
 function Foot({ children, onClick, disabled, label }: { children?: ReactNode; onClick: () => void; disabled?: boolean; label: string }) {
+  const wait = useContext(Settling);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
-      if (e.key !== 'Enter' || disabled || e.metaKey || e.ctrlKey || (t && (t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON'))) return;
+      if (e.key !== 'Enter' || disabled || wait || e.metaKey || e.ctrlKey || (t && (t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON'))) return;
       e.preventDefault();
       onClick();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClick, disabled]);
+  }, [onClick, disabled, wait]);
   return (
     <div className="bite-foot sticky bottom-0 z-10 px-5 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] lg:px-8">
       <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-2 lg:max-w-none lg:flex-row lg:items-center lg:justify-end lg:gap-4">
         {children}
-        <button type="button" onClick={onClick} disabled={disabled} className="chunky flex h-12 w-full items-center justify-center gap-2 rounded-lg px-8 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-35 lg:w-auto lg:min-w-[13rem]">
+        <button type="button" onClick={() => !wait && onClick()} disabled={disabled} aria-disabled={wait || undefined} className="chunky flex h-12 w-full items-center justify-center gap-2 rounded-lg px-8 text-base font-semibold disabled:cursor-not-allowed disabled:opacity-35 lg:w-auto lg:min-w-[13rem]">
           {label}
           {label === 'Continue' && <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden="true" />}
         </button>
@@ -825,27 +833,39 @@ function OrderIt({
   const [said, setSaid] = useState('');
   const list = useRef<HTMLUListElement>(null);
   const tries = useRef(0);
+  // Python didn't download: say so, and try again when the connection is back or they ask
+  const [stuck, setStuck] = useState(false);
+  const [go, setGo] = useState(0);
+  useEffect(() => {
+    if (!stuck) return;
+    const again = () => setGo((n) => n + 1);
+    window.addEventListener('online', again);
+    return () => window.removeEventListener('online', again);
+  }, [stuck]);
   useEffect(() => {
     let live = true;
+    setStuck(false);
     void run(orderCode(order, order.answer), files).then((r) => {
       if (!live) return;
       // an example that can't run here has nothing to check against: move on, never a dead end
-      if (r.error || r.timedOut) onSkip();
+      if (notLoaded(r)) setStuck(true);
+      else if (r.error || r.timedOut) onSkip();
       else setWant(r);
     });
     return () => {
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [order]);
+  }, [order, go]);
   const full = placed.length === order.pieces.length;
   const check = async () => {
     if (!want || busy) return;
     setBusy(true);
-    const firstGo = tries.current === 0;
-    tries.current++;
     const r = await run(orderCode(order, placed.map((i) => order.pieces[i])), files);
     setBusy(false);
+    if (notLoaded(r)) return setStuck(true);
+    const firstGo = tries.current === 0;
+    tries.current++;
     const right = !r.error && !r.timedOut && r.stdout === want.stdout && sameFiles(r.files, want.files);
     // these lines have no numbers on screen, so show the line itself
     const stoppedAt = r.error?.line ? orderCode(order, placed.map((i) => order.pieces[i])).split('\n')[r.error.line - 1]?.trim() : '';
@@ -872,7 +892,7 @@ function OrderIt({
         head={
           <>
           <p role="status" className="sr-only">{said}</p>
-          <Title over={lesson.title} sub={out ? undefined : want ? 'It should run with no error, the way the example did.' : 'Getting Python ready…'}>
+          <Title over={lesson.title} sub={out ? undefined : want ? 'It should run with no error, the way the example did.' : stuck ? 'Python didn’t load. Check your connection, then try again.' : 'Getting Python ready…'}>
             Put the lines back in order
           </Title>
           </>
@@ -919,7 +939,7 @@ function OrderIt({
         }
       />
       {!locked && !judged && (
-        <Foot onClick={() => void check()} disabled={!full || !want || busy} label={busy ? 'Running…' : 'Check'}>
+        <Foot onClick={() => (stuck ? setGo((n) => n + 1) : void check())} disabled={stuck ? false : !full || !want || busy} label={stuck ? 'Try again' : busy ? 'Running…' : 'Check'}>
           {tries.current >= 2 && (
             <button type="button" onClick={() => setPlaced(order.answer.map((a) => order.pieces.indexOf(a)))} className="press mx-auto h-10 rounded-lg px-3 text-sm text-ink-2 hover:text-ink lg:mx-0">
               Show me the order

@@ -176,7 +176,7 @@ test('Run uses program input, and a runaway loop is stopped', async ({ page }) =
   await setCode(page, 'x = input()\nprint("hi", x)');
   await page.getByLabel('Program input').fill('Jeremy');
   await page.getByRole('button', { name: 'Run', exact: true }).click();
-  await expect(page.getByText('hi Jeremy')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('hi Jeremy', { exact: true })).toBeVisible({ timeout: 30_000 });
 
   await setCode(page, 'while True:\n    pass');
   await page.getByRole('button', { name: 'Run', exact: true }).click();

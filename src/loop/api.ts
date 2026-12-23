@@ -123,7 +123,9 @@ export function noteError(what: string) {
 export const lastErrorNote = () => lastError;
 
 async function postJSON<T>(url: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) }).catch(() => {
+    throw new Error('I can’t connect just now. Check your connection and try again.');
+  });
   const j = (await r.json().catch(() => ({}))) as T & { error?: string; field?: string };
   // signed out in the middle of using it (not a wrong password on the sign-in screen)
   if (r.status === 401 && !/^\/api\/(auth|passkey\/login|account\/password)/.test(url)) window.dispatchEvent(new Event('py-tutor:locked'));
@@ -380,9 +382,12 @@ export async function askTutor(
   return { text, meta };
 }
 
-export async function pullProgress(): Promise<Progress | null> {
+/** Says whose progress a request is about, so another account signed in on this browser never gets it. */
+const forWhom = (owner: string): Record<string, string> => (owner ? { 'x-progress-for': owner } : {});
+
+export async function pullProgress(owner = ''): Promise<Progress | null> {
   try {
-    const r = await fetch('/api/progress', { signal: timeout(6000) });
+    const r = await fetch('/api/progress', { signal: timeout(6000), headers: forWhom(owner) });
     return r.ok ? ((await r.json()) as Progress | null) : null;
   } catch {
     return null;
@@ -391,15 +396,16 @@ export async function pullProgress(): Promise<Progress | null> {
 
 /** Save to the account. The server merges with what other devices saved; a signed-out session asks to sign in
  *  again (this device's copy is kept and merged back in on the next sign-in). */
-export async function pushProgress(p: Progress) {
+export async function pushProgress(p: Progress, /** whose it is: another account signed in on this browser must never get it */ owner = '') {
   try {
     const r = await fetch('/api/progress', {
       method: 'PUT',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...forWhom(owner) },
       body: JSON.stringify(p),
       keepalive: true, // still sent if the page is closing
     });
     if (r.status === 401) window.dispatchEvent(new Event('py-tutor:locked'));
+    if (r.status === 409) window.dispatchEvent(new CustomEvent('py-tutor:locked', { detail: 'other' }));
   } catch {
     /* offline: IndexedDB copy is still there, next save retries */
   }

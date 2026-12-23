@@ -129,8 +129,12 @@ export interface ConsoleProps {
 }
 
 /** What the program printed, one line at a time, the way a terminal fills. The text itself is unchanged. */
+const HEAD = 300, TAIL = 100;
 function Printed({ text }: { text: string }) {
-  const lines = text.split(/(?<=\n)/);
+  let lines = text.split(/(?<=\n)/);
+  // tens of thousands of lines would freeze the page: the start and the end are what anyone reads
+  if (lines.length > HEAD + TAIL + 50) lines = [...lines.slice(0, HEAD), `… ${(lines.length - HEAD - TAIL).toLocaleString('en-US')} more lines …\n`, ...lines.slice(-TAIL)];
+  lines = lines.map((l) => (l.length > 5000 ? `${l.slice(0, 5000)}… (${(l.length - 5000).toLocaleString('en-US')} more characters)${l.endsWith('\n') ? '\n' : ''}` : l));
   return (
     <>
       {lines.map((l, i) => (

@@ -6,7 +6,7 @@ import harnessSource from './harness.py?raw';
 
 const ready = (async () => {
   const py = await loadPyodide({ indexURL: `${self.location.origin}/pyodide/` });
-  return setupHarness(py, harnessSource);
+  return setupHarness(py, harnessSource, (text) => self.postMessage({ type: 'out', text }));
 })();
 
 self.postMessage({ type: 'booting' });

@@ -37,6 +37,7 @@ test('a lesson: each screen starts at its heading, tiles keep focus, and Run is 
   await page.keyboard.press('1');
   await expect(page.getByRole('button', { name: 'Show me how it works' })).toBeFocused();
   for (let i = 0; i < 3; i++) {
+    await expect(page.locator('.chunky[aria-disabled]')).toHaveCount(0); // a new button waits a moment, so a double press can't skip a screen
     await page.keyboard.press('Enter');
     await expect(page.locator('main h1')).toBeFocused();
     if (await page.locator('[data-tile]').count()) break;
@@ -91,15 +92,17 @@ test('the path: a lesson reached with Tab is never under the unit banner', async
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press(key);
       const at = await page.evaluate(async () => {
-        // the page scrolls to it on the next frames: look at where it comes to rest
-        for (let y = NaN, n = 0; n < 30 && y !== scrollY; n++) {
-          y = scrollY;
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-        }
         const el = document.activeElement as HTMLElement;
         if (!el?.matches('.stone, .chest')) return null;
-        const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return { name: el.getAttribute('aria-label') ?? '?', seen: !!top && el.contains(top) };
+        // the page scrolls to it on the next frames (later on a busy machine): look at where it comes to rest
+        let on: Element | null = null;
+        for (let t = performance.now(); performance.now() - t < 1500; ) {
+          const r = el.getBoundingClientRect();
+          on = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          if (on && el.contains(on)) return { name: '', seen: true };
+          await new Promise((f) => requestAnimationFrame(f));
+        }
+        return { name: `${el.getAttribute('aria-label')} is under ${on?.outerHTML.slice(0, 120) ?? 'nothing: it is off the screen'}`, seen: false };
       });
       if (at) reached++;
       if (at && !at.seen) covered.push(at.name);

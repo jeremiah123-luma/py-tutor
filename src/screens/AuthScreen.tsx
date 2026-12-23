@@ -34,7 +34,11 @@ export function AuthScreen({ onSignedIn, run, warm, resetToken, onResetClosed }:
   const [friend, setFriend] = useState('');
   useEffect(() => {
     const token = friendLink();
-    if (token) friendFrom(token).then((x) => setFriend(x.name), dropFriendLink);
+    if (token) friendFrom(token).then((x) => setFriend(x.name), (e: Error & { status?: number }) => {
+      if (!e.status) return; // couldn't connect: the link may still be good
+      dropFriendLink();
+      toast.message('That friend link doesn’t work any more.', { description: 'Ask them for a new one. You can still start a lesson here.' });
+    });
   }, []);
   const [about, setAbout] = useState(false);
   const [tab, setTab] = useState<Tab>(() => (loadGuest() ? 'signup' : 'signin'));

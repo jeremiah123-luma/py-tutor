@@ -7,6 +7,8 @@ export interface WorkerLike {
   postMessage(msg: unknown): void;
   terminate(): void;
   onmessage: ((ev: { data: any }) => void) | null;
+  /** the worker's own file didn't download */
+  onerror?: ((ev: any) => void) | null;
 }
 
 export type WorkerFactory = () => WorkerLike;
@@ -15,7 +17,22 @@ interface Slot {
   w: WorkerLike;
   ready: Promise<void>;
   pending: Map<number, (r: { result?: PyResponse; error?: string }) => void>;
+  /** the download failed: this one will never be ready */
+  failed: boolean;
+  /** what the program printed so far, kept in case it has to be stopped */
+  out: string;
 }
+
+const NOT_LOADED = 'Python didn’t finish loading. Check your connection, then try again.';
+/** Python itself couldn't be downloaded. Nothing is wrong with the code, and it isn't an attempt. */
+export class PythonNotLoaded extends Error {
+  constructor() {
+    super(NOT_LOADED);
+  }
+}
+export const notLoaded = (r: { error?: { type: string } }) => r.error?.type === 'NotLoaded';
+/** How long to wait before each new try at the download. */
+const RETRY_MS = [500, 2000];
 
 export const RUN_LIMIT_MS = 3000;
 /** Tracing every step is slower than a plain run, so the visualizer gets more time. */
@@ -28,8 +45,10 @@ export class PyRunner {
 
   private factory: WorkerFactory;
   private limitMs: number;
+  private retryMs: number[];
 
-  constructor(factory: WorkerFactory, limitMs = RUN_LIMIT_MS) {
+  constructor(factory: WorkerFactory, limitMs = RUN_LIMIT_MS, retryMs = RETRY_MS) {
+    this.retryMs = retryMs;
     this.factory = factory;
     this.limitMs = limitMs;
     this.live = this.spawn();
@@ -45,16 +64,23 @@ export class PyRunner {
       resolveReady = res;
       rejectReady = rej;
     });
+    const slot: Slot = { w, ready, pending, failed: false, out: '' };
+    ready.catch(() => {
+      slot.failed = true;
+      w.terminate();
+    });
+    w.onerror = () => rejectReady(new Error('worker'));
     w.onmessage = (ev) => {
       const m = ev.data;
       if (m.type === 'ready') resolveReady();
+      else if (m.type === 'out') slot.out += m.text;
       else if (m.type === 'fatal') rejectReady(new Error(m.message));
       else if (m.type === 'result') {
         pending.get(m.id)?.(m);
         pending.delete(m.id);
       }
     };
-    return { w, ready, pending };
+    return slot;
   }
 
   /** Resolves once Python is loaded in the live worker. */
@@ -62,9 +88,26 @@ export class PyRunner {
     return this.live.ready;
   }
 
-  private async send(req: PyRequest, limitMs: number): Promise<PyResponse | 'timeout'> {
-    const slot = this.live;
-    await slot.ready;
+  /** The worker to use, loaded. A download that failed (bad Wi-Fi) is tried again, now and on every later run. */
+  private async loaded(): Promise<Slot> {
+    for (let k = 0; ; k++) {
+      if (this.live.failed) this.live = this.spawn();
+      if (this.spare.failed) this.spare = this.spawn();
+      const slot = this.live;
+      try {
+        await slot.ready;
+        return slot;
+      } catch {
+        if (k >= this.retryMs.length) throw new PythonNotLoaded();
+        await new Promise((r) => setTimeout(r, this.retryMs[k]));
+      }
+    }
+  }
+
+  private async send(req: PyRequest, limitMs: number, on?: (slot: Slot) => void): Promise<PyResponse | 'timeout'> {
+    const slot = await this.loaded();
+    slot.out = '';
+    on?.(slot);
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -85,10 +128,16 @@ export class PyRunner {
   }
 
   async run(code: string, stdin?: string[], files?: Record<string, string>, trace = false): Promise<RunResult> {
-    const r = await this.send({ kind: 'run', code, stdin, files, trace }, this.limitMs);
+    let slot: Slot | null = null;
+    const r = await this.send({ kind: 'run', code, stdin, files, trace }, this.limitMs, (s) => (slot = s)).catch((e: unknown) => {
+      if (e instanceof PythonNotLoaded) return 'unloaded' as const;
+      throw e;
+    });
+    if (r === 'unloaded') return { stdout: '', stderr: '', timedOut: false, files: {}, ms: 0, error: { type: 'NotLoaded', message: 'Python didn’t load', friendly: NOT_LOADED } };
     if (r === 'timeout') {
       return {
-        stdout: '',
+        // what it printed before it was stopped: usually the clue to which loop never ends
+        stdout: (slot as Slot | null)?.out ?? '',
         stderr: '',
         timedOut: true,
         files: {},
@@ -106,7 +155,11 @@ export class PyRunner {
 
   /** Trace a whole program for the visualizer: every frame, variable, and object at every step. */
   async visualize(code: string, stdin?: string[], files?: Record<string, string>): Promise<VizResult> {
-    const r = await this.send({ kind: 'visualize', code, stdin, files }, Math.max(this.limitMs, VIZ_LIMIT_MS));
+    const r = await this.send({ kind: 'visualize', code, stdin, files }, Math.max(this.limitMs, VIZ_LIMIT_MS)).catch((e: unknown) => {
+      if (e instanceof PythonNotLoaded) return 'unloaded' as const;
+      throw e;
+    });
+    if (r === 'unloaded') return { steps: [], stdout: '', stopped: false, maxSteps: 0, error: { type: 'NotLoaded', message: 'Python didn’t load', friendly: NOT_LOADED } };
     if (r === 'timeout') {
       return {
         steps: [], stdout: '', stopped: true, maxSteps: 0, timedOut: true,
@@ -136,7 +189,8 @@ export class PyRunner {
     return v;
   }
 
-  /** One request per test, so one runaway loop fails only its own test. */
+  /** Throws PythonNotLoaded when Python can't be downloaded: that is no reason to fail anyone's code.
+   *  One request per test, so one runaway loop fails only its own test. */
   async grade(code: string, tests: TestCase[], extraAllowed?: string[]): Promise<GradeResult> {
     const results: GradeResult['results'] = [];
     let bannedUsed: string[] | null = null;

@@ -88,31 +88,49 @@ export async function loadProgress(): Promise<Progress> {
   } catch {
     /* IndexedDB blocked */
   }
-  const remote = await pullProgress();
+  const owner = who;
+  const remote = await pullProgress(owner);
   // Merge, never pick one: this device may have earned things the account copy doesn't have yet (offline, or a
   // session that expired), and the account may have things from another device.
   const r = remote ? cleanProgress(remote) : null;
   const merged = mergeProgress(local ? cleanProgress(local) : emptyProgress(), r ?? emptyProgress());
-  if (local && (!r || !sameProgress(merged, r))) void pushProgress(merged);
+  if (local && (!r || !sameProgress(merged, r))) void pushProgress(merged, owner);
   return merged;
 }
 
 // Uploads wait for a short pause (clicking through steps saves several times a second, and the server's store
 // takes about one write a second per account). The newest copy always wins, and leaving the page sends it at once.
 let pending: Progress | null = null;
+let pendingFor = '';
 let timer: ReturnType<typeof setTimeout> | undefined;
 function flush(): Promise<void> {
   clearTimeout(timer);
   if (!pending) return Promise.resolve();
   const p = pending;
   pending = null;
-  return pushProgress(p);
+  return pushProgress(p, pendingFor);
 }
 /** Send any waiting progress now (before signing out, so it lands in the right account). */
 export const flushProgress = () => flush();
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', () => void flush());
   document.addEventListener('visibilitychange', () => void (document.visibilityState === 'hidden' && flush()));
+}
+
+// Two tabs open on one account: each hears what the other just saved, so both count on from the same numbers.
+const tabs = typeof window !== 'undefined' && 'BroadcastChannel' in window ? new BroadcastChannel('py-tutor-progress') : null;
+export function onOtherTab(fn: (p: Progress) => void): () => void {
+  const hear = (e: MessageEvent<{ who: string; p: Progress }>) => {
+    if (who && e.data?.who === who) fn(cleanProgress(e.data.p));
+  };
+  tabs?.addEventListener('message', hear);
+  return () => tabs?.removeEventListener('message', hear);
+}
+
+/** Back on this device after a while away: what the account has now (null when it can't be reached). */
+export async function latestProgress(): Promise<Progress | null> {
+  const remote = await pullProgress(who);
+  return remote ? cleanProgress(remote) : null;
 }
 
 /** Drop this account's copy of its progress from this device (and anything still waiting to upload). */
@@ -133,6 +151,8 @@ export async function saveProgress(p: Progress) {
     /* ignore */
   }
   pending = p;
+  pendingFor = who;
+  tabs?.postMessage({ who, p });
   clearTimeout(timer);
   timer = setTimeout(() => void flush(), 1200);
 }

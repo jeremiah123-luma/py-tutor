@@ -7,6 +7,7 @@ import { PipSpot } from '../pip/PipSpot';
 import { ArrowLeft, ArrowRight, Check, Home, Lightbulb, ListChecks, MessageCircle, Play, RotateCw, X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { toast } from 'sonner';
 import type { ConceptId, GradeResult, Problem } from '../types';
 import type { Drill } from '../loop/drill';
 import { checkShort, LEVELS, levelOf } from '../loop/drill';
@@ -204,6 +205,7 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
   const [done, setDone] = useState(!!resume?.done);
   const [timeUp, setTimeUp] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  const handing = useRef(false);
   const { left, end, text: clock } = useClock(drill.minutes, !done && !practice, resume?.end);
   // which hints are open on each coding problem (practice only)
   const [hintsOpen, setHintsOpen] = useState<number[]>(() => drill.coding.map(() => 0));
@@ -245,10 +247,17 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
 
   // Score it: any coding problem he didn't check (or changed since checking) is graded now, as it stands.
   const finish = async () => {
+    if (finishing) return;
     track(practice ? 'final:finish' : 'drill:finish', practice?.title);
     setFinishing(true);
     // a grade only counts for the exact code it graded; anything unchecked or edited since is graded now
-    const final = await Promise.all(drill.coding.map((c, k) => (grades[k] && gradedFor.current[k] === codes[k] ? grades[k]! : grade(codes[k], c.problem))));
+    const final = await Promise.all(drill.coding.map((c, k) => (grades[k] && gradedFor.current[k] === codes[k] ? grades[k]! : grade(codes[k], c.problem)))).catch((e: Error) => e);
+    if (final instanceof Error) {
+      // Python never arrived: nothing is scored on bad Wi-Fi. When the time is up this tries again by itself.
+      toast.error(final.message, { id: 'python' });
+      setFinishing(false);
+      return;
+    }
     setGrades(final);
     // left blank on the test is missed too: it comes back in Review like the rest (a set has its own retry button)
     if (!practice) for (const x of drill.short) if (!answers[x.id]) marks?.answered(x.id, false);
@@ -304,7 +313,12 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
     setChecking(true);
     const code = codes[ci];
     const k0 = ci;
-    const g = await grade(code, drill.coding[k0].problem);
+    const g = await grade(code, drill.coding[k0].problem).catch((e: Error) => e);
+    if (g instanceof Error) {
+      toast.error(g.message, { id: 'python' });
+      setChecking(false);
+      return;
+    }
     // edited while it was grading: this result is for old code, so drop it
     if (codesRef.current[k0] === code) {
       gradedFor.current[k0] = code;
@@ -593,12 +607,15 @@ function Exam({ drill, grade, onExit: exit, conceptTitle, store, resume, onPract
             loading={finishing}
             disabled={checking}
             onClick={async (e) => {
+              if (handing.current) return;
               // a question skipped by accident is a point lost for nothing: say so before scoring
               if (blank > 0 && !window.confirm(`${blank} question${blank === 1 ? ' has' : 's have'} no answer yet. Finish anyway?`)) return;
-              // Handing in the exam gets the wave, then the score.
+              // Handing in the exam gets the wave, then the score. A double click hands it in once.
+              handing.current = true;
               const page = e.currentTarget.closest('main') ?? e.currentTarget.parentElement?.parentElement;
               await distortionWave(page as HTMLElement | null, { origin: { x: e.clientX, y: e.clientY }, tone: 'iridescent' });
               await finish();
+              handing.current = false;
             }}
           >
             {blank > 0 ? `Finish (${blank} unanswered)` : 'Finish and score'}

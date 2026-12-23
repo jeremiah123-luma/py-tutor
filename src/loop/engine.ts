@@ -1,6 +1,7 @@
 // The learning loop. One Session per lesson; the only code that calls the tutor.
 //   define -> example -> walkthrough(1..n) -> talkthrough -> feedback -> doit -> check -> mastered|next
 // Scripted steps (define/example/walkthrough) come straight from the curriculum: no AI call, no latency.
+import { PythonNotLoaded } from '../runtime/runner';
 import { track } from './track';
 import { gradeFeedback } from './feedback';
 import type { CodeQuote, Concept, GradeResult, Lesson, Progress, RunResult, SessionState, Shot, TestCase, TutorTurn } from '../types';
@@ -569,7 +570,15 @@ export class Session {
     this.interrupt(); // a reply still streaming stops; the check result comes next
     this.set({ busy: 'running' });
     const gradedCode = this.state.code;
-    const lastGrade = await this.deps.grade(gradedCode, this.lesson.doit.tests);
+    const lastGrade = await this.deps.grade(gradedCode, this.lesson.doit.tests).catch((e: unknown) => {
+      if (e instanceof PythonNotLoaded) return e;
+      throw e;
+    });
+    if (lastGrade instanceof Error) {
+      // Python never arrived (bad Wi-Fi): say so where the result would be. It isn't an attempt.
+      this.set({ busy: 'idle', lastGrade: undefined, lastRun: { stdout: '', stderr: '', timedOut: false, files: {}, ms: 0, error: { type: 'NotLoaded', message: 'Python didn’t load', friendly: lastGrade.message } } });
+      return;
+    }
     this.checks++;
     track(lastGrade.passed ? 'check:pass' : 'check:fail', this.where);
     // He jumped to another step (say, Quick check) while it graded: the attempt still counts, but it mustn't pull

@@ -21,7 +21,7 @@ import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { PRACTICE_TEST, emptyProgress, flushProgress, forgetLocalProgress, loadProgress, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
+import { PRACTICE_TEST, emptyProgress, flushProgress, forgetLocalProgress, latestProgress, loadProgress, onOtherTab, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -50,7 +50,7 @@ import { aimNow, aimsFrom, backMoment, chestFor, CHESTS, markShown, meetAim, mom
 import { ProfileScreen } from './profile/ProfileScreen';
 import { wear, withHat } from './pip/hats';
 import { loadChest } from './pip/props';
-import { PROGRAM_MAX } from './loop/mergeProgress';
+import { PROGRAM_MAX, mergeProgress, sameProgress } from './loop/mergeProgress';
 import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart, type PartKept } from './loop/bites';
 import { isPerfect } from './loop/quizScore';
 import { dayKey, streak, week } from './loop/daily';
@@ -112,6 +112,9 @@ function awayDays(days: Progress['days'], today: string): number {
   if (!last || last >= today) return 0;
   return Math.round((Date.parse(today) - Date.parse(last)) / 86400000);
 }
+
+/** The account signed in on this browser, so its other tabs can tell when it changes. */
+const SIGNED_IN = 'py-tutor.signed-in';
 
 let runnerSingleton: PyRunner | null = null;
 const runner = () => (runnerSingleton ??= browserRunner());
@@ -301,13 +304,59 @@ export default function App() {
   }, [enter]);
   useEffect(boot, [boot]);
 
+  // Another tab on this account saved, or this one was left for a while (a phone and a laptop both open): take in
+  // what was earned there, so points made here add to it.
+  useEffect(() => {
+    if (!account) return;
+    const id = account.id;
+    const take = (p: Progress | null) => {
+      if (!p || accountId.current !== id) return;
+      const both = mergeProgress(progressRef.current, p);
+      if (sameProgress(both, progressRef.current)) return;
+      progressRef.current = both;
+      setProgressState(both);
+    };
+    const off = onOtherTab(take);
+    let left = 0;
+    const back = () => {
+      if (document.visibilityState === 'hidden') left = Date.now();
+      else if (left && Date.now() - left > 20_000) {
+        left = 0;
+        void latestProgress().then(take);
+      }
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => {
+      off();
+      document.removeEventListener('visibilitychange', back);
+    };
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Who is signed in on this browser, for the other tabs: when it changes, a tab still showing someone else stops.
+  const accountId = useRef('');
+  accountId.current = account?.id ?? '';
+  useEffect(() => {
+    if (!account) return;
+    try {
+      localStorage.setItem(SIGNED_IN, account.id);
+    } catch {
+      /* storage blocked: the server still refuses a save for someone else */
+    }
+    const onStore = (e: StorageEvent) => {
+      if (e.key === SIGNED_IN && e.newValue !== account.id) window.dispatchEvent(new CustomEvent('py-tutor:locked', { detail: e.newValue ? 'other' : 'out' }));
+    };
+    window.addEventListener('storage', onStore);
+    return () => window.removeEventListener('storage', onStore);
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Signed out somewhere else, or the 60-day sign-in ran out: back to the sign-in screen. Progress stays saved on
   // this device and merges back in once he signs in again.
   useEffect(() => {
-    const onLocked = () => {
+    const onLocked = (e: Event) => {
       if (!account) return;
       stopRef.current();
-      toast.message('Your sign-in ran out. Sign in again to keep going.', { description: 'Your progress and the code you were writing are saved.' });
+      const why = (e as CustomEvent<string | undefined>).detail;
+      toast.message(why === 'other' ? 'Someone else signed in on this browser. Sign in again to keep going.' : why === 'out' ? 'You signed out in another tab.' : 'Your sign-in ran out. Sign in again to keep going.', { description: 'Your progress and the code you were writing are saved.' });
       setAccount(null);
       setProgressUser('');
       setScreen('home');
@@ -556,7 +605,19 @@ export default function App() {
   const biteAt = saved<{ key: string; at: number; kept?: PartKept }>(`py-tutor.bite.${account?.id ?? ''}`);
   /** Which of part 1's questions were right first time, so the last part can give the lesson's whole Quick check score. */
   const biteClean = saved<Record<string, string[]>>(`py-tutor.bite-clean.${account?.id ?? ''}`);
-  const today = dayKey();
+  // a tab left open past midnight moves on to the new day by itself
+  const [today, setToday] = useState(dayKey);
+  useEffect(() => {
+    const look = () => setToday(dayKey());
+    const every = setInterval(look, 30_000);
+    window.addEventListener('focus', look);
+    document.addEventListener('visibilitychange', look);
+    return () => {
+      clearInterval(every);
+      window.removeEventListener('focus', look);
+      document.removeEventListener('visibilitychange', look);
+    };
+  }, []);
   // whether today already counted when this part was opened (its last screen shows the streak growing or not)
   const biteDay = useRef(false);
   // today's points, quest and freezes when it was opened, so the last screen can say what this part added
@@ -937,6 +998,11 @@ export default function App() {
       await flushProgress(); // anything still waiting to upload belongs to this account
       await remindOffHere().catch(() => undefined); // this device stops getting their reminders
       await signOut(); // finish signing out first, so a quick sign-in right after can't have its new session cleared
+      try {
+        localStorage.removeItem(SIGNED_IN); // the other tabs sign out too
+      } catch {
+        /* storage blocked */
+      }
       setAccount(null);
       setProgressUser('');
       setScreen('home');

@@ -40,7 +40,7 @@ test('Run works on the first press, and an empty input box asks instead of crash
   await expect(page.getByRole('tabpanel')).toContainText('First: Second:');
   await page.getByLabel('Type what the program should read').fill('two');
   await page.getByLabel('Type what the program should read').press('Enter');
-  await expect(page.getByText('got one two')).toBeVisible();
+  await expect(page.locator('.console-line', { hasText: 'got one two' })).toBeVisible();
   await expect(page.getByLabel('Program input')).toHaveValue('one\ntwo');
   await page.screenshot({ path: 'test-results/new-run-input.png' });
 });

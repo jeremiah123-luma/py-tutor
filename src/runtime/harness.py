@@ -32,6 +32,9 @@ FRIENDLY = {
     "ValueError": "The value had the right type but the wrong content, like int('abc').",
     "IndexError": "That position doesn't exist in the list. Lists start at 0 and stop at len - 1.",
     "ZeroDivisionError": "Something got divided by zero.",
+    "RecursionError": "A function kept calling itself and never stopped. It needs an if that returns without calling itself again.",
+    "TabError": "Some lines start with tabs and some with spaces. Delete the space at the start of each line and use 4 spaces every time.",
+    "MemoryError": "The program tried to make something too big to hold. Check for a loop that keeps adding to a list or a string.",
     "EOFError": "The program asked for input and there was nothing left to read. Type the value under the output, or add a line in the program input box.",
     "UnsupportedOperation": "The file was opened in the wrong mode. 'r' reads, 'w' writes, 'a' adds to the end.",
 }
@@ -204,11 +207,37 @@ def _snapshot(g):
         out.append([k, _show(v)])
     return out
 
+_said = None  # set by the page: hears the start of what a program prints, so a loop that has to be stopped still shows it
+
+class _Out(io.StringIO):
+    left = 0
+
+    def write(self, s):
+        if self.left > 0 and isinstance(s, str) and s:
+            _said(s[: self.left])
+            self.left -= len(s)
+        return super().write(s)
+
+
+# A program can change a built-in (print = 5 inside the builtins module). The next program starts with the real ones.
+_REAL = dict(vars(builtins))
+
+def _real_builtins():
+    now = vars(builtins)
+    for k in [k for k in now if k not in _REAL and k != "_"]:
+        del now[k]
+    for k, v in _REAL.items():
+        if now.get(k) is not v:
+            now[k] = v
+
+
 def run(code, stdin=None, files=None, check=None, trace=False):
     """Run learner code once. Returns dict matching RunResult (minus ms/timedOut)."""
     _reset_dir(files)
     lines = list(stdin or [])
-    out, err = io.StringIO(), io.StringIO()
+    out, err = _Out(), io.StringIO()
+    if _said is not None and check is None:
+        out.left = 3000
 
     starved = [False]  # input() was called with nothing left to read: the screen asks for the value and runs again
 
@@ -290,7 +319,9 @@ def run(code, stdin=None, files=None, check=None, trace=False):
                 info = _error_info(e, "<check>")
                 check_error = info["type"] + ": " + info["message"]
     finally:
-        sys.stdout, sys.stderr, builtins.input = old_out, old_err, old_input
+        sys.stdout, sys.stderr = old_out, old_err
+        _real_builtins()
+        builtins.input = old_input
     res = {"stdout": out.getvalue(), "stderr": err.getvalue(), "files": _read_dir()}
     if unclosed:
         res["unclosed"] = unclosed
@@ -569,7 +600,9 @@ def visualize(code, stdin=None, files=None):
             finally:
                 sys.settrace(None)
     finally:
-        sys.stdout, builtins.input = old_out, old_input
+        sys.stdout = old_out
+        _real_builtins()
+        builtins.input = old_input
     # one last step showing how things ended: the program's final state, or where the error happened
     if steps and not stopped:
         last = dict(steps[-1])
