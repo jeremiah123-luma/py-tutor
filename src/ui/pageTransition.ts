@@ -138,7 +138,9 @@ function revealTaps(el: HTMLElement, finishAll: () => void, cleanup: () => void)
   // (A touch that lands outside the clipped circle never becomes a click at all, so this listens for the
   // finger lifting, which iPhone also counts as the gesture.)
   let forwardedAt = -1e9;
+  let passing = false; // the tap being passed on is itself a click: let that one through
   const early = (e: PointerEvent | MouseEvent) => {
+    if (passing) return;
     // the native click that follows a forwarded tap (it can land inside the new screen once the circle is full)
     if (e.type === 'click' && performance.now() - forwardedAt < 600) {
       e.preventDefault();
@@ -154,8 +156,10 @@ function revealTaps(el: HTMLElement, finishAll: () => void, cleanup: () => void)
       e.stopPropagation();
       // an icon or ring (SVG) inside a button forwards to the button
       const target = hit.closest<HTMLElement>('button,a,label,input,select,textarea,[role=button],[role=tab],[role=radio]') ?? hit;
+      passing = true;
       if (target instanceof HTMLElement) target.click();
       else target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      passing = false;
     }
   };
   document.addEventListener('pointerup', early, true);
