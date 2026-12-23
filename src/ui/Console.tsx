@@ -70,7 +70,7 @@ export function TestResults({ grade, outdated }: { grade: GradeResult; /** the c
               <span className={r.passed ? 'text-ink-2' : 'font-medium text-ink'}>{r.name}</span>
             </div>
             {!r.passed && !stopped && (r.expected != null || r.got != null) && (
-              <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">
+              <div className="mt-2 grid gap-2 pl-6 @lg:grid-cols-2">
                 {(
                   [
                     [r.file ? `${r.file} should contain` : 'Expected', r.expected ?? ''],
@@ -187,7 +187,7 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
   }, [run, grade]);
   const waiting = !!run?.needsInput && !!onAnswerInput;
   return (
-    <section aria-label="Console" className="flex min-h-0 flex-col">
+    <section aria-label="Console" className="@container flex min-h-0 flex-1 flex-col">
       <p role="status" className="sr-only">
         {running ? '' : run ? [run.stdout.trim() ? `It printed: ${run.stdout.trim().slice(0, 600)}` : run.error || run.timedOut ? '' : 'It ran and printed nothing.', run.timedOut ? 'It ran for over 3 seconds, so it was stopped.' : waiting ? 'Your program is waiting for you to type something.' : run.error ? `It stopped${run.error.line ? ` on line ${run.error.line}` : ''}. ${run.error.friendly ?? run.error.message}` : ''].filter(Boolean).join(' ') : ''}
       </p>
@@ -223,7 +223,7 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
           </span>
         )}
       </div>
-      <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0 ${showInput ? 'md:grid-cols-[minmax(0,1fr)_14rem]' : ''}`}>
+      <div className={`grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0 ${showInput ? 'auto-rows-max overflow-y-auto @2xl:auto-rows-auto @2xl:grid-cols-[minmax(0,1fr)_14rem] @2xl:overflow-visible' : ''}`}>
         <div className="min-h-[7rem] min-w-0 overflow-auto p-3" role="tabpanel">
           {activeTab === 'tests' && grade ? (
             <TestResults grade={grade} outdated={gradeOutdated} />
@@ -269,7 +269,7 @@ export function Console({ run, grade, gradeOutdated, programInput, onProgramInpu
           )}
         </div>
         {showInput && (
-        <label data-tour="lesson-input" className="flex flex-col gap-1.5 border-t border-line p-3 md:border-t-0 md:border-l">
+        <label data-tour="lesson-input" className="flex flex-col gap-1.5 border-t border-line p-3 @2xl:border-t-0 @2xl:border-l">
           <span className="text-xs font-medium text-ink-2">Program input</span>
           <textarea
             value={programInput}

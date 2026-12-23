@@ -11,7 +11,7 @@ import { isExtraMore } from '../curriculum/extra-tryit';
 
 /** True on the steps where the editor holds his own code (everything else shows the lesson example). */
 export function isWriting(step: SessionState['step']) {
-  return step === 'doit' || step === 'check';
+  return step === 'doit' || step === 'check' || step === 'mastered';
 }
 
 /**
@@ -45,7 +45,7 @@ export function runFilesFor(lesson: Lesson, step?: SessionState['step']) {
 
 /** His own code stays on screen while writing, after a pass, and once the skill is mastered. */
 export function showsOwnCode(step: SessionState['step']) {
-  return isWriting(step) || step === 'mastered';
+  return isWriting(step);
 }
 
 export function codeOnScreen(lesson: Lesson, state: Pick<SessionState, 'step' | 'code'>) {
@@ -565,7 +565,7 @@ export class Session {
 
   /** Grade against the tests and explain the result from the tests alone. Always free: no AI call, no credits. */
   async check() {
-    if (this.state.step !== 'doit' && this.state.step !== 'check') return;
+    if (!isWriting(this.state.step)) return;
     if (this.state.busy === 'running') return; // a double tap grades once
     this.interrupt(); // a reply still streaming stops; the check result comes next
     this.set({ busy: 'running' });

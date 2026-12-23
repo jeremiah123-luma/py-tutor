@@ -1422,6 +1422,7 @@ export default function App() {
             ) : m.kind === 'aim' ? (
               <AimPick
                 have={dayNow.count}
+                now={aimNow(progress)?.n}
                 options={aimsFrom(dayNow.count)}
                 onSkip={next}
                 onPick={(n) => {

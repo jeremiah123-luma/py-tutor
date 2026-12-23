@@ -25,8 +25,8 @@ export function Lit({ name, onNext }: { name?: string; onNext: () => void }) {
 
 const AIM_NAME: Record<number, string> = { 3: 'a start', 7: 'a week', 14: '2 weeks', 30: 'a month', 50: '50!', 100: '100!' };
 /** The goal is the number in range(). */
-export function AimPick({ have, options, onPick, onSkip }: { have: number; options: number[]; onPick: (n: number) => void; onSkip: () => void }) {
-  const [n, setN] = useState(options[Math.min(1, options.length - 1)]!);
+export function AimPick({ have, now, options, onPick, onSkip }: { have: number; /** the goal they have already */ now?: number; options: number[]; onPick: (n: number) => void; onSkip: () => void }) {
+  const [n, setN] = useState(now && options.includes(now) ? now : options[Math.min(1, options.length - 1)]!);
   const ms = useMemo(() => [COUNT_LEN * 1000, 300], []);
   const r = useRun(ms);
   const draw = useMemo(() => aimDraw(n, have), [n, have]);
@@ -42,7 +42,7 @@ export function AimPick({ have, options, onPick, onSkip }: { have: number; optio
   ];
   return (
     <Moment label="Pick a streak goal">
-      <Say title={r.done ? `${n} days it is.` : 'How long can you keep it lit?'} sub={r.done ? `Get there and you earn a streak freeze. ${n - have} to go.` : 'Change the number. The loop runs once for each day.'} />
+      <Say title={r.done ? `${n} days it is.` : 'How long can you keep it lit?'} sub={r.done ? `Get there and you earn a streak freeze. ${n - have} to go.` : now && options.includes(now) ? `Your goal is ${now} days. Change the number, or keep it.` : 'Change the number. The loop runs once for each day.'} />
       <Stage draw={draw} h={270} ran={r.ran} />
       <Program lines={lines} at={r.ran === undefined ? -1 : r.done ? 2 : 1} />
       {r.at < 0 ? (

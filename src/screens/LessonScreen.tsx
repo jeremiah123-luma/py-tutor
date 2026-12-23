@@ -270,8 +270,8 @@ export function LessonScreen(p: LessonScreenProps) {
         }}
         className={`grid flex-1 grid-cols-[minmax(0,1fr)] md:min-h-0 md:grid-rows-[var(--sh,auto)_minmax(0,1fr)] [grid-template-areas:'stage'_'code'_'convo'] ${
           layout.swap
-            ? "md:grid-cols-[minmax(0,1fr)_var(--lw,minmax(22rem,28rem))] md:[grid-template-areas:'code_stage'_'code_convo']"
-            : "md:grid-cols-[var(--lw,minmax(22rem,28rem))_minmax(0,1fr)] md:[grid-template-areas:'stage_code'_'convo_code']"
+            ? "md:grid-cols-[minmax(0,1fr)_var(--lw,clamp(20rem,40vw,28rem))] md:[grid-template-areas:'code_stage'_'code_convo']"
+            : "md:grid-cols-[var(--lw,clamp(20rem,40vw,28rem))_minmax(0,1fr)] md:[grid-template-areas:'stage_code'_'convo_code']"
         }`}
       >
         <div className={`border-b border-line [grid-area:stage] md:min-h-0 md:overflow-y-auto ${layout.swap ? 'md:border-l' : 'md:border-r'}`}>
@@ -311,7 +311,8 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ lw: undefined })}
           />
-          <div className="flex items-center gap-2 border-b border-line px-4 py-2">
+          <div className="@container border-b border-line">
+          <div className="flex flex-wrap items-center gap-2 px-4 py-2">
             <p className="text-sm font-medium whitespace-nowrap text-ink-2">{ownCode ? 'Your code' : 'Example'}</p>
             <button
               type="button"
@@ -339,7 +340,7 @@ export function LessonScreen(p: LessonScreenProps) {
                   aria-label="Start over with the starter code"
                   title="Start over with the starter code"
                 >
-                  <span className="hidden xl:inline">Start over</span>
+                  <span className="hidden @3xl:inline">Start over</span>
                 </Button>
               )}
               {p.onVisualize && (
@@ -350,7 +351,7 @@ export function LessonScreen(p: LessonScreenProps) {
                   icon={<Eye className="size-4" strokeWidth={1.75} />}
                   aria-label="Visualize this code"
                 >
-                  <span className="hidden lg:inline">Visualize</span>
+                  <span className="hidden @2xl:inline">Visualize</span>
                 </Button>
               )}
               <Button
@@ -374,7 +375,7 @@ export function LessonScreen(p: LessonScreenProps) {
                   aria-label="Ask Pip about this"
                   title="Ask Pip about this (uses AI help)"
                 >
-                  <span className="hidden sm:inline">Ask Pip about this</span>
+                  <span className="hidden @xl:inline">Ask Pip about this</span>
                 </Button>
               )}
               {p.onMore && p.more && p.more.on < p.more.of && (session.step === 'check' || session.step === 'mastered' || session.lastGrade?.passed) && (
@@ -391,11 +392,12 @@ export function LessonScreen(p: LessonScreenProps) {
                 <Button data-tour="lesson-check" size="sm" variant="primary" onClick={p.onCheck} aria-label="Check my code" title="Check my code (Cmd or Ctrl + Enter)" icon={<ListChecks className="size-4" strokeWidth={2} />}>
                   {/* one label, so the button's icon gap doesn't also open up between the words */}
                   <span>
-                    Check<span className="max-[420px]:hidden"> my code</span>
+                    Check<span className="@max-md:hidden"> my code</span>
                   </span>
                 </Button>
               )}
             </div>
+          </div>
           </div>
           <div data-tour="lesson-editor" className="min-h-[13rem] flex-1 overflow-auto md:min-h-0">
             <CodeEditor
@@ -410,7 +412,7 @@ export function LessonScreen(p: LessonScreenProps) {
             />
           </div>
           {showConsole && (
-          <div ref={consoleRef} className="relative scroll-mt-4 border-t border-line bg-paper md:flex md:h-[var(--ch,17rem)] md:flex-col md:overflow-hidden animate-[stage-in_360ms_var(--ease-out)]">
+          <div ref={consoleRef} className="relative scroll-mt-4 border-t border-line bg-paper md:flex md:h-[var(--ch,17rem)] md:max-h-[calc(100%-11rem)] md:flex-col md:overflow-hidden animate-[stage-in_360ms_var(--ease-out)]">
             <Splitter
               axis="y"
               label="Resize the output panel"

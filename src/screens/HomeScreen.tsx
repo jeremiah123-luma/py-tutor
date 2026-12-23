@@ -310,7 +310,7 @@ export function HomeScreen(p: HomeScreenProps) {
               </span>
               <LessonBars id={c.id} names={names} progress={p.progress} quiz={p.progress.quiz?.[c.id]} delay={0.5 + i * 0.1} />
               <span className="flex w-full items-center gap-2 text-[0.9375rem] text-ink-2">
-                <span className="truncate">Next: {lower(nextUp(c).title)}</span>
+                <span className="truncate">{names.length > 0 && finished(c.id) === names.length ? 'Look back over it' : `Next: ${lower(nextUp(c).title)}`}</span>
                 <ArrowRight className="ml-auto size-4 shrink-0 opacity-0 transition-all duration-300 group-hover:translate-x-0.5 group-hover:opacity-100" strokeWidth={2} aria-hidden="true" />
               </span>
             </button>

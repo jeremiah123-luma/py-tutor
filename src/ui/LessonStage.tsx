@@ -356,7 +356,8 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     case 'mastered':
       body = (
         <>
-          <Voice>You’ve got this one. That’s two clean passes in a row.</Voice>
+          {extra ? extraSetTag : extraTag}
+          <Voice>You’ve got this one.</Voice>
           <Meta>It’s in your mastered list. The practice test will keep checking it.</Meta>
           {starBtn}
         </>
@@ -369,10 +370,10 @@ export function LessonStage({ lesson, step, walkLine, onStep, onHint, hintsUsed 
     <section data-tour="lesson-stage" aria-label="Lesson" className="flex flex-col gap-4 px-5 pt-5 pb-5">
       <div key={`${step}-${walkLine}`} className="flex flex-col gap-3 animate-[stage-in_420ms_var(--ease-out)]">
         {body}
-        {['example', 'walkthrough', 'doit', 'check'].includes(step) && (
+        {['example', 'walkthrough', 'doit', 'check', 'mastered'].includes(step) && (
           <FilePreview
             files={step === 'example' || step === 'walkthrough' ? (lesson.exampleFiles ?? sampleFiles(lesson.doit.tests)) : sampleFiles(lesson.doit.tests)}
-            caption={step === 'doit' || step === 'check' ? 'Sample file (the tests use other files like it):' : 'The file this code reads:'}
+            caption={step === 'doit' || step === 'check' || step === 'mastered' ? 'Sample file (the tests use other files like it):' : 'The file this code reads:'}
           />
         )}
       </div>

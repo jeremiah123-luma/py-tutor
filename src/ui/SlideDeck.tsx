@@ -132,7 +132,7 @@ export function SlideDeck({
       {/* bands of colour flowing round a dark stage with a lit rim */}
       <Halo className="-z-10" />
       {/* on a laptop the art takes its own column beside the words, so it can never sit behind them or the buttons */}
-      <div className={`relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 lg:flex-row ${all ? 'lg:my-9 lg:min-h-0 lg:items-start lg:overflow-y-auto lg:py-4' : 'lg:items-center'}`}>
+      <div className={`relative mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-9 py-12 md:px-16 md:max-lg:my-9 md:max-lg:min-h-0 md:max-lg:overflow-y-auto md:max-lg:py-4 lg:flex-row ${all ? 'lg:my-9 lg:min-h-0 lg:items-start lg:overflow-y-auto lg:py-4' : 'lg:items-center'}`}>
       <div className="relative z-10 flex min-w-0 flex-1 flex-col justify-center">
         <p role="status" className="sr-only">{moved.current && !all ? slides[i] : ''}</p>
         <p className={`text-sm font-medium tracking-wide text-accent uppercase ${art && !scene ? 'max-lg:pr-28' : ''}`}>{eyebrow}</p>

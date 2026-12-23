@@ -101,3 +101,22 @@ test('the reminder goes out once, and not on a day that is done', async ({ page 
     server.close();
   }
 });
+
+test('someone brand new sees the friend who invited them, before their first part', async ({ page, browser }, info) => {
+  test.skip(!LOCAL, 'makes two accounts');
+  test.skip(info.project.name !== 'laptop', 'one size is enough');
+  const make = async (r: import('@playwright/test').APIRequestContext, name: string) => {
+    const made = await r.post('/api/auth/signup', { data: { name, username: `e2e-f${name.toLowerCase()}-${Date.now().toString(36)}`, password: 'friends-local-pass' } });
+    expect(made.ok()).toBe(true);
+  };
+  const other = await browser.newContext({ baseURL: info.project.use.baseURL });
+  await make(other.request, 'Lena');
+  const { token } = await (await other.request.post('/api/friends/invite', { data: {} })).json();
+  await make(page.request, 'Priya');
+  const day = new Intl.DateTimeFormat('en-CA').format(new Date());
+  expect((await page.request.post('/api/friends/accept', { data: { token, day } })).ok()).toBe(true);
+  await skipTour(page);
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Friends' }).getByText('Lena')).toBeVisible();
+  await other.close();
+});

@@ -48,6 +48,7 @@ const Bar = ({ have, of }: { have: number; of: number }) => (
 
 export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: TodayInfo; /** nothing done yet: only the streak shows */ fresh: boolean; review?: number; onReview?: () => void; starred?: number; onStarred?: () => void }) {
   const [open, setOpen] = useState(false);
+  const [why, setWhy] = useState(false);
   const [linked] = useState(() => !!friendLink()); // came from a friend's link: the card stays, accepted or not
   const questDone = t.quest.have >= t.quest.of;
   const v = t.version;
@@ -80,13 +81,14 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
               <p className="text-sm text-ink-2">{t.doneToday ? 'Today counts.' : t.streak > 0 ? 'One part keeps it going.' : 'One part today starts it.'}</p>
             </div>
             {t.freezes > 0 && (
-              <span className="flex items-center gap-1 text-sm text-tag-blue" title="Streak freezes: each one covers a missed day">
+              <button type="button" aria-expanded={why} onClick={() => setWhy((x) => !x)} className="press -m-2 flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg p-2 text-sm text-tag-blue" title="Streak freezes: each one covers a missed day">
                 <Snowflake className="size-4" strokeWidth={2} aria-hidden="true" />
                 <span className="tnum">{t.freezes}</span>
                 <span className="sr-only">{t.freezes === 1 ? 'streak freeze' : 'streak freezes'}</span>
-              </span>
+              </button>
             )}
           </div>
+          {why && t.freezes > 0 && <p className="mt-2.5 text-sm text-ink-2">A streak freeze covers one day you miss. Miss more days than that and the streak starts again, but you keep the freeze.</p>}
           <div className="mt-3.5 flex justify-between">
             <Week week={t.week} />
           </div>
@@ -135,7 +137,7 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
         )}
         {t.snow && !fresh && <SnowRow n={t.snow.n} added={false} onOpen={t.snow.onOpen} />}
 
-        {(!fresh || linked) && <Friends />}
+        <Friends quiet={fresh && !linked} />
         {!fresh && <Reminder />}
       </div>
       {/* never behind the fold on a phone: these are the things waiting for them */}
@@ -177,7 +179,8 @@ export async function inviteFriend() {
   }
 }
 
-function Friends() {
+/** `quiet`: nothing to say to someone new until they have a friend here. */
+function Friends({ quiet }: { quiet?: boolean }) {
   const [list, setList] = useState<FriendStreak[] | null>(null);
   const [busy, setBusy] = useState(false);
   /** someone's link was opened: ask before pairing up */
@@ -203,6 +206,7 @@ function Friends() {
     setBusy(true);
     void inviteFriend().finally(() => setBusy(false));
   };
+  if (quiet && !list?.length) return null;
   return (
     <section aria-label="Friends" className={card}>
       <p className="flex items-center gap-2 text-sm text-ink-2">
@@ -366,7 +370,7 @@ function Reminder() {
         title="A daily reminder"
         about={
           state === 'install'
-            ? 'On an iPhone, reminders work once py-tutor is on your Home Screen.'
+            ? 'On an iPhone or iPad, reminders work once py-tutor is on your Home Screen.'
             : state === 'blocked'
               ? 'Notifications are blocked for this site.'
               : 'One notification, at a time you pick, only on days you haven’t done a part. After five it stops until you come back.'
