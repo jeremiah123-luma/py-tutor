@@ -21,7 +21,7 @@ export type NewsGo = 'part' | 'game' | 'profile' | 'name' | 'overview';
 
 /** When this round went live. Set at deploy, to a moment that has already passed (0 shows it to nobody; scripts/before-deploy.mjs
  *  stops a deploy that still has it at 0). */
-const RELEASED = 0;
+const RELEASED = Date.UTC(2026, 11, 25, 21, 29);
 
 export const NEWS: {
   id: string;
