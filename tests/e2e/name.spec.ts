@@ -21,7 +21,10 @@ const openSheet = async (page: Page) => {
   return page.getByRole('dialog', { name: 'Name and picture' });
 };
 
+const local = !process.env.E2E_URL || process.env.E2E_URL.startsWith('http://localhost');
+
 test('change a name and a picture, and take the picture off', async ({ page }, info) => {
+  test.skip(!local, 'uses its own test accounts, which only a dev machine can make');
   const who = `e2e-name-${info.project.name}`;
   await skipTour(page);
   await signInApi(page, who);
@@ -60,6 +63,7 @@ test('change a name and a picture, and take the picture off', async ({ page }, i
 });
 
 test('the server only takes a small JPEG and a real name, and shows a picture to nobody else', async ({ page }, info) => {
+  test.skip(!local, 'uses its own test accounts, which only a dev machine can make');
   await signInApi(page, `e2e-face-${info.project.name}`);
   const post = (path: string, data: object) => page.request.post(path, { data }).then((r) => r.status());
   expect(await post('/api/account/picture', { jpeg: Buffer.from('<svg onload="alert(1)">').toString('base64') })).toBe(400);
