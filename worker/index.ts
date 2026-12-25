@@ -113,7 +113,7 @@ const TOURS_ON_ACCOUNT = Date.UTC(2026, 11, 3, 2, 15); // 9:15 PM Eastern Dec 2 
 const TOURS = ['intro', 'home', 'lesson'];
 const toursOf = (u: User) => u.tours ?? (u.createdAt < TOURS_ON_ACCOUNT ? TOURS : []);
 const firstName = (u: User) => u.name.trim().split(/\s+/)[0]!.slice(0, 24);
-const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, recovery: !!u.recovery, password: !u.noPw, google: u.google?.email ?? null, createdAt: u.createdAt, news: u.news ?? null, tours: toursOf(u) });
+const publicUser = (u: User) => ({ id: u.id, name: u.name, username: u.username, admin: u.admin, passkeys: u.passkeys.length, recovery: !!u.recovery, password: !u.noPw, google: u.google?.email ?? null, picture: u.faceAt ? `/api/account/picture?v=${u.faceAt}` : null, createdAt: u.createdAt, news: u.news ?? null, tours: toursOf(u) });
 
 /**
  * Passkeys belong to the address the person is actually on. The browser's Origin header is that address; the
@@ -516,6 +516,44 @@ app.post('/api/account/delete', async (c) => {
   deleteCookie(c, SID, { path: '/' });
   setCookie(c, RID, token, { httpOnly: true, secure: new URL(c.req.url).protocol === 'https:', sameSite: 'Lax', path: '/', maxAge: seconds });
   return c.json({ ok: true, restoreUntil: until });
+});
+
+// What py-tutor calls them. The username they sign in with stays.
+app.post('/api/account/name', async (c) => {
+  const store = c.get('store');
+  const u = (await store.user(c.get('user').id)) ?? c.get('user');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { name?: unknown };
+  const name = (typeof b.name === 'string' ? b.name : '').replace(/[\p{Cc}\s]+/gu, ' ').trim().slice(0, 40).trim();
+  if (!name) return c.json({ error: 'Type a name.', field: 'name' }, 400);
+  u.name = name;
+  await store.saveUser(u);
+  return c.json({ user: publicUser(u) });
+});
+
+// Their picture: a small square JPEG the page made. Only they can load it.
+const FACE_MAX = 120_000; // characters of base64, about 90 KB
+app.post('/api/account/picture', async (c) => {
+  const store = c.get('store');
+  const u = (await store.user(c.get('user').id)) ?? c.get('user');
+  const b = ((await c.req.json().catch(() => null)) ?? {}) as { jpeg?: unknown };
+  if (b.jpeg === null) {
+    delete u.faceAt;
+    await store.raw().delete(`face:${u.id}`);
+  } else {
+    // "/9j/" is how every JPEG starts in base64
+    if (typeof b.jpeg !== 'string' || !/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(b.jpeg)) return c.json({ error: 'That isn’t a picture we can use.', field: 'picture' }, 400);
+    if (b.jpeg.length > FACE_MAX) return c.json({ error: 'That picture is too big.', field: 'picture' }, 413);
+    await store.raw().put(`face:${u.id}`, b.jpeg);
+    u.faceAt = Date.now();
+  }
+  await store.saveUser(u);
+  return c.json({ user: publicUser(u) });
+});
+app.get('/api/account/picture', async (c) => {
+  const jpeg = await c.get('store').raw().get(`face:${c.get('user').id}`);
+  if (!jpeg) return c.json({ error: 'no picture' }, 404);
+  const bytes = Uint8Array.from(atob(jpeg), (x) => x.charCodeAt(0));
+  return new Response(bytes, { headers: { 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=86400' } });
 });
 
 // Set or change the password while signed in, and get a new recovery code either way. It has to really be them: the

@@ -53,7 +53,13 @@ test('the reminder goes out once, and not on a day that is done', async ({ page 
     d.setAuthTag(sealed.subarray(-16));
     return Buffer.concat([d.update(sealed.subarray(0, -16)), d.final()]).toString().replace(/\x02\0*$/, '');
   };
+  const run = Date.now().toString(36);
   const server = createServer((req, res) => {
+    // someone left in the local database by an earlier run, with keys this run doesn't have: gone, so they're dropped
+    if (!req.url!.startsWith(`/${run}`)) {
+      req.resume();
+      return void res.writeHead(410).end();
+    }
     const parts: Buffer[] = [];
     req.on('data', (b) => parts.push(b));
     req.on('end', () => {
@@ -72,7 +78,6 @@ test('the reminder goes out once, and not on a day that is done', async ({ page 
     const sub = (id: string) => ({ endpoint: `http://localhost:8799/${id}`, keys: { p256dh: me.getPublicKey('base64url'), auth: secret.toString('base64url') } });
     const hourly = async () => expect((await page.request.get('/cdn-cgi/handler/scheduled')).ok()).toBe(true);
     const mine = (id: string) => got.filter((g) => g.path === `/${id}`);
-    const run = Date.now().toString(36);
 
     await signInApi(page, `e2e-r-${run}`);
     expect((await page.request.post('/api/reminders', { data: { sub: sub(run), hour, tz } })).ok()).toBe(true);

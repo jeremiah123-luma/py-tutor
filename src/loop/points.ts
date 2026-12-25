@@ -9,6 +9,13 @@ export const MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 export const isMilestone = (n: number) => MILESTONES.includes(n);
 export const nextMilestone = (n: number) => MILESTONES.find((m) => m > n);
 
+/** A Quick check pays the first time it is finished, and once more in full when a retry gets every question. After a perfect score, doing it again is only practice. */
+export function quizPoints(before: { best: number; of: number } | undefined, right: number, of: number): number {
+  if (!before) return Math.min(PTS.set, right);
+  if (before.best >= before.of || right < of) return 0;
+  return Math.min(PTS.set, right);
+}
+
 const EMPTY: Tally = { pts: 0 };
 const noon = (day: string) => new Date(`${day}T12:00:00`);
 export const tallyOf = (p: Progress, day: string = dayKey()): Tally => p.tally?.[day] ?? EMPTY;

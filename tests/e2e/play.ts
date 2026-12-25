@@ -14,6 +14,8 @@ export async function answer(page: Page, q: DrillQuestion, right: boolean) {
   } else {
     const tiles = tilesFor(q);
     if (tiles && right) {
+      const useTiles = page.getByRole('button', { name: 'Use the tiles' });
+      if (await useTiles.isVisible()) await useTiles.click();
       // tap the output together, a printed line at a time
       const lines = String(q.answer).split('\n');
       for (const [i, line] of lines.entries()) {
@@ -21,7 +23,10 @@ export async function answer(page: Page, q: DrillQuestion, right: boolean) {
         for (const word of line.trim().split(/\s+/)) await page.locator('[aria-label="Tiles"] button:not([disabled])').getByText(word, { exact: true }).first().click();
       }
     } else {
-      if (tiles) await page.getByRole('button', { name: 'Type it instead' }).click();
+      // the choice is remembered, so it may be typing already
+      const typeIt = page.getByRole('button', { name: 'Type it instead' });
+      await expect(typeIt.or(page.getByLabel('Type exactly what it prints')).first()).toBeVisible();
+      if (await typeIt.isVisible()) await typeIt.click();
       await page.getByLabel('Type exactly what it prints').fill(right ? String(q.answer) : 'not this');
     }
   }

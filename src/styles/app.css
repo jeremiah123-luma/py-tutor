@@ -128,6 +128,10 @@ h2[tabindex="-1"]:focus { outline: none; }
 @media (max-width: 767px) {
   .tabs-fade { mask-image: linear-gradient(90deg, #000 calc(100% - 3.5rem), transparent); padding-right: 3.5rem; }
 }
+/* On a tablet all seven fit once their icons step aside. */
+@media (min-width: 720px) and (max-width: 859px) {
+  .tabs-fade .tab > svg:first-child { display: none; }
+}
 body { overflow-wrap: break-word; }
 
 /* ---------- Living aurora ---------- */

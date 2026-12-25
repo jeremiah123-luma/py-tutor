@@ -40,6 +40,8 @@ export interface User {
   signOutBefore?: number;
   /** Connected Google account (Sign in with Google). */
   google?: { sub: string; email: string };
+  /** Their picture (KV `face:<id>`) was last changed then. Not set: they have none. */
+  faceAt?: number;
   /** Set when the owner deleted the account. It can't be used from this moment; it is erased for good at purgeAt. */
   deletedAt?: number;
   purgeAt?: number;
@@ -50,7 +52,7 @@ export const RESTORE_SECONDS = 15 * 60;
 
 /** Erase everything KV holds about an account. Used by the Ledger when the restore window has run out. */
 export async function purgeKv(kv: KVNamespace, u: User) {
-  const keys = [`user:${u.id}`, `progress:${u.id}`, `seen:${u.id}`];
+  const keys = [`user:${u.id}`, `progress:${u.id}`, `seen:${u.id}`, `face:${u.id}`];
   if ((await kv.get(`uname:${u.username}`)) === u.id) keys.push(`uname:${u.username}`);
   if (u.google && (await kv.get(`google:${u.google.sub}`)) === u.id) keys.push(`google:${u.google.sub}`);
   for (const p of u.passkeys ?? []) if ((await kv.get(`cred:${p.id}`)) === u.id) keys.push(`cred:${p.id}`);

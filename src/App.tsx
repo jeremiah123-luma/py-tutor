@@ -17,11 +17,12 @@ import { Button } from './ui/primitives';
 import { distortionWave } from './ui/wave';
 import * as Dialog from '@radix-ui/react-dialog';
 import { DeleteAccount } from './ui/DeleteAccount';
+import { NameSheet } from './ui/NameSheet';
 import { ProfileContext } from './ui/Profile';
 import { usePointerParallax } from './ui/usePointerParallax';
 import { draftStore, passedStore, flushSaved, inputStore, openStore, saved, workStore } from './loop/drafts';
 import type { SavedDrill } from './screens/DrillScreen';
-import { PRACTICE_TEST, emptyProgress, flushProgress, forgetLocalProgress, latestProgress, loadProgress, onOtherTab, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
+import { PRACTICE_TEST, emptyProgress, flushProgress, forgetLocalProgress, latestProgress, loadProgress, onOtherTab, quizScore, recordQuiz, reviewIds, saveProgress, withAnswer, withExtraBest, withExtraPassed, withDay, withToday, withQuestionStar, repeatSlips, withSlip, withoutSlip, setProgressUser, spotFor, starKey, starredKeys, sub, withLast, withSlide, withStar } from './loop/progress';
 import { quizFor, quizzes } from './curriculum/quiz';
 import { FOCUS } from './curriculum/ids';
 import { PracticeScreen } from './screens/PracticeScreen';
@@ -54,7 +55,7 @@ import { PROGRAM_MAX, mergeProgress, sameProgress } from './loop/mergeProgress';
 import { PART_NAMES, PARTS, WRITE_PART, nextPart, partsDone, withPart, type PartKept } from './loop/bites';
 import { isPerfect } from './loop/quizScore';
 import { dayKey, streak, week } from './loop/daily';
-import { PTS, chestOpened, earn, frozenBank, news, openChest, questFor, tallyOf, totalPoints, type Earned } from './loop/points';
+import { PTS, chestOpened, earn, frozenBank, news, openChest, questFor, quizPoints, tallyOf, totalPoints, type Earned } from './loop/points';
 import { openedWith } from './loop/links';
 import { remindOffHere } from './loop/remind';
 import { PasswordSheet } from './ui/Recovery';
@@ -148,6 +149,18 @@ function nextLesson(p: Progress): { concept: ConceptId; index: number } {
   return { concept: CONCEPTS[0].id, index: 0 };
 }
 
+/** A lesson they started and left when they jumped ahead: the latest one that "Continue" doesn't already open. */
+function leftOpen(p: Progress, next: { concept: ConceptId; index: number }): { concept: ConceptId; index: number } | null {
+  const open = CONCEPTS.flatMap((c) =>
+    c.lessons
+      .map((l, index) => ({ concept: c.id, index, s: l.subskill }))
+      .filter((x) => (x.concept !== next.concept || x.index !== next.index) && !isDone(p, x.concept, x.s) && (partsDone(p, x.concept, x.s) > 0 || sub(p, x.concept, x.s).attempts > 0)),
+  );
+  const at = (x: { concept: ConceptId; s: string }) => (p.spots?.[x.concept]?.at ?? 0) + (p.spots?.[x.concept]?.subskill === x.s ? 1 : 0);
+  const [first] = open.sort((a, b) => at(b) - at(a));
+  return first ? { concept: first.concept, index: first.index } : null;
+}
+
 /** First lesson in a topic that isn't done yet (lesson 1 if it all is). */
 const firstOpen = (p: Progress, c: Concept) => Math.max(0, c.lessons.findIndex((l) => !isDone(p, c.id, l.subskill)));
 /** Finished lessons that still exist in the topic (a renamed lesson's old save doesn't count). */
@@ -190,6 +203,7 @@ export default function App() {
   const [practice, setPractice] = useState<ConceptId | null>(null);
   const [connectGoogle, setConnectGoogle] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [nameOpen, setNameOpen] = useState(false);
   /** Opened from a "pick a new password" link: that page comes first, signed in or not. */
   const [resetLink, setResetLink] = useState(openedWith.reset);
   const [linking, setLinking] = useState(false);
@@ -844,6 +858,7 @@ export default function App() {
 
   const cont = useMemo(() => nextLesson(progress), [progress]);
   const contLesson = conceptMap[cont.concept]!.lessons[cont.index];
+  const left = useMemo(() => leftOpen(progress, cont), [progress, cont]);
 
   // First-run tour: home right after signing in; the lesson tour the first time they reach "Try it",
   // when every part it points at is on screen.
@@ -934,6 +949,8 @@ export default function App() {
     total: lessonCount,
     points: totalPoints(progress),
     onPassword: () => setPasswordOpen(true),
+    picture: account?.picture ?? null,
+    onName: () => setNameOpen(true),
     onAddPasskey: async () => {
       try {
         setAccount(await addPasskey());
@@ -1052,6 +1069,7 @@ export default function App() {
           progress={progress}
           subskills={SUBSKILLS}
           onContinue={() => openStone(cont.concept, cont.index)}
+          left={left ? { title: conceptMap[left.concept]!.lessons[left.index]!.title, onOpen: () => openStone(left.concept, left.index) } : undefined}
           onLesson={(id, index) => openStone(id, index)}
           onFull={(id, index) => startLesson(id, index)}
           onAsk={(text) => {
@@ -1241,9 +1259,10 @@ export default function App() {
           quiz={extraNow ? [] : quizFor(session.concept.id, session.lesson.subskill)}
           quizHelp={(q, mode, given, onText, signal, extra) => quizHelp({ concept: session.concept.id, subskill: session.lesson.subskill }, q, mode, given, onText, signal, extra)}
           onQuizScore={(right, of) => {
+            const pts = quizPoints(quizScore(progressRef.current, session.concept.id, session.lesson.subskill), right, of);
             const p = recordQuiz(progressRef.current, session.concept.id, session.lesson.subskill, right, of);
             // the whole lesson's Quick check is every question the short parts ask, so with Try it passed the lesson is done
-            awardSet(partsDone(p, session.concept.id, session.lesson.subskill) >= WRITE_PART ? withPart(p, session.concept.id, session.lesson.subskill, PARTS) : p, right);
+            award(withToday(partsDone(p, session.concept.id, session.lesson.subskill) >= WRITE_PART ? withPart(p, session.concept.id, session.lesson.subskill, PARTS) : p), { pts });
           }}
           nextPart={
             !writeMode || extraNow || madeNow || (state.more ?? 0) > 0 || partsDone(progress, session.concept.id, session.lesson.subskill) >= PARTS
@@ -1663,6 +1682,7 @@ export default function App() {
         />
       )}
 
+      <NameSheet open={nameOpen} account={account} onClose={() => setNameOpen(false)} onChanged={(u) => setAccount((a) => (a && a.id === u.id ? { ...a, ...u } : a))} />
       <PasswordSheet open={passwordOpen} account={account} onClose={() => setPasswordOpen(false)} onChanged={(u) => setAccount((a) => (a && a.id === u.id ? { ...a, ...u } : a))} />
       <CapDialog open={cap.open} usage={cap.usage} onClose={() => setCap({ open: false })} />
 

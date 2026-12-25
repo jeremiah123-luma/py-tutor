@@ -1,5 +1,6 @@
 // The tutor as a chat on the side: docked on the right on a laptop, a sheet from the bottom on a phone. It shows the
 // chat for whatever is on screen; the parent keeps one chat per question.
+import { SendTip, onSendKey } from './sendKey';
 import { ArrowUp, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -103,7 +104,8 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
         )}
         <div ref={end} />
       </div>
-      <div className="border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="relative border-t border-line px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <SendTip />
         {!busy && chips.length > 0 && (
           <div className="mb-3 flex flex-wrap gap-2">
             {chips.map((c) => (
@@ -133,11 +135,7 @@ export function SideTutor({ about, turns, busy, error, chips, onSend, onClose }:
               el.style.height = `${Math.min(el.scrollHeight + 2, 168)}px`;
             }}
             onKeyDown={(e) => {
-              // Enter is a new line (so code can be typed); Ctrl/⌘+Enter or the button sends
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send();
-              }
+              onSendKey(e, send);
             }}
             placeholder="Ask anything about this one"
             aria-label="Your question for Pip"

@@ -1,4 +1,5 @@
 import { sfx } from './sfx';
+import { SendTip, onSendKey, sendTitle } from './sendKey';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowUp, Check, Copy, CornerDownRight, ImagePlus, MonitorUp, Pencil, RefreshCw, Square, X, Eraser } from 'lucide-react';
 import { toast } from 'sonner';
@@ -434,7 +435,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
       </ol>
       <form
         data-tour="lesson-convo"
-        className="sticky bottom-0 border-t border-line bg-paper p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:static"
+        className="sticky bottom-0 border-t border-line bg-paper p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:relative"
         onSubmit={(e) => {
           e.preventDefault();
           send();
@@ -449,6 +450,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
           void attach(f);
         }}
       >
+        <SendTip />
         {(quote || shot) && (
           <div className="mb-2 flex flex-col gap-2">
             {quote && <QuoteBlock quote={quote} onClear={onQuoteClear} />}
@@ -479,12 +481,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
               void attach(f);
             }}
             onKeyDown={(e) => {
-              // Enter starts a new line, so code can be typed a line at a time. The arrow button sends, and so does
-              // Cmd+Enter (Ctrl+Enter on Windows).
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-                e.preventDefault();
-                send();
-              }
+              onSendKey(e, send);
             }}
             placeholder={quote ? 'Ask about the selected code…' : shot ? 'Ask about the screenshot…' : placeholder}
             className="max-h-44 min-h-9 flex-1 resize-none bg-transparent py-1.5 text-[0.9375rem] outline-none placeholder:text-ink-3"
@@ -516,7 +513,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
             type="submit"
             disabled={(!draft.trim() && !quote && !shot) || thinking}
             aria-label="Send"
-            title={/Mac|iPhone|iPad/.test(navigator.platform) ? 'Send (⌘ Enter)' : 'Send (Ctrl Enter)'}
+            title={sendTitle()}
             className="press grid size-9 shrink-0 place-items-center rounded-md bg-ink text-paper disabled:bg-surface-2 disabled:text-ink-3"
           >
             <ArrowUp className="size-4.5" strokeWidth={2} />

@@ -629,10 +629,28 @@ function keepFocus(box: HTMLElement | null, next: string) {
 
 const KIND = { predict: 'What does this print?', choice: 'Pick one', 'spot-bug': 'Find the bug' } as const;
 
+/** Someone who would rather type than use the tiles keeps typing in the next question too. */
+const TYPES = 'py-tutor.type-answers';
+const likesTyping = () => {
+  try {
+    return localStorage.getItem(TYPES) === '1';
+  } catch {
+    return false;
+  }
+};
+
 function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { kind: 'question' }>; art: Art | null; locked: boolean; onCheck: (given: string | number) => void }) {
   const { q } = item;
   const tiles = useMemo(() => tilesFor(q), [q]);
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useState(likesTyping);
+  const switchTo = (on: boolean) => {
+    setTyping(on);
+    try {
+      localStorage.setItem(TYPES, on ? '1' : '0');
+    } catch {
+      /* it still switches for this question */
+    }
+  };
   const [pick, setPick] = useState<number | null>(null);
   const [text, setText] = useState('');
   // tiles: which bank tile sits in which row
@@ -794,7 +812,7 @@ function Question({ item, art, locked, onCheck }: { item: Extract<BiteItem, { ki
       {!locked && (
         <Foot onClick={() => given !== null && onCheck(given)} disabled={given === null} label="Check">
           {q.kind === 'predict' && tiles && (
-            <button type="button" onClick={() => setTyping((t) => !t)} className="press mx-auto flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-2 hover:text-ink lg:mx-0">
+            <button type="button" onClick={() => switchTo(!typing)} className="press mx-auto flex h-10 items-center gap-1.5 rounded-lg px-3 text-sm text-ink-2 hover:text-ink lg:mx-0">
               {typing ? <LayoutGrid className="size-4" strokeWidth={1.75} aria-hidden="true" /> : <Keyboard className="size-4" strokeWidth={1.75} aria-hidden="true" />}
               {typing ? 'Use the tiles' : 'Type it instead'}
             </button>
@@ -828,7 +846,22 @@ function OrderIt({
   const order = useMemo(() => orderFor(lesson) as Order, [lesson]);
   // what the example does when it is in the right order: the target
   const [want, setWant] = useState<RunResult | null>(null);
-  const [placed, setPlaced] = useState<number[]>([]);
+  // a line taken back leaves its place open, and the next line tapped goes there: swapping two lines is four taps
+  const [slots, setSlots] = useState<(number | null)[]>([]);
+  const placed = slots.filter((i) => i !== null);
+  const gap = slots.indexOf(null);
+  const at = gap < 0 ? slots.length : gap;
+  const takeBack = (i: number) =>
+    setSlots((x) => {
+      const next = x.map((j) => (j === i ? null : j));
+      while (next.length && next.at(-1) === null) next.pop();
+      return next;
+    });
+  const place = (i: number) =>
+    setSlots((x) => {
+      const free = x.indexOf(null);
+      return free < 0 ? [...x, i] : x.map((j, k) => (k === free ? i : j));
+    });
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState('');
   const list = useRef<HTMLUListElement>(null);
@@ -902,14 +935,16 @@ function OrderIt({
             <div className="overflow-hidden rounded-xl border border-line-strong bg-code-bg" aria-label="Your program">
               {order.before.length > 0 && <pre className="border-b border-line px-4 py-3 font-code text-[0.9375rem] leading-relaxed whitespace-pre-wrap text-ink-2">{order.before.join('\n')}</pre>}
               <ol className="flex min-h-[3.5rem] flex-col gap-2 p-2.5">
-                {placed.map((i) => (
+                {slots.map((i, k) => i === null ? (
+                  <li key={`gap-${k}`} className="rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-center text-sm text-ink-3">{k === gap ? 'The next line goes here' : <span className="sr-only">Empty</span>}{k !== gap && <span aria-hidden="true">&nbsp;</span>}</li>
+                ) : (
                   <li key={i}>
-                    <button type="button" disabled={locked} onClick={() => { setPlaced((x) => x.filter((j) => j !== i)); setSaid('Taken back.'); requestAnimationFrame(() => keepFocus(list.current, `[data-line="${i}"]`)); }} aria-label={`Take back: ${order.pieces[i].trim()}`} className="bite-line bite-line-on press">
+                    <button type="button" disabled={locked} onClick={() => { takeBack(i); setSaid('Taken back.'); requestAnimationFrame(() => keepFocus(list.current, `[data-line="${i}"]`)); }} aria-label={`Take back: ${order.pieces[i].trim()}`} className="bite-line bite-line-on press">
                       {order.pieces[i]}
                     </button>
                   </li>
                 ))}
-                {!full && <li className="rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-center text-sm text-ink-3">{placed.length ? 'then what?' : 'Tap a line to put it here'}</li>}
+                {!full && gap < 0 && <li className="rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-center text-sm text-ink-3">{placed.length ? 'then what?' : 'Tap a line to put it here'}</li>}
               </ol>
             </div>
             {out && (
@@ -928,7 +963,7 @@ function OrderIt({
               {order.pieces.map((piece, i) =>
                 placed.includes(i) ? null : (
                   <li key={i}>
-                    <button type="button" data-line={i} onClick={() => { setPlaced((x) => [...x, i]); setSaid(`Line ${placed.length + 1} is ${piece.trim()}.${placed.length + 1 === order.pieces.length ? ' That’s all of them.' : ''}`); keepFocus(list.current, '[data-line]'); }} className="bite-line press">
+                    <button type="button" data-line={i} onClick={() => { place(i); setSaid(`Line ${at + 1} is ${piece.trim()}.${placed.length + 1 === order.pieces.length ? ' That’s all of them.' : ''}`); keepFocus(list.current, '[data-line]'); }} className="bite-line press">
                       {piece}
                     </button>
                   </li>
@@ -941,7 +976,7 @@ function OrderIt({
       {!locked && !judged && (
         <Foot onClick={() => (stuck ? setGo((n) => n + 1) : void check())} disabled={stuck ? false : !full || !want || busy} label={stuck ? 'Try again' : busy ? 'Running…' : 'Check'}>
           {tries.current >= 2 && (
-            <button type="button" onClick={() => setPlaced(order.answer.map((a) => order.pieces.indexOf(a)))} className="press mx-auto h-10 rounded-lg px-3 text-sm text-ink-2 hover:text-ink lg:mx-0">
+            <button type="button" onClick={() => setSlots(order.answer.map((a) => order.pieces.indexOf(a)))} className="press mx-auto h-10 rounded-lg px-3 text-sm text-ink-2 hover:text-ink lg:mx-0">
               Show me the order
             </button>
           )}

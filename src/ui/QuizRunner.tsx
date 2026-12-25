@@ -1,6 +1,7 @@
 // A run of short questions, one at a time: Quick check after a lesson, and topic practice from Home.
 // The score is what was right the first time. Missed questions come back once at the end, so each missed idea is
 // seen twice, and the score is saved as soon as the first pass ends (leaving during the second look loses nothing).
+import { SendTip, onSendKey, sendTitle } from './sendKey';
 import { HaloCard } from './Halo';
 import { CountUp } from './CountUp';
 import { track } from '../loop/track';
@@ -415,6 +416,7 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
               else void askAid(q, 'ask', text, text);
             }}
           >
+            <SendTip />
             <textarea
               ref={askBox}
               autoFocus={!answered} /* once it's answered, the focus belongs to Next */
@@ -430,15 +432,14 @@ export function QuizRunner({ questions, onFinish, doneLabel, onDone, reshuffle, 
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Escape') stopAid();
-                // Enter is a new line, so he can type code; the Ask button sends, and so does Ctrl/⌘+Enter
-                else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
+                else onSendKey(e, () => e.currentTarget.form?.requestSubmit());
               }}
               placeholder="Ask anything about this question"
               aria-label="Your question for Pip"
               spellCheck={false}
               className="min-w-0 flex-1 resize-none rounded-2xl border border-line-strong bg-surface px-4 py-2.5 text-[0.9375rem] leading-snug outline-none placeholder:text-ink-3 focus-visible:border-accent"
             />
-            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to Pip" title={typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? 'Send (⌘ Enter)' : 'Send (Ctrl Enter)'} icon={<ArrowUp className="size-4" strokeWidth={2} />}>
+            <Button type="submit" variant="primary" size="sm" disabled={!asking.trim() || open.busy} aria-label="Send to Pip" title={sendTitle()} icon={<ArrowUp className="size-4" strokeWidth={2} />}>
               Ask
             </Button>
           </form>

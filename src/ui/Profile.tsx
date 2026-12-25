@@ -3,9 +3,10 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { CircleUserRound, LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { CircleUserRound, LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, UserPen, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { GoogleG } from './GoogleButton';
+import { Face } from './Face';
 
 export interface ProfileInfo {
   /** The tutor's playful voice is switched on. */
@@ -18,6 +19,10 @@ export interface ProfileInfo {
   points: number;
   /** Open "Password and recovery code". */
   onPassword?: () => void;
+  /** Their picture, if they added one. */
+  picture?: string | null;
+  /** Open "Name and picture". */
+  onName?: () => void;
   username: string;
   admin: boolean;
   passkeys: number;
@@ -50,17 +55,15 @@ export const ProfileContext = createContext<ProfileInfo | null>(null);
 export function ProfileMenu() {
   const p = useContext(ProfileContext);
   if (!p) return null;
-  const initial = p.name.charAt(0).toUpperCase();
   const pct = p.total ? Math.round((p.done / p.total) * 100) : 0;
   return (
     <Menu.Root onOpenChange={(open) => open && p.onOpen?.()}>
       <Menu.Trigger
         aria-label={`Account: ${p.name}`}
         data-account=""
-        className="press relative grid size-9 place-items-center rounded-full text-sm font-bold text-[#111] ring-1 ring-white/20 outline-none hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-accent"
-        style={{ background: 'radial-gradient(70% 70% at 25% 20%, #C7D2FE, transparent), radial-gradient(70% 70% at 80% 85%, #F9A8D4, transparent), #A78BFA' }}
+        className="press relative grid size-9 place-items-center rounded-full ring-1 ring-white/20 outline-none hover:ring-white/50 focus-visible:ring-2 focus-visible:ring-accent"
       >
-        {initial}
+        <Face name={p.name} picture={p.picture} className="size-9 text-sm" />
         {p.admin && !!p.feedbackNew && <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-paper bg-accent" aria-label={`${p.feedbackNew} new feedback`} />}
       </Menu.Trigger>
       <Menu.Portal>
@@ -70,13 +73,7 @@ export function ProfileMenu() {
           className="z-50 w-72 rounded-2xl border border-line-strong bg-surface p-2 text-ink shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] data-[state=open]:animate-[pop-in_220ms_var(--ease-out)]"
         >
           <div className="flex items-center gap-3 px-2.5 pt-2 pb-3">
-            <span
-              className="grid size-10 place-items-center rounded-full text-base font-bold text-[#111]"
-              style={{ background: 'radial-gradient(70% 70% at 25% 20%, #C7D2FE, transparent), radial-gradient(70% 70% at 80% 85%, #F9A8D4, transparent), #A78BFA' }}
-              aria-hidden="true"
-            >
-              {initial}
-            </span>
+            <Face name={p.name} picture={p.picture} className="size-10 text-base" />
             <div className="min-w-0">
               <p className="truncate font-semibold">{p.name}</p>
               <p className="truncate text-sm text-ink-2">@{p.username}</p>
@@ -110,6 +107,11 @@ export function ProfileMenu() {
             <Menu.Item onSelect={p.onAdmin} className={item}>
               <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Admin: how it’s going
               {!!p.feedbackNew && <span className="tnum ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-[#111]">{p.feedbackNew}</span>}
+            </Menu.Item>
+          )}
+          {p.onName && (
+            <Menu.Item onSelect={p.onName} className={item}>
+              <UserPen className="size-4" strokeWidth={1.75} aria-hidden="true" /> Name and picture
             </Menu.Item>
           )}
           {p.passkeys === 0 && p.onAddPasskey && (

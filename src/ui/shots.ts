@@ -37,6 +37,29 @@ export async function shotFromFile(file: Blob): Promise<Shot> {
   }
 }
 
+/** The middle of a picture, cut to a small square: a face for the account button. */
+export async function squareFrom(file: Blob, edge = 256): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    if (!side) throw new Error('empty picture');
+    const c = document.createElement('canvas');
+    c.width = c.height = edge;
+    const ctx = c.getContext('2d');
+    if (!ctx) throw new Error('no canvas');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, edge, edge);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, edge, edge);
+    return c.toDataURL('image/jpeg', 0.86);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /** Whether this browser can capture a window or screen (laptops can; phones can't). */
 export function canCaptureScreen() {
   return typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getDisplayMedia;

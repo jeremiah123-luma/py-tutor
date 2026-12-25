@@ -78,6 +78,16 @@ function spoken(v: VizValue, heap: VizStep['heap'], deep = true): string {
   return `a ${o.kind}`;
 }
 
+/** Keep the running line in view inside its own box. The page stays where it is: they may be looking at the diagram. */
+function showLine(li: HTMLLIElement | null) {
+  const box = li?.closest('[data-listing]');
+  if (!li || !box) return;
+  const a = li.getBoundingClientRect();
+  const b = box.getBoundingClientRect();
+  if (a.top < b.top) box.scrollTop -= b.top - a.top + 12;
+  else if (a.bottom > b.bottom) box.scrollTop += a.bottom - b.bottom + 12;
+}
+
 function CodeListing({ code, line, prevLine }: { code: string; line: number | null; prevLine: number | null }) {
   const lines = code.replace(/\n$/, '').split('\n');
   return (
@@ -89,7 +99,7 @@ function CodeListing({ code, line, prevLine }: { code: string; line: number | nu
         return (
           <li
             key={i}
-            ref={next ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined}
+            ref={next ? showLine : undefined}
             className={`flex pr-4 ${next ? 'bg-accent/12' : just ? 'bg-ok/[0.07]' : ''}`}
             aria-current={next ? 'step' : undefined}
           >
@@ -230,12 +240,12 @@ export function VisualizeScreen({
         ref={mainRef}
         // On a laptop, drag the divider to resize the two panels; the swap button moves the code to the other side.
         style={{ ['--lw' as string]: layout.lw ? `${layout.lw}px` : undefined }}
-        className={`grid min-w-0 flex-1 grid-cols-1 md:min-h-0 ${
-          layout.swap ? 'md:grid-cols-[minmax(0,1fr)_var(--lw,minmax(20rem,32rem))]' : 'md:grid-cols-[var(--lw,minmax(20rem,32rem))_minmax(0,1fr)]'
+        className={`${stepping ? 'max-md:flex max-md:flex-col' : ''} grid min-w-0 flex-1 grid-cols-1 md:min-h-0 ${
+          layout.swap ? 'md:grid-cols-[minmax(0,1fr)_var(--lw,clamp(20rem,44vw,32rem))]' : 'md:grid-cols-[var(--lw,clamp(20rem,44vw,32rem))_minmax(0,1fr)]'
         }`}
       >
         {/* the code */}
-        <section className={`flex min-h-0 min-w-0 flex-col border-b border-line bg-surface md:border-b-0 ${layout.swap ? 'md:order-2 md:border-l' : 'md:border-r'}`} aria-label="Code">
+        <section className={`${stepping ? 'max-md:contents' : ''} flex min-h-0 min-w-0 flex-col border-b border-line bg-surface md:border-b-0 ${layout.swap ? 'md:order-2 md:border-l' : 'md:border-r'}`} aria-label="Code">
           <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
             <p className="text-sm font-medium text-ink-2">{stepping ? 'Running' : 'Write or paste any Python'}</p>
             <button
@@ -262,11 +272,10 @@ export function VisualizeScreen({
 
           {stepping ? (
             <>
-              <div className="min-h-[12rem] flex-1 overflow-auto bg-[var(--code-bg)] md:min-h-0">
+              <div data-listing className="overflow-auto bg-[var(--code-bg)] max-md:max-h-[34dvh] max-md:shrink-0 md:min-h-0 md:flex-1">
                 <CodeListing code={ran} line={step.line} prevLine={step.prevLine} />
               </div>
-              <div className="border-t border-line px-3 py-2">
-                <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 border-t border-line px-3 pt-2 max-md:sticky max-md:bottom-0 max-md:z-10 max-md:order-4 max-md:bg-surface max-md:pb-[max(0.5rem,env(safe-area-inset-bottom))]" role="group" aria-label="Steps">
                   <button className={btn} onClick={() => setI(0)} disabled={i === 0} aria-label="First step"><ChevronFirst className="size-4" strokeWidth={2} /></button>
                   <button className={btn} onClick={() => move(-1)} disabled={i === 0} aria-label="Back one step"><ChevronLeft className="size-4" strokeWidth={2} /></button>
                   <input
@@ -281,7 +290,8 @@ export function VisualizeScreen({
                   />
                   <button className={btn} onClick={() => move(1)} disabled={i === steps.length - 1} aria-label="Forward one step"><ChevronRight className="size-4" strokeWidth={2} /></button>
                   <button className={btn} onClick={() => setI(steps.length - 1)} disabled={i === steps.length - 1} aria-label="Last step"><ChevronLast className="size-4" strokeWidth={2} /></button>
-                </div>
+              </div>
+              <div className="px-3 pb-2 max-md:border-t max-md:border-line max-md:bg-surface max-md:pt-1">
                 <div aria-live="polite" aria-atomic="true">
                 <p className="tnum mt-1 text-sm text-ink-3">
                   Step {i + 1} of {steps.length}
@@ -301,7 +311,7 @@ export function VisualizeScreen({
                   <span><span className="text-accent">➜</span> next line to run</span>
                 </p>
               </div>
-              <div className="border-t border-line bg-paper px-4 py-3">
+              <div className="border-t border-line bg-paper px-4 py-3 max-md:order-3">
                 <p className="mb-1 text-xs font-medium tracking-wide text-ink-3 uppercase">Printed output</p>
                 <pre className="max-h-40 min-h-[2.5rem] overflow-auto font-code text-[0.8125rem] whitespace-pre-wrap text-ink">{step.out || <span className="text-ink-3">{step.event === 'done' || step.event === 'error' ? 'Nothing was printed.' : 'Nothing printed yet.'}</span>}</pre>
               </div>
@@ -393,7 +403,7 @@ export function VisualizeScreen({
         </section>
 
         {/* right: frames and objects */}
-        <section className={`relative min-h-[24rem] min-w-0 bg-paper md:min-h-0 ${layout.swap ? 'md:order-1' : ''}`} aria-label="What Python is holding">
+        <section className={`relative min-w-0 bg-paper md:min-h-0 ${stepping ? 'max-md:order-2 max-md:min-h-[14rem] max-md:border-t max-md:border-line' : 'min-h-[24rem]'} ${layout.swap ? 'md:order-1' : ''}`} aria-label="What Python is holding">
           <Splitter
             axis="x"
             label="Resize the code and diagram panels"

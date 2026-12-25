@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Route, LayoutGrid } from 'lucide-react';
+import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, GitBranch, Home, Layers, List, ListChecks, Play, Repeat, RotateCw, SquareFunction, Timer, Type, Variable, Eye, ScrollText, Target, Star, RotateCcw, X, Route, LayoutGrid, Undo2 } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
@@ -42,6 +42,8 @@ export interface HomeScreenProps {
   /** Ask Pip something from the home prompt; opens the current lesson with the question. */
   onAsk?: (text: string) => void;
   continueLabel?: string;
+  /** A lesson they started, then left for another one. */
+  left?: { title: string; onOpen: () => void };
   /** The lesson Continue opens (for the hero previews). */
   next?: { concept: ConceptId; index: number };
   /** The "What's new" banner, when this person hasn't been shown the latest changes. */
@@ -472,6 +474,14 @@ export function HomeScreen(p: HomeScreenProps) {
             <span className="hidden text-[0.9375rem] font-medium sm:block">{started ? 'Continue' : 'Start'}</span>
             <ArrowRight className="size-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" strokeWidth={2} aria-hidden="true" />
           </button>
+          {p.left && (
+            <button type="button" onClick={p.left.onOpen} className="press mt-2 flex min-h-11 w-full items-center gap-2 rounded-xl px-4 text-left text-[0.9375rem] text-ink-2 hover:bg-surface hover:text-ink">
+              <Undo2 className="size-4 shrink-0 text-ink-3" strokeWidth={1.75} aria-hidden="true" />
+              <span className="min-w-0 truncate">
+                Finish what you left: <span className="text-ink">{p.left.title}</span>
+              </span>
+            </button>
+          )}
         </motion.div>
 
         {view === 'path' && p.onLesson && (

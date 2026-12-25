@@ -34,7 +34,7 @@ test('Learn: Ask Pip opens in the stage in place of the art, and closes back to 
   await expect(stage.getByRole('button', { name: 'Ask Pip' })).toBeVisible();
 });
 
-test('the tutor can show a small example as real code, and Enter in the box starts a new line', async ({ page }, info) => {
+test('the tutor can show a small example as real code, and the box sends with Enter on a computer', async ({ page }, info) => {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   const meta = { verdict: 'none', nailed: [], fix: [], highlightLines: [], next: 'stay' };
   const said = 'Here is the idea on different data:\n```\nages = {"Ana": 19}\nages["Ben"] = 21\nprint(ages["Ben"])\n```\nNow try it with your own dictionary.\n1. Line 2: `prices` is never made.\n2. Line 5: the loop never ends.';
@@ -48,10 +48,24 @@ test('the tutor can show a small example as real code, and Enter in the box star
   const tutor = stage.getByRole('complementary', { name: 'Ask Pip' });
   const box = tutor.getByRole('textbox');
   await box.fill('how do I add a key?');
-  await box.press('Enter');
+  // a computer says so once, above the box; a phone's return key is a new line and the button sends
+  const laptop = info.project.name === 'laptop';
+  const tip = tutor.getByRole('note').filter({ hasText: 'Shift + Enter makes a new line' });
+  await expect(tip).toHaveCount(laptop ? 1 : 0);
+  if (laptop) {
+    // really on screen: nothing cuts it off or sits on top of it
+    await expect(tip).toHaveCSS('opacity', '1');
+    await expect(tip).toBeInViewport({ ratio: 1 });
+    expect(await tip.evaluate((n) => { const b = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(b.left + 20, b.top + b.height / 2)); })).toBe(true);
+    await page.waitForTimeout(400);
+  }
+  await page.screenshot({ path: `test-results/enter-tip-${info.project.name}.png` });
+  await box.press(laptop ? 'Shift+Enter' : 'Enter');
+  await expect(tip).toHaveCount(0); // they know now
   await box.pressSequentially('d["x"] = 1');
-  await expect(box).toHaveValue('how do I add a key?\nd["x"] = 1'); // Enter did not send
-  await box.press('ControlOrMeta+Enter');
+  await expect(box).toHaveValue('how do I add a key?\nd["x"] = 1'); // that did not send
+  if (laptop) await box.press('Enter');
+  else await tutor.getByRole('button', { name: 'Send', exact: true }).click();
   const code = tutor.getByLabel('Pip’s example');
   await expect(code).toBeVisible();
   await expect(code).toContainText('ages["Ben"] = 21');

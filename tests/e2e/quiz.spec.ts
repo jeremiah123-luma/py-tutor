@@ -125,14 +125,14 @@ test('Quick check is fast: keyboard answers, skip, a question for the tutor, an 
       await page.screenshot({ path: `test-results/quiz-tutor-open-${info.project.name}.png` });
       const ask = page.getByLabel('Your question for Pip');
       await expect(ask).toBeFocused();
-      // Enter is a new line in this box (he may be typing code); Ctrl/Cmd+Enter or Ask sends
+      // Shift+Enter is a new line (on a phone the return key is); Enter sends on a computer
       await ask.fill('what does n + 1');
-      await ask.press('Enter');
+      await ask.press(laptop ? 'Shift+Enter' : 'Enter');
       await ask.pressSequentially('do here?');
       await expect(ask).toHaveValue('what does n + 1\ndo here?');
       expect(asks.length).toBe(0);
       await ask.fill('what does n + 1 do here?');
-      await ask.press('ControlOrMeta+Enter');
+      await ask.press(laptop ? 'Enter' : 'ControlOrMeta+Enter');
       await expect(page.getByText('Start with what n + 1 works out to.')).toBeVisible();
       expect(asks.at(-1).learnerText).toContain('My question: what does n + 1 do here?');
       expect(asks.at(-1).learnerText).toContain('Do not tell me the answer');

@@ -57,6 +57,8 @@ export interface Account {
   password?: boolean;
   /** The connected Google account's email, if any. */
   google?: string | null;
+  /** Where their picture is, if they added one. */
+  picture?: string | null;
   /** When the account was made, and the last "What's new" it was shown. */
   createdAt?: number;
   news?: string | null;
@@ -165,6 +167,10 @@ export const resetWithCode = (b: { username: string; code: string; password: str
 export const askForReset = (b: { username: string; contact: string }) => postJSON<{ ok: true }>('/api/auth/reset/ask', b);
 export const checkResetLink = (token: string) => postJSON<{ username: string; name: string }>('/api/auth/reset/check', { token });
 export const resetWithLink = (b: { token: string; password: string }) => postJSON<Reset>('/api/auth/reset/link', b);
+/** What py-tutor calls them. */
+export const saveName = async (name: string) => (await postJSON<{ user: Account }>('/api/account/name', { name })).user;
+/** A square JPEG as a data URL, or null to take the picture off. */
+export const savePicture = async (picture: string | null) => (await postJSON<{ user: Account }>('/api/account/picture', { jpeg: picture && picture.slice(picture.indexOf(',') + 1) })).user;
 /** Signed in: a new password, or (without one) just a new recovery code. */
 export const changePassword = (b: { current?: string; credential?: string; password?: string }) => postJSON<Reset>('/api/account/password', b);
 

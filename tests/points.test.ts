@@ -2,12 +2,28 @@ import { describe, expect, it } from 'vitest';
 import { conceptOrder } from '../src/curriculum';
 import { dayKey, streak } from '../src/loop/daily';
 import { cleanProgress, mergeProgress, PROGRAM_MAX, sameProgress } from '../src/loop/mergeProgress';
-import { earn, frozenBank, news, openChest, PTS, questFor, QUESTS, tallyOf, weekPoints, weekStart } from '../src/loop/points';
+import { earn, frozenBank, news, openChest, PTS, questFor, QUESTS, quizPoints, tallyOf, weekPoints, weekStart } from '../src/loop/points';
 import { emptyProgress } from '../src/loop/progress';
 import type { Progress } from '../src/types';
 
 const day = (n: number) => dayKey(new Date(2026, 11, 1 + n, 12));
 const on = (id: string) => Array.from({ length: 6 }, (_, i) => day(i)).find((d) => questFor(d).id === id)!;
+
+describe('what a Quick check pays', () => {
+  it('pays for what was right the first time, up to the most a set pays', () => {
+    expect(quizPoints(undefined, 4, 6)).toBe(4);
+    expect(quizPoints(undefined, 0, 6)).toBe(0);
+    expect(quizPoints(undefined, 40, 40)).toBe(PTS.set);
+  });
+  it('pays again only for the retry that gets them all', () => {
+    expect(quizPoints({ best: 4, of: 6 }, 5, 6)).toBe(0);
+    expect(quizPoints({ best: 4, of: 6 }, 6, 6)).toBe(6);
+  });
+  it('never pays after a perfect score', () => {
+    expect(quizPoints({ best: 6, of: 6 }, 6, 6)).toBe(0);
+    expect(quizPoints({ best: 6, of: 6 }, 2, 6)).toBe(0);
+  });
+});
 
 describe('the daily quest', () => {
   it('goes round every quest and never repeats the day after', () => {
