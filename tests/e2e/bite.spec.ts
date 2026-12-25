@@ -3,9 +3,12 @@
 import { expect, test } from '@playwright/test';
 import { basics } from '../../src/curriculum/basics';
 import { basicsQuiz } from '../../src/curriculum/quiz/basics';
-import { planPart } from '../../src/loop/bites';
+import { planPart, taughtFirst } from '../../src/loop/bites';
 import { sceneFor } from '../../src/curriculum/scenes';
 import { guessFor } from '../../src/curriculum/guesses';
+import { concepts, conceptOrder } from '../../src/curriculum';
+import { termsBySlide } from '../../src/curriculum/glossary';
+import { toSlides } from '../../src/ui/slides';
 import { signInApi, skipTour, typeCode } from './account';
 import { answer, doPart, sheet } from './play';
 
@@ -90,4 +93,33 @@ test('a lesson in three parts: the idea, code, questions, and the day counts', a
   await expect(page.getByRole('button', { name: new RegExp(`^${basics.lessons[1].title}.*next up$`) })).toBeVisible();
   await page.waitForTimeout(2500);
   await shot('4-home');
+});
+
+test('a word a lesson uses before explaining it has its meaning under the line, and it fits', async ({ page }, info) => {
+  await skipTour(page);
+  await signInApi(page);
+  // "view", in Looping through a dictionary: the word that started this
+  const all = conceptOrder.flatMap((id) => concepts[id]!.lessons.map((l) => ({ id, l })));
+  const at = all.findIndex((x) => x.id === 'dictionaries' && x.l.subskill === 'loop-items'), lesson = all[at]!.l;
+  const opening = toSlides(lesson.define).slice(0, taughtFirst(toSlides(lesson.define)));
+  expect(termsBySlide('dictionaries', opening).flat().map((t) => t.term)).toContain('view');
+  const parts = Object.fromEntries(all.slice(0, at).map((x) => [`${x.id}/${x.l.subskill}`, 3]));
+  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { concepts: {}, parts, shown: { 'snow-2025': true, 'snow-2026': true }, updatedAt: Date.now() } }) : r.fulfill({ json: { ok: true } })));
+  await page.goto('/');
+  await page.locator('[data-tour="home-continue"]').click();
+  await expect(page.getByRole('progressbar', { name: 'Part 1 of 3' })).toBeVisible();
+  const pill = page.locator('.term-pill').first();
+  await page.waitForTimeout(800);
+  await page.getByRole('button', { name: 'Skip this question' }).click();
+  for (let i = 0; i < 6 && !(await pill.count()); i++) {
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await page.waitForTimeout(500);
+  }
+  await expect(pill).toBeVisible();
+  await expect(pill).toContainText('view');
+  await pill.scrollIntoViewIfNeeded();
+  expect(await pill.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.waitForTimeout(900);
+  await page.screenshot({ path: `test-results/term-${info.project.name}.png` });
 });

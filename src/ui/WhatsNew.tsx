@@ -76,7 +76,7 @@ export function WhatsNewDialog({ open, onClose, onGo }: { open: boolean; onClose
                   <Dialog.Description className="text-xs font-semibold tracking-[0.08em] text-accent sm:text-[0.8125rem]">
                     PY-TUTORRR GOT UPDATESSSS BABYYYY
                   </Dialog.Description>
-                  <Dialog.Title className="mt-1 font-voice text-2xl leading-tight font-medium tracking-[-0.02em] sm:text-3xl">{NEWS.title}</Dialog.Title>
+                  <Dialog.Title className="mt-1 font-voice text-xl leading-tight font-medium tracking-[-0.02em] whitespace-nowrap sm:text-3xl">{NEWS.title}</Dialog.Title>
                 </div>
               </div>
             </HaloCard>

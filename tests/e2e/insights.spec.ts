@@ -1,6 +1,7 @@
 // The admin's "How it's going": a real student uses a lesson, and the admin sees it counted. Local only, because it
 // needs a student account that isn't a test account (the live site refuses those, and they are never counted).
 import { expect, test } from '@playwright/test';
+import { basics } from '../../src/curriculum/basics';
 import { E2E, openWhole, skipTour } from './account';
 
 const local = !process.env.E2E_URL || process.env.E2E_URL.startsWith('http://localhost');
@@ -36,7 +37,7 @@ test('a student’s lesson shows up on the admin page', async ({ page, browser }
   expect(f('check:fail')?.students).toBeGreaterThanOrEqual(1);
   expect(f('hint:written')?.n).toBeGreaterThanOrEqual(1);
   expect(data.steps.find((s: { name: string }) => s.name === 'step:doit').students).toBeGreaterThanOrEqual(1);
-  expect(data.lessons.find((l: { key: string }) => l.key === 'dictionaries/create-read').fails).toBeGreaterThanOrEqual(1);
+  expect(data.lessons.find((l: { key: string }) => l.key === `basics/${basics.lessons[0]!.subskill}`).fails).toBeGreaterThanOrEqual(1);
 
   const ap = await admin.newPage();
   await ap.addInitScript(() => localStorage.setItem('py-tutor.tour.skip-all', '1'));
@@ -45,7 +46,7 @@ test('a student’s lesson shows up on the admin page', async ({ page, browser }
   await ap.getByRole('menuitem', { name: /Admin: how it’s going/ }).click();
   await expect(ap.getByRole('heading', { name: 'How it’s going' })).toBeVisible();
   await expect(ap.getByText('Check my code: failed')).toBeVisible();
-  await expect(ap.getByText('Making a dictionary and reading from it').first()).toBeVisible();
+  await expect(ap.getByText(basics.lessons[0]!.title).first()).toBeVisible();
   await ap.locator('#splash').waitFor({ state: 'detached' }).catch(() => {});
   await ap.waitForTimeout(600);
   await ap.locator('section[aria-labelledby="insights-h"]').screenshot({ path: 'test-results/admin-insights.png' });

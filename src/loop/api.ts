@@ -168,7 +168,7 @@ export const askForReset = (b: { username: string; contact: string }) => postJSO
 export const checkResetLink = (token: string) => postJSON<{ username: string; name: string }>('/api/auth/reset/check', { token });
 export const resetWithLink = (b: { token: string; password: string }) => postJSON<Reset>('/api/auth/reset/link', b);
 /** What py-tutor calls them. */
-export const saveName = async (name: string) => (await postJSON<{ user: Account }>('/api/account/name', { name })).user;
+export const saveName = async (name: string) => (await inTurn(() => postJSON<{ user: Account }>('/api/account/name', { name }))).user;
 /** A square JPEG as a data URL, or null to take the picture off. */
 export const savePicture = async (picture: string | null) => (await postJSON<{ user: Account }>('/api/account/picture', { jpeg: picture && picture.slice(picture.indexOf(',') + 1) })).user;
 /** Signed in: a new password, or (without one) just a new recovery code. */
@@ -199,9 +199,21 @@ export const friendNudge = (id: string, day: string) => postJSON<{ ok: true }>(`
 
 export const signIn = (b: { username: string; password: string }) => postJSON<{ user: Account }>('/api/auth/login', b);
 /** "What's new" was shown: remember it on the account so no other device shows it again. */
-export const newsSeen = (id: string) => postJSON<{ user: Account }>('/api/news/seen', { id });
-export const tourDone = (screen: 'intro' | 'home' | 'lesson') => postJSON<{ user: Account }>('/api/tour/seen', { screen });
-export const tourReset = () => postJSON<{ user: Account }>('/api/tour/reset');
+export const newsSeen = (id: string) => inTurn(() => postJSON<{ user: Account }>('/api/news/seen', { id }));
+export const tourDone = (screen: 'intro' | 'home' | 'lesson') => inTurn(() => postJSON<{ user: Account }>('/api/tour/seen', { screen }));
+export const tourReset = () => inTurn(() => postJSON<{ user: Account }>('/api/tour/reset'));
+
+/**
+ * Small saves to the account, one after another. The server reads the account, changes one thing and writes it back, so
+ * two at the same moment (the intro and the first tour ending together) could each undo the other. One that is stuck
+ * holds the next up for a few seconds at most.
+ */
+let turn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(save: () => Promise<T>): Promise<T> {
+  const mine = turn.then(save);
+  turn = Promise.race([mine.catch(() => undefined), new Promise((r) => setTimeout(r, 8000))]);
+  return mine;
+}
 
 // ---------- feedback ----------
 export type FeedbackKind = 'bug' | 'idea' | 'other';

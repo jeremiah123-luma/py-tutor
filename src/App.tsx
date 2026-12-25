@@ -204,6 +204,7 @@ export default function App() {
   const [connectGoogle, setConnectGoogle] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [nameOpen, setNameOpen] = useState(false);
+  const [homeKey, setHomeKey] = useState(0); // a new key reopens Home on the view What's new asked for
   /** Opened from a "pick a new password" link: that page comes first, signed in or not. */
   const [resetLink, setResetLink] = useState(openedWith.reset);
   const [linking, setLinking] = useState(false);
@@ -1062,6 +1063,7 @@ export default function App() {
       {screen === 'home' && (
         <Reveal key={`home-${visit}`}>
         <HomeScreen
+          key={homeKey}
           name={account?.name}
           touring={tourScreen === 'home'}
           returning={returning}
@@ -1637,22 +1639,29 @@ export default function App() {
         open={newsOpen}
         onClose={() => setNewsOpen(false)}
         onGo={(to) => {
+          if (to !== 'name' && testRunning() && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
           setNewsOpen(false);
           setFeedbackOpen(false);
           track('news:go', to);
           stopEverything();
-          const lesson = (id: ConceptId, i: number, step: 'define' | 'doit' | 'quiz') => startLesson(id, i).goTo(step);
-          if (to === 'exam') newDrill();
-          else if (to === 'cheat') {
-            setCheatRestore(false);
-            setScreen('cheat');
-          } else if (to === 'exceptions') lesson('exceptions', 0, 'define');
-          else if (to === 'terms') {
-            // the slide that uses "view" (Looping through a dictionary, slide 8)
-            const i = Math.max(0, conceptMap.dictionaries!.lessons.findIndex((l) => l.title === 'Looping through a dictionary'));
-            setProgress(withSlide(progressRef.current, 'dictionaries', conceptMap.dictionaries!.lessons[i]!.subskill, 7));
-            lesson('dictionaries', i, 'define');
-          } else lesson('dictionaries', 0, to === 'quiz' ? 'quiz' : to === 'tryit' ? 'doit' : 'define');
+          if (to === 'part') openBite('dictionaries', 0, 1);
+          else if (to === 'game') {
+            // before version 1.0 there is no game to play yet: the profile shows what each version takes
+            const v = version(progressRef.current, CONCEPTS).major;
+            if (v) playGame(v, goHome);
+            else openProfile();
+          }
+          else if (to === 'profile') openProfile();
+          else if (to === 'name') setNameOpen(true);
+          else {
+            try {
+              localStorage.setItem('py-tutor.home.view', 'overview');
+            } catch {
+              /* storage blocked: Home opens on the path, and Overview is one tap away */
+            }
+            goHome();
+            setHomeKey((n) => n + 1);
+          }
         }}
       />
 

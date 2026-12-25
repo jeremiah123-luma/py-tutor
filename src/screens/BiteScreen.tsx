@@ -1,7 +1,7 @@
 // A short lesson: part 1 or part 3 of a lesson, about five minutes. On a laptop each screen is two halves, the words (and
 // anything to tap) on the left and the code or the moving picture on the right; on a phone they stack. A miss is amber,
 // never red, costs nothing, and comes back once at the end of the part.
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Settling, useSettling } from '../ui/settle';
 import { notLoaded } from '../runtime/runner';
 import { PipSpot } from '../pip/PipSpot';
@@ -23,11 +23,13 @@ import { useMarks } from '../ui/marks';
 import { Pip, type PipPose } from '../ui/Pip';
 import { SideTutor } from '../ui/SideTutor';
 import { rich } from '../ui/SlideDeck';
+import { toSlides } from '../ui/slides';
 import { Week } from '../ui/Week';
 import { nextMilestone, PTS } from '../loop/points';
 import { SnowRow, YourCode } from '../moments/YourCode';
 import { lessonArt, type LessonArt as Art } from '../curriculum/art';
 import { sceneFor } from '../curriculum/scenes';
+import { termsBySlide, type Term } from '../curriculum/glossary';
 import { guessFor, STOPS } from '../curriculum/guesses';
 import { ScenePlayer } from '../ui/Scene';
 
@@ -89,6 +91,12 @@ export function BiteScreen(p: BiteProps) {
   const score = useRef({ firstTry: p.kept?.firstTry ?? 0, of: p.kept?.of ?? 0, start: Date.now() - (p.kept?.seconds ?? 0) * 1000, clean: p.kept?.clean ?? ([] as string[]) });
   const [done, setDone] = useState<PartScore | null>(null);
   const item = items[at];
+  // a word a line uses without saying what it is: its meaning goes right under that line (once per topic)
+  const terms = useMemo(() => {
+    const slides = toSlides(lesson.define), i = p.concept.lessons.findIndex((l) => l.subskill === lesson.subskill);
+    const found = termsBySlide(p.concept.id, slides, p.concept.lessons.slice(0, Math.max(0, i)).flatMap((l) => toSlides(l.define)));
+    return new Map(slides.map((t, k) => [t, found[k]!]));
+  }, [lesson, p.concept]);
   const screen = useHeadingFocus<HTMLElement>(at);
 
   const settling = useSettling(`${at}:${verdict ? 1 : 0}`);
@@ -261,7 +269,7 @@ export function BiteScreen(p: BiteProps) {
               }}
             />
           )}
-          {item.kind === 'learn' && <Learn item={item} lesson={lesson} art={lessonArt(p.concept.id, lesson.subskill)} files={p.files} run={p.run} onNext={next} />}
+          {item.kind === 'learn' && <Learn item={item} terms={terms} lesson={lesson} art={lessonArt(p.concept.id, lesson.subskill)} files={p.files} run={p.run} onNext={next} />}
           {item.kind === 'read' && <Read lesson={lesson} notes={item.notes} files={p.files} onNext={next} />}
           {item.kind === 'question' && (
             <Question
@@ -505,7 +513,17 @@ const Key = ({ n }: { n: number }) => (
 const ABOUT = { idea: 'The idea', syntax: 'How you write it', catch: 'Watch out' } as const;
 
 /** A few lines of the lesson, beside the picture that acts them out, the example ready to run, or the lesson's art. */
-function Learn({ item, lesson, art, files, run, onNext }: { item: Extract<BiteItem, { kind: 'learn' }>; lesson: Lesson; art: Art | null; files?: Record<string, string>; run: BiteProps['run']; onNext: () => void }) {
+/** What a word means, under the line that uses it. */
+function Meaning({ of }: { of?: Term[] }) {
+  return of?.map((t) => (
+    <p key={t.term} className="term-pill">
+      <span className="term-word">{t.term}</span>
+      <span>{rich(t.means)}</span>
+    </p>
+  ));
+}
+
+function Learn({ item, terms, lesson, art, files, run, onNext }: { item: Extract<BiteItem, { kind: 'learn' }>; terms: Map<string, Term[]>; lesson: Lesson; art: Art | null; files?: Record<string, string>; run: BiteProps['run']; onNext: () => void }) {
   const [lead, ...rest] = item.texts;
   const idea = item.about === 'idea';
   return (
@@ -522,10 +540,12 @@ function Learn({ item, lesson, art, files, run, onNext }: { item: Extract<BiteIt
             {idea ? (
               <>
                 <h1 className="font-voice text-[1.5rem] leading-[1.22] font-medium text-pretty lg:text-[2.25rem] lg:leading-[1.18]">{rich(lead!)}</h1>
+                <Meaning of={terms.get(lead!)} />
                 {rest.map((t) => (
-                  <p key={t} className="text-[1.0625rem] leading-relaxed text-pretty text-ink-2 lg:text-xl lg:leading-relaxed">
-                    {rich(t)}
-                  </p>
+                  <Fragment key={t}>
+                    <p className="text-[1.0625rem] leading-relaxed text-pretty text-ink-2 lg:text-xl lg:leading-relaxed">{rich(t)}</p>
+                    <Meaning of={terms.get(t)} />
+                  </Fragment>
                 ))}
               </>
             ) : (
@@ -533,6 +553,7 @@ function Learn({ item, lesson, art, files, run, onNext }: { item: Extract<BiteIt
                 {item.texts.map((t) => (
                   <li key={t} className="border-l-2 border-accent/50 pl-4 text-[1.0625rem] leading-[1.55] text-pretty lg:pl-6 lg:text-xl lg:leading-relaxed">
                     {rich(t)}
+                    {!!terms.get(t)?.length && <div className="mt-3"><Meaning of={terms.get(t)} /></div>}
                   </li>
                 ))}
               </ul>
