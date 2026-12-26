@@ -31,9 +31,11 @@ export function TopBar({ crumbs = [], right, onHome, pickerNames }: { crumbs?: s
           <span className="truncate">{c}</span>
         </span>
       ))}
-      <div data-tour="profile" className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         {right}
-        <ProfileMenu />
+        <div data-tour="profile">
+          <ProfileMenu />
+        </div>
       </div>
     </div>
   );

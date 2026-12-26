@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { extraSets } from '../../src/curriculum/extra-practice';
 import { signInApi, skipTour } from './account';
 
-test('missed and starred questions come back in Review', async ({ page }) => {
+test('missed and starred questions come back in Review', async ({ page }, info) => {
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));
   await skipTour(page);
   await signInApi(page);
@@ -36,6 +36,7 @@ test('missed and starred questions come back in Review', async ({ page }) => {
   await page.getByRole('button', { name: 'All sets' }).click();
   await page.getByRole('button', { name: 'Back to home' }).click();
   const review = page.getByRole('button', { name: /^Review 1 question you missed or starred/ });
+  if (info.project.name !== 'laptop') await page.getByRole('button', { name: /^Today: streak/ }).click();
   await review.click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByText('1 of 1', { exact: true })).toBeVisible();

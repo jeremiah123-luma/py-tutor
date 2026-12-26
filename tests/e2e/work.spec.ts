@@ -149,7 +149,7 @@ test('stop an answer, send a message again, edit it, copy it, and paste from any
     n++;
     const body = route.request().postDataJSON();
     asks.push(body);
-    if (n === 1) await new Promise((r) => setTimeout(r, 4000)); // slow enough to press Stop
+    if (n === 1) await new Promise((r) => setTimeout(r, 30_000)); // slow enough to press Stop, on a busy machine too
     await route.fulfill({ status: 200, contentType: 'text/plain', body: `Answer ${n} to: ${body.learnerText}. Use \`capitals["France"]\` here.\n${SEP}${JSON.stringify({ verdict: 'partial', nailed: ['Used dict[key] = value shape'], fix: ['Key must match case: "Ana"', 'Read the old value with `scores["Ana"]`'], highlightLines: [], next: 'stay' })}` }).catch(() => {});
   });
   await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: null }) : r.fulfill({ json: { ok: true } })));

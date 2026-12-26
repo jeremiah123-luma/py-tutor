@@ -1,6 +1,6 @@
 // Today, beside the path: the streak and its goal, the day's quest, their version and its game, friends, and the reminder. On a phone it is a flame
 // in the top bar that opens them, so the path starts right under Continue.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { PipSpot } from '../pip/PipSpot';
 import { Bell, Check, ChevronRight, Flame, Hand, Play, RotateCcw, Snowflake, Star, Target, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
@@ -47,6 +47,18 @@ const Bar = ({ have, of }: { have: number; of: number }) => (
   </span>
 );
 
+const WIDE = '(min-width: 1024px)';
+/** Room for the column beside the path. */
+const useWide = () =>
+  useSyncExternalStore(
+    (f) => {
+      const m = matchMedia(WIDE);
+      m.addEventListener('change', f);
+      return () => m.removeEventListener('change', f);
+    },
+    () => matchMedia(WIDE).matches,
+  );
+
 interface TodayProps {
   t: TodayInfo;
   /** nothing done yet: only the streak shows */
@@ -59,8 +71,10 @@ interface TodayProps {
 
 /** Beside the path on a laptop. A phone has TodayButton in the top bar instead, so the path starts right under Continue. */
 export function Today(p: TodayProps) {
+  // only one of the two is ever there: hidden with styles alone, both would ask about a friend's link
+  if (!useWide()) return null;
   return (
-    <aside data-tour="home-daily" aria-label="Today" className="hidden lg:sticky lg:top-[calc(7.75rem+env(safe-area-inset-top))] lg:order-last lg:block lg:self-start">
+    <aside data-tour="home-daily" aria-label="Today" className="sticky top-[calc(7.75rem+env(safe-area-inset-top))] order-last self-start">
       <TodayCards {...p} />
     </aside>
   );
@@ -69,16 +83,17 @@ export function Today(p: TodayProps) {
 /** The streak in a phone's top bar. Tapping it opens everything about today. */
 export function TodayButton(p: TodayProps) {
   // a friend's link opens it by itself: that is where the question about starting a streak is
-  const [open, setOpen] = useState(() => !!friendLink() && matchMedia('(max-width: 1023px)').matches);
-  const { t } = p;
+  const [open, setOpen] = useState(() => !!friendLink());
+  const wide = useWide(), { t } = p;
   /** Whatever a card opens takes the sheet's place. */
   const leave = (then?: () => void) => () => {
     setOpen(false);
     then?.();
   };
+  if (wide) return null;
   return (
     <>
-      <button type="button" data-tour="home-daily" aria-label={`Today: streak ${t.streak}${t.doneToday ? ', done today' : ''}`} onClick={() => setOpen(true)} className="press flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.9375rem] font-semibold lg:hidden">
+      <button type="button" data-tour="home-daily" aria-label={`Today: streak ${t.streak}${t.doneToday ? ', done today' : ''}`} onClick={() => setOpen(true)} className="press flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.9375rem] font-semibold">
         <Flame className={`size-5 ${t.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={2} aria-hidden="true" />
         <span className="tnum">{t.streak}</span>
       </button>

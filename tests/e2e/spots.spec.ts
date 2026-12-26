@@ -49,8 +49,7 @@ test('on Home: a reminder and a friend’s invitation', async ({ page }, info) =
   await expect(page.getByRole('heading', { name: 'Start a streak with Maya?' })).toBeVisible();
   await pip(page, 'five', 'five', info.project.name);
   await page.getByRole('button', { name: 'Not now' }).click();
-  const today = page.getByRole('button', { name: /^Today:/ }); // folded to one row on a phone
-  if (await today.isVisible()) await today.click();
+  // a phone has the same cards in the sheet the link opened
   await page.getByRole('button', { name: 'Remind me each day' }).click();
   await pip(page, 'bell', 'bell', info.project.name);
 });

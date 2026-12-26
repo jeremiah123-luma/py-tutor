@@ -6,7 +6,7 @@ import type { TourStep } from './types';
  * shown centered.
  */
 export const TOUR_STEPS: TourStep[] = [
-  // Home: three cards, then they are in
+  // Home: five short cards, one for each place on the page, then they are in
   {
     id: 'home-welcome',
     screen: 'home',
@@ -28,7 +28,23 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'home-daily',
     placement: 'bottom',
     title: 'A few minutes a day',
-    body: 'Finish one part on any day and your streak grows. Life happens, so one missed day a week is forgiven.',
+    body: 'One part grows your streak, and one missed day a week is forgiven. After your first part, points, a daily quest and streaks with friends show up here too.',
+  },
+  {
+    id: 'home-sections',
+    screen: 'home',
+    target: 'home-sections',
+    placement: 'bottom',
+    title: 'Practice anything',
+    body: 'Want extra? In Overview, name what you want to practice and I’ll write you a problem on it. Practice tests, the cheat sheet and Visualize are up here too.',
+  },
+  {
+    id: 'home-profile',
+    screen: 'home',
+    target: 'profile',
+    placement: 'bottom',
+    title: 'You and me',
+    body: 'Your profile has your name and picture, the outfits I get when you finish units, and a game that grows with every version you reach.',
   },
 
   // Lesson (the first time they reach Try it)
@@ -54,7 +70,7 @@ export const TOUR_STEPS: TourStep[] = [
     target: 'lesson-check',
     placement: 'bottom',
     title: 'Check it',
-    body: 'Check runs real tests in your browser and is always free. Pass them and this part is done.',
+    body: 'Check runs real tests in your browser and is always free. Pass them and this part is done. Star a problem to redo it another day.',
   },
   {
     id: 'lesson-hint',

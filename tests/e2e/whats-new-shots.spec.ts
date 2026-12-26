@@ -30,8 +30,8 @@ async function snap(page: Page, name: string, around: Locator, w: number, at?: {
   await page.screenshot({ path: `public/whats-new/${name}.jpg`, type: 'jpeg', quality: 84, clip: { x, y, width: w, height: h } });
 }
 
-async function home(page: Page) {
-  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { ...saved, updatedAt: Date.now() } }) : r.fulfill({ json: { ok: true } })));
+async function home(page: Page, was: object = saved) {
+  await page.route('**/api/progress', (r) => (r.request().method() === 'GET' ? r.fulfill({ json: { ...was, updatedAt: Date.now() } }) : r.fulfill({ json: { ok: true } })));
   await page.route('**/api/friends?*', (r) => r.fulfill({ json: { friends: ['Maya', 'Leo'].map((name, i) => ({ id: `f${i}`, name, streak: 4 - i, today: !i, nudged: false, nudgedMe: false })) } }));
   await skipTour(page);
   await signInApi(page);
@@ -91,4 +91,33 @@ test('name and picture', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Your profile' }).click();
   await page.getByRole('button', { name: 'Change your name and picture' }).click();
   await snap(page, 'name', page.getByRole('dialog', { name: 'Name and picture' }), 700);
+});
+
+test('what a word means, in a lesson', async ({ page }) => {
+  test.setTimeout(240_000);
+  // up to "view", in Looping through a dictionary
+  const all = conceptOrder.flatMap((id) => concepts[id]!.lessons.map((l) => `${id}/${l.subskill}`)), at = all.indexOf('dictionaries/loop-items');
+  await home(page, { ...saved, parts: Object.fromEntries(all.slice(0, at).map((k) => [k, 3])), last: { concept: 'dictionaries', subskill: 'loop-items', step: 'define' } });
+  await page.locator('[data-tour="home-continue"]').click();
+  const word = page.locator('.term-pill').first(), skip = page.getByRole('button', { name: 'Skip this question' }), on = page.getByRole('button', { name: 'Continue', exact: true });
+  for (let i = 0; i < 12; i++) {
+    await skip.or(on).or(word).first().waitFor();
+    if (await word.count()) break;
+    await ((await skip.count()) ? skip : on).click();
+    await page.waitForTimeout(700);
+  }
+  await expect(word).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'test-results/whats-new-help-full.png' });
+  await snap(page, 'help', word, 650, { x: -150, y: -195 });
+});
+
+test('a lesson left half done', async ({ page }) => {
+  const [a, b] = [concepts[conceptOrder[0]!]!, concepts[conceptOrder[2]!]!];
+  const at = (c: number, l: number) => `${conceptOrder[c]}/${concepts[conceptOrder[c]!]!.lessons[l]!.subskill}`;
+  await home(page, { ...saved, parts: { [at(0, 0)]: 3, [at(0, 1)]: 1, [at(2, 0)]: 1 }, last: { concept: conceptOrder[2], subskill: b.lessons[0]!.subskill, step: 'define' } });
+  const left = page.getByRole('button', { name: `Finish what you left: ${a.lessons[1]!.title}` });
+  await expect(left).toBeVisible();
+  await page.screenshot({ path: 'test-results/whats-new-back-full.png' });
+  await snap(page, 'back', left, 570, { x: -40, y: -228 });
 });

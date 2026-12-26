@@ -36,12 +36,12 @@ export const NEWS: {
   earlier: string;
   items: NewsItem[];
 } = {
-  id: '2026-12-pip',
+  id: '2026-12-pip-2',
   released: RELEASED,
   title: 'What’s new 🤔',
   headline: 'Meet Pip, your new tutor',
   summary: 'Short lessons, one path through the course, streaks with friends, and a game that grows as you learn.',
-  fresh: 6,
+  fresh: 8,
   earlier: 'In case you missed it',
   items: [
     {
@@ -66,7 +66,7 @@ export const NEWS: {
       id: 'friends',
       title: 'Streaks with friends, points and quests',
       body: 'Keep a streak going with a friend, earn points for every part, and finish a small quest each day.',
-      how: 'On Home, tap Invite a friend and send them the link. On a phone, tap your streak first.',
+      how: 'It’s all beside your path on Home. On a phone, tap the flame at the top.',
       image: '/whats-new/friends.jpg',
       alt: 'Today’s quest and two friend streaks on Home',
     },
@@ -96,6 +96,22 @@ export const NEWS: {
       image: '/whats-new/name.jpg',
       alt: 'The Name and picture sheet',
       go: { to: 'name', label: 'Change yours' },
+    },
+    {
+      id: 'help',
+      title: 'Better help when you’re stuck',
+      body: 'A failed check says what went wrong, and Pip goes through your own lines with you. New words in a lesson come with their meaning.',
+      how: 'Ask Pip in the chat, or tap Hint while you write code.',
+      image: '/whats-new/help.jpg',
+      alt: 'A lesson with the meaning of a new word under the line that uses it',
+    },
+    {
+      id: 'back',
+      title: 'Pick up where you left off',
+      body: 'A lesson you left half done waits right under Continue. A daily reminder can bring you back, too.',
+      how: 'For reminders, tap Remind me each day on Home. On a phone, tap the flame first.',
+      image: '/whats-new/back.jpg',
+      alt: 'Home, with a half-done lesson waiting under Continue',
     },
   ],
 };

@@ -22,8 +22,7 @@ test('a friend link starts a streak, and a nudge reaches the other side', async 
   await page.goto(`/#friend=${token}`);
   await page.getByRole('button', { name: 'Start it' }).click();
   await expect(page.getByText(/have a streak now/)).toBeVisible();
-  const fold = page.getByRole('button', { name: /^Today: streak/ });
-  if (await fold.isVisible()) await fold.click();
+  // on a phone the link opened Today by itself, so the friend is already on screen
   const friends = page.getByRole('region', { name: 'Friends' });
   await friends.getByRole('button', { name: 'Nudge' }).click();
   await expect(friends.getByRole('button', { name: 'Nudged' })).toBeDisabled();
