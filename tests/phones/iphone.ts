@@ -439,6 +439,9 @@ try {
   for (let i = 1; WALK === 'tabs'; i++) {
     try {
       await localIn();
+      await d.url(LOCAL);
+      await wait(4000);
+      await closeTips();
       break;
     } catch (e) {
       // the simulator's first page can take minutes to answer

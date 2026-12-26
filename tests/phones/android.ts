@@ -46,6 +46,7 @@ export const test = base.extend({
         if (!typing) await this.tap(o);
         else
           await this.tap({ ...o, timeout: 5000 }).catch(async () => {
+            if (!(await lost())) return; // it did go through, the page was only slow to say so
             await this.page().evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
             await this.page().waitForTimeout(1200);
             await this.tap(o);

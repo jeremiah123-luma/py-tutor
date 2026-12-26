@@ -10,8 +10,10 @@ export function settleAt(place: () => boolean): () => void {
     theirs.forEach((k) => window.removeEventListener(k, stop));
   };
   const look = () => {
-    still = place() ? still + 1 : 0;
     const spent = performance.now() - from;
+    // while it opens, the screen is a fixed box of its own (pageTransition): scrolling inside that is lost when it ends
+    const opening = [...document.querySelectorAll<HTMLElement>('[data-screen]')].some((s) => s.style.position === 'fixed' && !s.inert);
+    still = !opening && place() ? still + 1 : 0;
     if ((still > 3 && spent > 1500) || spent > 10_000) stop();
   };
   const timer = window.setInterval(look, 120);
