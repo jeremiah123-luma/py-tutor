@@ -146,8 +146,13 @@ async function measure() {
   off = { key, x: 200 - hit[0]!, y: 330 - hit[1]! };
 }
 async function tap(s: Spot, ms = 20_000) {
-  await see(s, ms);
-  await wait(450); // let it stop moving
+  let was = await see(s, ms);
+  for (let i = 0; i < 12; i++) {
+    await wait(300); // let it stop moving
+    const now = await see(s);
+    if (Math.abs(now.y - was.y) < 1 && Math.abs(now.x - was.x) < 1) break;
+    was = now;
+  }
   await measure();
   const b = await see(s);
   await d.execute('mobile: tap', { x: Math.round(b.x + off.x), y: Math.round(b.y + off.y) });
@@ -190,6 +195,12 @@ async function play(items: BiteItem[]) {
     } else if (item.kind === 'learn' || item.kind === 'read') {
       if (item.kind === 'learn' && item.about === 'syntax') {
         await tap(B('Run it'));
+        await wait(1500);
+        if (await box(B('Run it'), false)) {
+          console.log('  Run it needed a second tap');
+          await shot('run-second-tap');
+          await tap(B('Run it'));
+        }
         await see({ css: '[aria-label="What it printed"]' }, 90_000);
         await shot('python-ran-in-the-lesson');
       }
@@ -430,7 +441,7 @@ try {
     await wait(2500);
     await closeTips();
     await shot('live-home');
-    await tap({ css: '[aria-label="Ask Pip"]' });
+    await tap({ css: '#ask' });
     await type('Why does print("a" + 1) give me an error?');
     await shot('live-ask');
     const before = (await text()).length;
@@ -465,7 +476,7 @@ try {
       await press(['Share', 'ShareButton']);
       await shot('share-sheet');
       for (let i = 0; i < 4 && !(await some('label == "Add to Home Screen" AND visible == 1')); i++) {
-        const more = await some('label IN {"View More", "More"} AND visible == 1');
+        const more = await some('label == "View More" AND visible == 1');
         if (more) await more.click();
         else await d.execute('mobile: swipe', { direction: 'up' });
         await wait(1200);

@@ -22,12 +22,13 @@ export const test = base.extend({
     if (!proto.phone) {
       proto.phone = true;
       proto.click = async function (this: Locator, o?: { timeout?: number }) {
-        // with the keyboard up the page is shifted on the glass, and Playwright can aim at the wrong spot: then put it away first
-        const up = await this.page().evaluate(() => visualViewport!.height < innerHeight - 100 || visualViewport!.offsetTop > 0);
-        if (!up) return this.tap(o);
+        // with the keyboard up the page is shifted on the glass, and Playwright can aim at the wrong spot (it checks before
+        // it presses, so nothing wrong gets pressed): then put the keyboard away, as a thumb would, and press
+        const typing = await this.page().evaluate(() => !!document.activeElement?.matches('input, textarea, [contenteditable="true"]'));
+        if (!typing) return this.tap(o);
         await this.tap({ ...o, timeout: 5000 }).catch(async () => {
           await this.page().evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-          await this.page().waitForTimeout(700);
+          await this.page().waitForTimeout(1200);
           await this.tap(o);
         });
       };
@@ -47,7 +48,7 @@ export const test = base.extend({
   page: async ({ context }, use) => {
     const page: Page = context.pages()[0] ?? (await context.newPage());
     page.setDefaultTimeout(45_000);
-    const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    const size = await page.evaluate(() => ({ width: screen.width, height: Math.round((innerHeight * screen.width) / innerWidth) }));
     page.viewportSize = () => size; // the phone's own, which Playwright doesn't know
     await use(page);
   },

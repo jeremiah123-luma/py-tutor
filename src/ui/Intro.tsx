@@ -79,8 +79,17 @@ export function Intro({ onDone, asked = false }: { onDone: () => void; asked?: b
     sound.end(0.3);
     closed.current = true;
     const a = el?.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
-    if (a) a.onfinish = () => done.current();
-    else done.current();
+    if (!a) return done.current();
+    // a phone too busy to draw the fade still gets out: whichever comes first
+    let left = false;
+    const leave = () => {
+      if (left) return;
+      left = true;
+      clearTimeout(late);
+      done.current();
+    };
+    const late = setTimeout(leave, 400);
+    a.onfinish = leave;
   }, [sound]);
 
   useEffect(() => {
