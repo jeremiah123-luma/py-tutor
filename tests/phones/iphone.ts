@@ -40,6 +40,17 @@ async function native<T>(f: () => Promise<T>): Promise<T> {
     if (web) await d.switchContext(web);
   }
 }
+/** Safari's own tips cover the whole page until they are closed. */
+const closeTips = () =>
+  native(async () => {
+    for (let i = 0; i < 4; i++) {
+      const tip = (await d.$$('-ios predicate string:name == "PopoverDismissRegion"').getElements())[0];
+      if (!tip) return;
+      const x = (await d.$$('-ios predicate string:name == "xmark.circle.fill" AND visible == 1').getElements())[0];
+      await (x ?? tip).click();
+      await wait(1000);
+    }
+  });
 async function findWeb() {
   for (let i = 0; i < 30; i++) {
     const c = ((await d.getContexts()) as string[]).filter((x) => String(x).startsWith('WEBVIEW'));
@@ -103,6 +114,7 @@ let off = { key: '', x: 0, y: 0 };
 async function measure() {
   const key = (await d.execute(() => [innerWidth, innerHeight, visualViewport!.height, Math.round(visualViewport!.offsetTop)].join())) as string;
   if (off.key === key) return;
+  await closeTips();
   await d.execute(() => {
     const w = window as unknown as { __hit?: number[] | null };
     w.__hit = null;
@@ -229,9 +241,12 @@ try {
   await step('Opens in Safari, and the intro can be skipped', async () => {
     await d.url(LOCAL);
     await wait(3000);
+    await see(B(/^(Skip intro|Try a lesson, no account)$/), 60_000);
+    await wait(4000);
+    await closeTips();
     await shot('intro');
-    await tap(B('Skip intro'));
-    await see(B('Try a lesson, no account'));
+    if (await box(B('Skip intro'), false)) await tap(B('Skip intro'));
+    await see(B('Try a lesson, no account'), 40_000);
     await wait(1200);
     await shot('front-page');
     const w = await wide();
@@ -259,11 +274,11 @@ try {
   await step('Create an account and save the recovery code', async () => {
     await tap(B('Save my streak'));
     await read('Keep it going, Jojo!');
-    await tap({ css: 'input[autocomplete="username"], input[name="username"], input' });
+    await tap({ css: 'input[name="username"]' });
     await type(user);
-    const got = await value('input[autocomplete="username"], input[name="username"], input');
+    const got = await value('input[name="username"]');
     if (got.toLowerCase() !== user) throw new Error(`the username box says ${got}`);
-    await tap({ css: 'input[type=password]' });
+    await tap({ css: 'input[name="password"]' });
     await type('e2e-local-password');
     await shot('signup');
     await tap(B('Create account', 0));
@@ -398,12 +413,13 @@ try {
     await d.url(LIVE);
     await see({ css: '[data-tour="home-continue"]' }, 40_000);
     await wait(2500);
+    await closeTips();
     await shot('live-home');
-    await tap({ css: 'textarea' });
+    await tap({ css: '[aria-label="Ask Pip"]' });
     await type('Why does print("a" + 1) give me an error?');
     await shot('live-ask');
     const before = (await text()).length;
-    await tap(B(/^(Send|Ask)/));
+    await tap(B('Ask'));
     await wait(20_000);
     const t = await text();
     await shot('live-answer');

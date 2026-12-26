@@ -10,7 +10,7 @@ export const test = base.extend({
     const [device] = await android.devices();
     if (!device) throw new Error('no Android device');
     device.setDefaultTimeout(60_000);
-    const context = await device.launchBrowser({ baseURL, viewport: null, acceptDownloads: false, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check'] });
+    const context = await device.launchBrowser({ baseURL, viewport: null, hasTouch: true, acceptDownloads: false, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check'] });
     // one Chrome for every test: start each one as a phone that has never been here
     const first = context.pages()[0] ?? (await context.newPage());
     const cdp = await context.newCDPSession(first);

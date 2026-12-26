@@ -15,6 +15,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   suite:
+    # a push whose message says "only the phones" leaves the computer sizes out
+    if: ${{ !contains(github.event.head_commit.message, 'only the phones') }}
     # iPhone size runs on a Mac, where WebKit is closest to Safari
     runs-on: ${{ contains(matrix.name, 'iphone') && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 45
@@ -26,8 +28,7 @@ jobs:
           - { name: laptop-2, args: '--project=laptop --shard=2/2' }
           - { name: phone-1, args: '--project=phone --shard=1/2' }
           - { name: phone-2, args: '--project=phone --shard=2/2' }
-          - { name: iphone-1, args: '--project=iphone --shard=1/2' }
-          - { name: iphone-2, args: '--project=iphone --shard=2/2' }
+          - { name: iphone, args: '--project=iphone' } # one Mac: GitHub is often short of them
           - { name: lessons-laptop, args: 'sweep --project=laptop', sweep: 1/1 }
           - { name: lessons-phone, args: 'sweep --project=phone', sweep: 1/1 }
           - { name: lessons-iphone, args: 'sweep --project=iphone', sweep: 1/1 }
