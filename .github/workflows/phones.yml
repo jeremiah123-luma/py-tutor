@@ -54,6 +54,10 @@ jobs:
   iphone:
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { walk: [lesson, tabs, live] }
+    env: { WALK: '${{ matrix.walk }}' }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -76,22 +80,20 @@ jobs:
       - name: A student's first day
         run: |
           xcrun simctl bootstatus "$UDID" -b | tail -1
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force phone.mov & V=$!
           npx --prefix ~/appium esbuild --version > /dev/null 2>&1 || true
           ~/appium/node_modules/.bin/esbuild tests/phones/iphone.ts --bundle --platform=node --format=esm --external:webdriverio --outfile=$HOME/appium/iphone.mjs --log-level=warning
           R=0; node ~/appium/iphone.mjs || R=$?
-          kill -INT $V; wait $V || true
-          mkdir -p phone-results; mv phone.mov phone-results/ || true; tail -400 ~/appium/appium.log > phone-results/appium.log; exit $R
+          mkdir -p phone-results; tail -400 ~/appium/appium.log > phone-results/appium.log; exit $R
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: iphone, path: phone-results, retention-days: 14 }
+        with: { name: 'iphone-${{ matrix.walk }}', path: phone-results, retention-days: 14 }
 
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3, 4] }
+      matrix: { shard: [1, 2, 3, 4, 5, 6] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -117,7 +119,7 @@ jobs:
           # or Chrome covers the page to ask about notifications
           adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
           adb shell dumpsys package com.android.chrome | grep versionName | head -1
-      - run: npx playwright test -c playwright.android.config.ts --shard=${{ matrix.shard }}/4
+      - run: npx playwright test -c playwright.android.config.ts --shard=${{ matrix.shard }}/6
         env: { E2E_WHO: 'android-${{ matrix.shard }}' }
       - uses: actions/upload-artifact@v7
         if: always()

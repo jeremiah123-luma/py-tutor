@@ -18,7 +18,11 @@ let d: Browser, web = '', n = 0;
 async function shot(name: string) {
   await d.saveScreenshot(`${OUT}/${String(++n).padStart(2, '0')}-${name}.png`).catch(() => {});
 }
+/** The day is split over phones that run at the same time: WALK=lesson, tabs or live (none: all of it). */
+const WALK = process.env.WALK ?? '';
+let part = 'lesson';
 async function step(name: string, f: () => Promise<string | void>) {
+  if (WALK && WALK !== part) return;
   const t = Date.now();
   let ok = true, note = '';
   try {
@@ -230,6 +234,27 @@ async function play(items: BiteItem[]) {
   }
 }
 
+/** Sign in the way the page does, without the form (the form has its own step). */
+async function signIn(how: 'login' | 'signup', username = 'e2e-bot') {
+  await d.execute((how, username) => {
+    const w = window as unknown as { __in?: number }, done = (n: number) => void (w.__in = n);
+    localStorage.setItem('py-tutor.tour.skip-all', '1');
+    fetch(`/api/auth/${how}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Jojo', username, password: 'e2e-local-password' }) }).then((r) => done(r.status), () => done(0));
+  }, how, username);
+  for (let i = 0; i < 40; i++) {
+    await wait(500);
+    const st = (await d.execute(() => (window as unknown as { __in?: number }).__in ?? null)) as number | null;
+    if (st != null) return st;
+  }
+  return null;
+}
+async function localIn() {
+  await d.url(LOCAL);
+  await wait(2500);
+  const st = await signIn('signup', user);
+  if (st !== 200 && st !== 201) throw new Error(`signing up answered ${st}`);
+}
+
 const start = () => remote({
   hostname: '127.0.0.1',
   port: 4723,
@@ -398,6 +423,8 @@ try {
     await shot('dress-pip');
     if ((await wide()) > 0) throw new Error('wider than the screen');
   });
+  part = 'tabs';
+  if (WALK === 'tabs') await localIn();
   await step('Overview, practice test, cheat sheet and Visualize all open', async () => {
     const bad: string[] = [];
     for (const [tab, name] of [['Overview', 'overview'], ['Practice test', 'practice-test'], ['Extra practice', 'extra-practice'], ['Cheat sheet', 'cheat-sheet'], ['Visualize', 'visualize']]) {
@@ -422,19 +449,11 @@ try {
     await wait(1500);
     if (w > 0) throw new Error(`${w}px wider than the screen`);
   });
+  part = 'live';
   await step('LIVE: sign in, get a problem wrong, and Pip helps with your own line', async () => {
     await d.url(LIVE);
     await wait(2500);
-    await d.execute(() => {
-      const w = window as unknown as { __in?: number }, done = (n: number) => void (w.__in = n);
-      localStorage.setItem('py-tutor.tour.skip-all', '1');
-      fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'e2e-bot', password: 'e2e-local-password' }) }).then((r) => done(r.status), () => done(0));
-    });
-    let st: number | null = null;
-    for (let i = 0; i < 40 && st == null; i++) {
-      await wait(500);
-      st = (await d.execute(() => (window as unknown as { __in?: number }).__in ?? null)) as number | null;
-    }
+    const st = await signIn('login');
     if (st !== 200) throw new Error(`sign-in answered ${st}`);
     await d.url(LIVE);
     await see({ css: '[data-tour="home-continue"]' }, 40_000);
