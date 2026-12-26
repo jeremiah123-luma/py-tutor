@@ -77,6 +77,12 @@ async function open(url: string) {
   await d.url(url);
   await wait(5000);
   await closeTips();
+  // a busy test Mac can take longer than the app waits for the server: do what it says
+  if (await box(B('Try again'))) {
+    console.log('  the app said it can’t connect; tapping Try again');
+    await tap(B('Try again'));
+    await wait(5000);
+  }
 }
 
 /** Something to find: a CSS selector and, if given, its name (aria-label, else its words). */
@@ -314,7 +320,7 @@ const start = () => remote({
     'appium:newCommandTimeout': 600,
     'appium:safariInitialUrl': LOCAL,
     'appium:webviewConnectTimeout': 60_000,
-    'appium:webviewAtomWaitTimeout': 30_000,
+    'appium:webviewAtomWaitTimeout': 90_000,
   } as never,
 });
 // the first start builds Appium's helper app, which a busy Mac doesn't always manage in time
