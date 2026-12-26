@@ -124,6 +124,28 @@ function TodayCards({ t, fresh, review, onReview, starred, onStarred }: TodayPro
           )}
         </section>
 
+      {/* questions and problems waiting for them: quiet lines, not more boxes */}
+      {(!!review || !!starred) && (
+        <div className="flex flex-col">
+          {!!review && (
+            <button type="button" onClick={onReview} className={waiting}>
+              <RotateCcw className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
+              <span>
+                Review <span className="tnum font-semibold">{review}</span> {review === 1 ? 'question' : 'questions'} you missed or starred
+              </span>
+            </button>
+          )}
+          {!!starred && (
+            <button type="button" onClick={onStarred} className={waiting}>
+              <Star className="size-4 shrink-0 text-[#facc15]" strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
+              <span>
+                <span className="tnum font-semibold">{starred}</span> starred to redo
+              </span>
+            </button>
+          )}
+        </div>
+      )}
+
         {!fresh && (
           <section aria-label="Daily quest" className={card}>
             <p className="flex items-center gap-2 text-sm text-ink-2">
@@ -162,27 +184,6 @@ function TodayCards({ t, fresh, review, onReview, starred, onStarred }: TodayPro
 
         <Friends quiet={fresh && !linked} />
         {!fresh && <Reminder />}
-      {/* questions and problems waiting for them: quiet lines, not more boxes */}
-      {(!!review || !!starred) && (
-        <div className="flex flex-col">
-          {!!review && (
-            <button type="button" onClick={onReview} className={waiting}>
-              <RotateCcw className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
-              <span>
-                Review <span className="tnum font-semibold">{review}</span> {review === 1 ? 'question' : 'questions'} you missed or starred
-              </span>
-            </button>
-          )}
-          {!!starred && (
-            <button type="button" onClick={onStarred} className={waiting}>
-              <Star className="size-4 shrink-0 text-[#facc15]" strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
-              <span>
-                <span className="tnum font-semibold">{starred}</span> starred to redo
-              </span>
-            </button>
-          )}
-        </div>
-      )}
     </div>
   );
 }

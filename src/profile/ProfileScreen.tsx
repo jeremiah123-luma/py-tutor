@@ -97,8 +97,7 @@ function Page(p: ProfileProps & { onDress: () => void }) {
               <div>
                 <h1>{p.name}</h1>
                 <p>
-                  @{p.username}
-                  {p.joined ? ` · joined ${new Date(p.joined).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}` : ''}
+                  @{p.username} {p.joined ? <span className="whitespace-nowrap">{`joined ${new Date(p.joined).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`}</span> : null}
                 </p>
               </div>
               <button type="button" onClick={p.onDress} className="chunky pf-dress">
