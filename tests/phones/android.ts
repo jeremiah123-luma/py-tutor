@@ -33,6 +33,8 @@ export const test = base.extend({
   page: async ({ context }, use) => {
     const page: Page = context.pages()[0] ?? (await context.newPage());
     page.setDefaultTimeout(45_000);
+    const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    page.viewportSize = () => size; // the phone's own, which Playwright doesn't know
     await use(page);
   },
 });

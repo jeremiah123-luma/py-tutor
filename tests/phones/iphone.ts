@@ -40,14 +40,18 @@ async function native<T>(f: () => Promise<T>): Promise<T> {
     if (web) await d.switchContext(web);
   }
 }
+/** The first native thing that matches, or nothing. */
+async function one(q: string) {
+  const all = await d.$$(`-ios predicate string:${q}`).getElements();
+  return all.length ? all[0] : undefined;
+}
 /** Safari's own tips cover the whole page until they are closed. */
 const closeTips = () =>
   native(async () => {
     for (let i = 0; i < 4; i++) {
-      const tip = (await d.$$('-ios predicate string:name == "PopoverDismissRegion"').getElements())[0];
+      const tip = await one('name == "PopoverDismissRegion"');
       if (!tip) return;
-      const x = (await d.$$('-ios predicate string:name == "xmark.circle.fill" AND visible == 1').getElements())[0];
-      await (x ?? tip).click();
+      await ((await one('name == "xmark.circle.fill" AND visible == 1')) ?? tip).click();
       await wait(1000);
     }
   });
@@ -429,7 +433,7 @@ try {
   await step('Add to Home Screen, and it opens from its icon', async () => {
     await d.url(LIVE);
     await wait(3000);
-    const some = async (q: string) => (await d.$$(`-ios predicate string:${q}`).getElements())[0];
+    const some = one;
     const press = async (names: string[], ms = 8000) => {
       for (const end = Date.now() + ms; Date.now() < end; await wait(400))
         for (const q of names) {

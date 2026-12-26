@@ -91,7 +91,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      matrix: { shard: [1, 2, 3] }
+      matrix: { shard: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -114,8 +114,10 @@ jobs:
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
           adb reverse tcp:8787 tcp:8787
+          # or Chrome covers the page to ask about notifications
+          adb shell pm grant com.android.chrome android.permission.POST_NOTIFICATIONS
           adb shell dumpsys package com.android.chrome | grep versionName | head -1
-      - run: npx playwright test -c playwright.android.config.ts --shard=${{ matrix.shard }}/3
+      - run: npx playwright test -c playwright.android.config.ts --shard=${{ matrix.shard }}/4
         env: { E2E_WHO: 'android-${{ matrix.shard }}' }
       - uses: actions/upload-artifact@v7
         if: always()
