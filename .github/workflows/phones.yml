@@ -1,0 +1,119 @@
+# Everything, on GitHub's machines, against a copy of the app running there with throwaway settings:
+#  - suite: every browser test at laptop, phone and iPhone sizes, every lesson, perfect practice tests, extra practice.
+#  - iphone: a student's first day in real Safari on an iPhone (Apple's simulator), then a look at the live site.
+#  - android: the browser tests in real Chrome on an Android phone (an emulator).
+# Run it by hand from the Actions tab, or by pushing to the phone-tests branch.
+name: phones
+on:
+  workflow_dispatch:
+  push:
+    branches: [phone-tests]
+permissions:
+  contents: read
+concurrency:
+  group: phones-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: laptop-1, args: '--project=laptop --shard=1/2' }
+          - { name: laptop-2, args: '--project=laptop --shard=2/2' }
+          - { name: phone-1, args: '--project=phone --shard=1/2' }
+          - { name: phone-2, args: '--project=phone --shard=2/2' }
+          - { name: iphone-1, args: '--project=iphone --shard=1/2' }
+          - { name: iphone-2, args: '--project=iphone --shard=2/2' }
+          - { name: lessons-laptop, args: 'sweep --project=laptop', sweep: 1/1 }
+          - { name: lessons-phone, args: 'sweep --project=phone', sweep: 1/1 }
+          - { name: lessons-iphone, args: 'sweep --project=iphone', sweep: 1/1 }
+          - { name: exams, args: 'exam-perfect extra-practice --project=laptop', exam: 1 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: bash tests/phones/serve.sh
+      - run: npx playwright test ${{ matrix.args }} --workers=2 --retries=1
+        env:
+          E2E_NEWS: 1
+          E2E_WHO: ${{ matrix.name }}
+          E2E_SWEEP: ${{ matrix.sweep }}
+          E2E_EXAM: ${{ matrix.exam }}
+          E2E_FINAL: ${{ matrix.exam }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: 'suite-${{ matrix.name }}', path: test-results, retention-days: 7 }
+
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Start an iPhone
+        run: |
+          xcrun simctl list devices available | grep -E "^--|iPhone 17"
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import sys,json; d=json.load(sys.stdin)['devices']; print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name']=='iPhone 17'][-1])")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          (xcrun simctl bootstatus "$UDID" -b > boot.log 2>&1 &)
+      - run: bash tests/phones/serve.sh
+      - name: Appium
+        run: |
+          mkdir -p ~/appium && cd ~/appium && npm init -y > /dev/null && npm i appium@4.1.0 webdriverio@10.2.0 tsx > npm.log 2>&1 || (tail -20 npm.log; exit 1)
+          npx appium driver install xcuitest
+          nohup npx appium --relaxed-security --log-level info > ~/appium/appium.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null 127.0.0.1:4723/status && break; sleep 1; done
+      - name: A student's first day
+        run: |
+          xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force phone.mov & V=$!
+          npx --prefix ~/appium esbuild --version > /dev/null 2>&1 || true
+          ~/appium/node_modules/.bin/esbuild tests/phones/iphone.ts --bundle --platform=node --format=esm --external:webdriverio --outfile=$HOME/appium/iphone.mjs --log-level=warning
+          R=0; node ~/appium/iphone.mjs || R=$?
+          kill -INT $V; wait $V || true
+          mkdir -p phone-results; mv phone.mov phone-results/ || true; tail -400 ~/appium/appium.log > phone-results/appium.log; exit $R
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: iphone, path: phone-results, retention-days: 14 }
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2, 3] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: bash tests/phones/serve.sh
+      - name: Let the emulator use the processor's help
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Start an Android phone
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          IMG="system-images;android-35;google_apis;x86_64"
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager emulator platform-tools "$IMG" > /dev/null
+          echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_7
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 3 > emulator.log 2>&1 &
+          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
+          adb reverse tcp:8787 tcp:8787
+          adb shell dumpsys package com.android.chrome | grep versionName | head -1
+      - run: npx playwright test -c playwright.android.config.ts --shard=${{ matrix.shard }}/3
+        env: { E2E_WHO: 'android-${{ matrix.shard }}' }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: 'android-${{ matrix.shard }}', path: test-results, retention-days: 7 }

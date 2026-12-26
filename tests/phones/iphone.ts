@@ -1,0 +1,456 @@
+// A student's first day in real Safari on an iPhone (Apple's simulator), with real finger taps and the real on-screen
+// keyboard. Playwright can't drive Safari on iOS, so this uses Appium. Run by .github/workflows/phones.yml.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { remote, type Browser } from 'webdriverio';
+import { basics } from '../../src/curriculum/basics';
+import { basicsQuiz } from '../../src/curriculum/quiz/basics';
+import { guessFor } from '../../src/curriculum/guesses';
+import { sceneFor } from '../../src/curriculum/scenes';
+import { orderFor, planPart, type BiteItem } from '../../src/loop/bites';
+
+const LOCAL = 'http://localhost:8787', LIVE = 'https://pytutor.jeremiahsleman.com', OUT = 'phone-results';
+mkdirSync(OUT, { recursive: true });
+const lesson = basics.lessons[0]!, questions = basicsQuiz[lesson.subskill]!;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const results: { step: string; ok: boolean; note: string }[] = [];
+let d: Browser, web = '', n = 0;
+
+async function shot(name: string) {
+  await d.saveScreenshot(`${OUT}/${String(++n).padStart(2, '0')}-${name}.png`).catch(() => {});
+}
+async function step(name: string, f: () => Promise<string | void>) {
+  const t = Date.now();
+  let ok = true, note = '';
+  try {
+    note = (await f()) ?? '';
+  } catch (e) {
+    ok = false;
+    note = (e as Error).message.split('\n')[0]!.slice(0, 300);
+    await shot(`FAIL-${name.replace(/\W+/g, '-')}`);
+    await native(async () => writeFileSync(`${OUT}/${n}-source.xml`, await d.getPageSource())).catch(() => {});
+  }
+  results.push({ step: name, ok, note });
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${name} (${Math.round((Date.now() - t) / 1000)}s) ${note}`);
+}
+async function native<T>(f: () => Promise<T>): Promise<T> {
+  await d.switchContext('NATIVE_APP');
+  try {
+    return await f();
+  } finally {
+    if (web) await d.switchContext(web);
+  }
+}
+async function findWeb() {
+  for (let i = 0; i < 30; i++) {
+    const c = ((await d.getContexts()) as string[]).filter((x) => String(x).startsWith('WEBVIEW'));
+    if (c.length) {
+      web = String(c[c.length - 1]);
+      await d.switchContext(web);
+      return;
+    }
+    await wait(1000);
+  }
+  throw new Error('Safari’s page never showed up');
+}
+
+/** Something to find: a CSS selector and, if given, its name (aria-label, else its words). */
+type Spot = { css: string; name?: string | RegExp; nth?: number };
+const B = (name: string | RegExp, nth = 0): Spot => ({ css: 'button,[role=button],[role=menuitem],[role=radio],[role=tab],a', name, nth });
+const args = (s: Spot) => [s.css, s.name == null ? null : typeof s.name === 'string' ? s.name : s.name.source, s.name instanceof RegExp, s.nth ?? 0] as const;
+/** Where it is, scrolled into view: null if it isn't there, is hidden, or can't be pressed. */
+const box = (s: Spot, scroll = true) =>
+  d.execute(
+    (css, name, re, nth, scroll) => {
+      const named = (e: Element) => (e.getAttribute('aria-label') ?? (e as HTMLElement).innerText ?? '').replace(/\s+/g, ' ').trim();
+      const all = [...document.querySelectorAll<HTMLElement>(css as string)].filter((e) => {
+        const r = e.getBoundingClientRect(), c = getComputedStyle(e);
+        if (!r.width || !r.height || c.visibility === 'hidden' || (e as HTMLButtonElement).disabled) return false;
+        return name == null || (re ? new RegExp(name as string).test(named(e)) : named(e) === name);
+      });
+      const e = all[nth as number];
+      if (!e) return null;
+      let r = e.getBoundingClientRect();
+      const v = window.visualViewport!, top = v.offsetTop + 100, bottom = v.offsetTop + v.height - 90;
+      if (scroll && (r.top < top || r.bottom > bottom) && r.height < v.height) {
+        e.scrollIntoView({ block: 'center', behavior: 'instant' });
+        r = e.getBoundingClientRect();
+      }
+      return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 200), w: r.width, h: r.height, top: r.top, bottom: r.bottom };
+    },
+    ...args(s),
+    scroll,
+  ) as Promise<null | { x: number; y: number; w: number; h: number; top: number; bottom: number }>;
+async function see(s: Spot, ms = 20_000) {
+  for (const end = Date.now() + ms; ; ) {
+    const b = await box(s);
+    if (b) return b;
+    if (Date.now() > end) throw new Error(`not on screen: ${s.name ?? s.css}`);
+    await wait(250);
+  }
+}
+const text = () => d.execute(() => document.body.innerText) as Promise<string>;
+async function read(want: string | RegExp, ms = 20_000) {
+  for (const end = Date.now() + ms; ; ) {
+    const t = (await text()).replace(/\s+/g, ' ');
+    if (typeof want === 'string' ? t.includes(want) : want.test(t)) return t;
+    if (Date.now() > end) throw new Error(`never said: ${want}`);
+    await wait(300);
+  }
+}
+
+// ---- fingers. Where the page starts on the glass moves with Safari's bars, so a first tap the page never sees measures it.
+let off = { key: '', x: 0, y: 0 };
+async function measure() {
+  const key = (await d.execute(() => [innerWidth, innerHeight, visualViewport!.height, Math.round(visualViewport!.offsetTop)].join())) as string;
+  if (off.key === key) return;
+  await d.execute(() => {
+    const w = window as unknown as { __hit?: number[] | null };
+    w.__hit = null;
+    const names = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'];
+    const eat = (e: Event) => {
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+      if (e.type === 'pointerdown') w.__hit = [(e as PointerEvent).clientX, (e as PointerEvent).clientY];
+    };
+    names.forEach((t) => window.addEventListener(t, eat, { capture: true, passive: false }));
+    setTimeout(() => names.forEach((t) => window.removeEventListener(t, eat, { capture: true })), 1500);
+  });
+  await d.execute('mobile: tap', { x: 200, y: 330 });
+  await wait(1600);
+  const hit = (await d.execute(() => (window as unknown as { __hit?: number[] }).__hit)) as number[] | null;
+  if (!hit) throw new Error('the measuring tap never reached the page');
+  off = { key, x: 200 - hit[0]!, y: 330 - hit[1]! };
+}
+async function tap(s: Spot, ms = 20_000) {
+  await see(s, ms);
+  await wait(450); // let it stop moving
+  await measure();
+  const b = await see(s);
+  await d.execute('mobile: tap', { x: Math.round(b.x + off.x), y: Math.round(b.y + off.y) });
+  await wait(450);
+}
+const keyboardUp = () => native(async () => (await d.$('//XCUIElementTypeKeyboard').isExisting()));
+/** Type on the phone's keyboard, into whatever has the cursor. */
+const type = (t: string) =>
+  native(async () => {
+    const actions = [...t].flatMap((c) => [{ type: 'keyDown', value: c === '\n' ? '\uE007' : c }, { type: 'keyUp', value: c === '\n' ? '\uE007' : c }]);
+    await d.performActions([{ type: 'key', id: 'keys', actions }]);
+    await wait(400);
+  });
+const value = (css: string) => d.execute((c) => (document.querySelector(c as string) as HTMLInputElement)?.value ?? '', css) as Promise<string>;
+const code = () => d.execute(() => [...document.querySelectorAll<HTMLElement>('.cm-line')].map((l) => l.innerText.replace(/\n/g, '')).join('\n')) as Promise<string>;
+/** Empty the editor the way a student would: put the cursor at the end and hold delete. */
+async function write(t: string) {
+  await tap({ css: '.cm-content' });
+  if (!(await keyboardUp())) throw new Error('tapping the code didn’t bring up the keyboard');
+  const have = await code();
+  if (have.trim()) {
+    await d.execute(() => {
+      const e = document.querySelector('.cm-content')!;
+      getSelection()!.selectAllChildren(e);
+    });
+    await wait(300);
+    await type('\uE003');
+  }
+  await type(t);
+}
+const same = (a: string, b: string) => a.split('\n').map((l) => l.trimEnd()).filter(Boolean).join('\n') === b.split('\n').map((l) => l.trimEnd()).filter(Boolean).join('\n');
+const wide = () => d.execute(() => document.documentElement.scrollWidth - innerWidth) as Promise<number>;
+
+async function play(items: BiteItem[]) {
+  for (const item of items) {
+    if (item.kind === 'guess') {
+      await tap({ css: '[aria-label="Answers"] button', nth: item.choices.indexOf(item.g.right) });
+      await read('Good guess!');
+      await tap(B('Show me how it works'));
+    } else if (item.kind === 'learn' || item.kind === 'read') {
+      if (item.kind === 'learn' && item.about === 'syntax') {
+        await tap(B('Run it'));
+        await see({ css: '[aria-label="What it printed"]' }, 90_000);
+        await shot('python-ran-in-the-lesson');
+      }
+      await tap(B('Continue'));
+    } else if (item.kind === 'order') {
+      const o = orderFor(lesson)!, left = o.pieces.map((_, i) => i);
+      await read('It should print:', 90_000);
+      for (const p of o.answer) {
+        const i = o.pieces.indexOf(p);
+        await tap({ css: '[aria-label="Lines to place"] button', nth: left.indexOf(i) });
+        left.splice(left.indexOf(i), 1);
+      }
+      await tap(B('Check'));
+      await see({ css: '[role="status"][data-correct="true"]' }, 30_000);
+      await tap(B('Continue'));
+    } else {
+      if (item.q.kind === 'predict') {
+        if (await box(B('Type it instead'), false)) await tap(B('Type it instead'));
+        await tap({ css: '[aria-label="Type exactly what it prints"]' });
+        await type(String(item.q.answer));
+      } else await tap({ css: '[role=radio]', nth: Number(item.q.answer) });
+      await tap(B('Check'));
+      await see({ css: '[role="status"][data-correct="true"]' });
+      await tap(B('Continue'));
+    }
+    await wait(400);
+  }
+}
+
+d = await remote({
+  hostname: '127.0.0.1',
+  port: 4723,
+  logLevel: 'error',
+  connectionRetryTimeout: 900_000,
+  connectionRetryCount: 1,
+  capabilities: {
+    platformName: 'iOS',
+    browserName: 'Safari',
+    'wdio:enforceWebDriverClassic': true,
+    'appium:automationName': 'XCUITest',
+    'appium:udid': process.env.UDID,
+    'appium:connectHardwareKeyboard': false,
+    'appium:forceSimulatorSoftwareKeyboardPresence': true,
+    'appium:wdaLaunchTimeout': 600_000,
+    'appium:newCommandTimeout': 600,
+    'appium:safariInitialUrl': LOCAL,
+    'appium:webviewConnectTimeout': 60_000,
+  } as never,
+});
+const user = `e2e-ios${Date.now().toString(36)}`;
+try {
+  await findWeb();
+  await step('Opens in Safari, and the intro can be skipped', async () => {
+    await d.url(LOCAL);
+    await wait(3000);
+    await shot('intro');
+    await tap(B('Skip intro'));
+    await see(B('Try a lesson, no account'));
+    await wait(1200);
+    await shot('front-page');
+    const w = await wide();
+    if (w > 0) throw new Error(`the page is ${w}px wider than the screen`);
+    return `Safari: ${await d.execute(() => navigator.userAgent.match(/iPhone OS [\d_]+|Version\/[\d.]+/g)?.join(' '))}`;
+  });
+  await step('Type a name on the phone’s keyboard', async () => {
+    await tap(B('Try a lesson, no account'));
+    await tap({ css: '[aria-label="Your name or nickname"], input' });
+    if (!(await keyboardUp())) throw new Error('no keyboard');
+    await shot('name-keyboard');
+    await type('Jojo');
+    const got = await value('input');
+    if (got !== 'Jojo') throw new Error(`typed Jojo, the box says ${got}`);
+    await tap(B('That’s me'));
+    await read('Nice to meet you, Jojo!');
+    await tap(B(/Never, I’m new/));
+  });
+  await step('Part 1 with taps: guess, Python runs, order lines, questions', async () => {
+    await play(planPart(lesson, questions, 1, undefined, sceneFor('basics', lesson.subskill), guessFor('basics', lesson.subskill)));
+    await see(B('Save my streak'));
+    await wait(1500);
+    await shot('part-1-done');
+  });
+  await step('Create an account and save the recovery code', async () => {
+    await tap(B('Save my streak'));
+    await read('Keep it going, Jojo!');
+    await tap({ css: 'input[autocomplete="username"], input[name="username"], input' });
+    await type(user);
+    const got = await value('input[autocomplete="username"], input[name="username"], input');
+    if (got.toLowerCase() !== user) throw new Error(`the username box says ${got}`);
+    await tap({ css: 'input[type=password]' });
+    await type('e2e-local-password');
+    await shot('signup');
+    await tap(B('Create account', 0));
+    if (!/I saved it/.test(await text())) await tap(B('Create account', 1)).catch(() => {});
+    await see(B('I saved it, let’s go'));
+    await shot('recovery-code');
+    await tap(B('I saved it, let’s go'));
+    await read('Part 2 of 3:');
+    await wait(2500);
+    await shot('home');
+  });
+  await step('The flame opens streak, quest and friends', async () => {
+    await tap(B(/^Today: streak/));
+    const t = await read(/Remind me each day/);
+    for (const w of ['Invite a friend']) if (!t.includes(w)) throw new Error(`missing: ${w}`);
+    await wait(700);
+    await shot('flame');
+  });
+  await step('The reminder explains Add to Home Screen', async () => {
+    await tap(B(/^Remind me each day/));
+    await read('Add to Home Screen');
+    await wait(700);
+    await shot('reminder');
+    await d.refresh();
+    await see({ css: '[data-tour="home-continue"]' });
+  });
+  await step('Part 2: write code on the phone’s keyboard, quotes stay straight', async () => {
+    await tap({ css: '[data-tour="home-continue"]' });
+    for (let i = 0; i < 40 && !(await box(B('Check my code'), false)); i++) {
+      if (await box(B('Run it'), false)) {
+        await tap(B('Run it'));
+        await tap(B('Continue'), 30_000);
+      }
+      const skip = await box(B(/^Skip( tutorial)?$/), false);
+      if (skip) await tap(B(/^Skip( tutorial)?$/));
+      await wait(500);
+    }
+    await wait(1500);
+    if (await box(B(/^Skip( tutorial)?$/), false)) await tap(B(/^Skip( tutorial)?$/));
+    await write('print("it\'s")');
+    await wait(500);
+    await shot('code-keyboard');
+    const got = await code();
+    if (!same(got, 'print("it\'s")')) throw new Error(`typed print("it's"), the editor has ${JSON.stringify(got)}`);
+    // the line being typed is above the keyboard
+    const line = (await d.execute(() => {
+      const r = [...document.querySelectorAll('.cm-line')].pop()!.getBoundingClientRect(), v = visualViewport!;
+      return { bottom: r.bottom, end: v.offsetTop + v.height, inner: innerHeight, left: r.left };
+    })) as { bottom: number; end: number; inner: number };
+    if (line.bottom > line.end) throw new Error(`the code is under the keyboard: ${JSON.stringify(line)}`);
+    const go = await box(B('Check my code'), false);
+    return go && go.bottom <= line.end ? 'code and Check both show above the keyboard' : 'code shows above the keyboard; Check needs a scroll';
+  });
+  await step('Wrong code is caught, right code passes', async () => {
+    await tap(B('Check my code'));
+    await wait(6000);
+    if (/All tests pass/.test(await text())) throw new Error('wrong code passed');
+    await shot('wrong-code');
+    await write(lesson.doit.reference);
+    const got = await code();
+    if (!same(got, lesson.doit.reference)) throw new Error(`the editor has ${JSON.stringify(got)}`);
+    await tap(B('Check my code'));
+    await read('Part 2 of 3 done.', 60_000);
+    await shot('right-code');
+  });
+  await step('Part 3, and the lesson is done', async () => {
+    await tap(B('Next: Make it stick'));
+    await wait(1500);
+    await play(planPart(lesson, questions, 3));
+    await read('Lesson done');
+    await wait(1200);
+    await shot('lesson-done');
+    await tap(B('Back to my path'));
+    await see({ css: '[data-tour="home-continue"]' });
+    await wait(2500);
+    await shot('home-after');
+  });
+  await step('Your profile, Dress Pip, and the name sheet', async () => {
+    await tap(B(/^Account:/));
+    await tap(B('Your profile'));
+    await see(B('Change your name and picture'));
+    await wait(1200);
+    await shot('profile');
+    await tap(B('Change your name and picture'));
+    await read('Name and picture');
+    await wait(700);
+    await shot('name-sheet');
+    await tap(B('Close'));
+    await tap(B('Dress Pip'));
+    await wait(1200);
+    await shot('dress-pip');
+    if ((await wide()) > 0) throw new Error('wider than the screen');
+  });
+  await step('Overview, practice test, cheat sheet and Visualize all open', async () => {
+    const bad: string[] = [];
+    for (const [tab, name] of [['Overview', 'overview'], ['Practice test', 'practice-test'], ['Extra practice', 'extra-practice'], ['Cheat sheet', 'cheat-sheet'], ['Visualize', 'visualize']]) {
+      await d.url(LOCAL);
+      await see({ css: '[data-tour="home-continue"]' });
+      await wait(1200);
+      await tap(B(tab!));
+      await wait(1800);
+      await shot(name!);
+      if ((await wide()) > 0) bad.push(tab!);
+    }
+    if (bad.length) throw new Error(`wider than the screen: ${bad.join(', ')}`);
+  });
+  await step('Sideways', async () => {
+    await d.url(LOCAL);
+    await see({ css: '[data-tour="home-continue"]' });
+    await native(() => d.setOrientation('LANDSCAPE'));
+    await wait(2500);
+    await shot('landscape');
+    const w = await wide();
+    await native(() => d.setOrientation('PORTRAIT'));
+    await wait(1500);
+    if (w > 0) throw new Error(`${w}px wider than the screen`);
+  });
+  await step('LIVE: sign in, get a problem wrong, and Pip helps with your own line', async () => {
+    await d.url(LIVE);
+    await wait(2500);
+    const st = await d.executeAsync((done: (n: number) => void) => {
+      localStorage.setItem('py-tutor.tour.skip-all', '1');
+      fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'e2e-bot', password: 'e2e-local-password' }) }).then((r) => done(r.status), () => done(0));
+    });
+    if (st !== 200) throw new Error(`sign-in answered ${st}`);
+    await d.url(LIVE);
+    await see({ css: '[data-tour="home-continue"]' }, 40_000);
+    await wait(2500);
+    await shot('live-home');
+    await tap({ css: 'textarea' });
+    await type('Why does print("a" + 1) give me an error?');
+    await shot('live-ask');
+    const before = (await text()).length;
+    await tap(B(/^(Send|Ask)/));
+    await wait(20_000);
+    const t = await text();
+    await shot('live-answer');
+    if (!/str|text|number/i.test(t) || t.length < before + 80) throw new Error('Pip didn’t answer');
+    return t.slice(-400).replace(/\s+/g, ' ');
+  });
+  await step('Add to Home Screen, and it opens from its icon', async () => {
+    await d.url(LIVE);
+    await wait(3000);
+    const press = async (names: string[], ms = 8000) => {
+      for (const end = Date.now() + ms; Date.now() < end; await wait(400))
+        for (const q of names) {
+          const e = await d.$(`-ios predicate string:(label == "${q}" OR name == "${q}") AND visible == 1`);
+          if (await e.isExisting()) {
+            await e.click();
+            await wait(1200);
+            return;
+          }
+        }
+      throw new Error(`no ${names[0]} button`);
+    };
+    const keep = web;
+    web = '';
+    try {
+      await d.switchContext('NATIVE_APP');
+      const share = await d.$('-ios predicate string:(label == "Share" OR name == "ShareButton") AND visible == 1');
+      if (!(await share.isExisting())) await press(['More', 'MoreMenuButton', 'Page Menu', 'PageFormatMenuButton']);
+      await press(['Share', 'ShareButton']);
+      await shot('share-sheet');
+      const add = await d.$('-ios predicate string:label == "Add to Home Screen" AND visible == 1');
+      for (let i = 0; i < 4 && !(await add.isExisting()); i++) {
+        const more = await d.$('-ios predicate string:label IN {"View More", "More"} AND visible == 1');
+        if (await more.isExisting()) await more.click();
+        else await d.execute('mobile: swipe', { direction: 'up' });
+        await wait(1200);
+      }
+      await press(['Add to Home Screen']);
+      await shot('add-to-home');
+      await press(['Add']);
+      await wait(2000);
+      await d.execute('mobile: pressButton', { name: 'home' });
+      await wait(1500);
+      await d.updateSettings({ defaultActiveApplication: 'com.apple.springboard' });
+      let icon = await d.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label CONTAINS "py-tutor"');
+      for (let i = 0; i < 3 && !(await icon.isDisplayed().catch(() => false)); i++) {
+        await d.execute('mobile: swipe', { direction: 'left' });
+        await wait(1000);
+        icon = await d.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label CONTAINS "py-tutor"');
+      }
+      await shot('icon');
+      await icon.click();
+      await wait(9000);
+      await shot('opened-from-icon');
+    } finally {
+      web = keep;
+    }
+  });
+} finally {
+  writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 1));
+  await d.deleteSession().catch(() => {});
+}
+const bad = results.filter((r) => !r.ok).length;
+console.log(`\n${results.length - bad} passed, ${bad} failed`);
+process.exit(bad ? 1 : 0);
