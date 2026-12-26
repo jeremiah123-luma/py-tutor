@@ -72,14 +72,21 @@ async function findWeb() {
   throw new Error('Safari’s page never showed up');
 }
 
+/** Open a page. Safari can put a tip over it, and the page answers nothing until that is closed. */
+async function open(url: string) {
+  await d.url(url);
+  await wait(5000);
+  await closeTips();
+}
+
 /** Something to find: a CSS selector and, if given, its name (aria-label, else its words). */
 type Spot = { css: string; name?: string | RegExp; nth?: number };
 const B = (name: string | RegExp, nth = 0): Spot => ({ css: 'button,[role=button],[role=menuitem],[role=radio],[role=tab],a', name, nth });
 const args = (s: Spot) => [s.css, s.name == null ? null : typeof s.name === 'string' ? s.name : s.name.source, s.name instanceof RegExp, s.nth ?? 0] as const;
-type Box = { x: number; y: number; w: number; h: number; top: number; bottom: number; hidden: boolean; vw: number; vtop: number; vh: number };
+type Box = { x: number; y: number; w: number; h: number; top: number; bottom: number; hidden: boolean; vw: number; vh: number };
 /** Where it is: null if it isn't there, or can't be pressed. `hidden`: off the screen, or behind a bar. */
 const box = (s: Spot) =>
-  d.execute(
+  (d.execute(
     (css, name, re, nth) => {
       const named = (e: Element) => (e.getAttribute('aria-label') ?? (e as HTMLElement).innerText ?? '').replace(/\s+/g, ' ').trim();
       const all = [...document.querySelectorAll<HTMLElement>(css as string)].filter((e) => {
@@ -91,21 +98,33 @@ const box = (s: Spot) =>
       if (!e) return null;
       const r = e.getBoundingClientRect(), v = window.visualViewport!, x = r.x + r.width / 2, y = r.y + Math.min(r.height / 2, 200);
       const on = document.elementFromPoint(x, y);
-      return { x, y, w: r.width, h: r.height, top: r.top, bottom: r.bottom, vw: innerWidth, vtop: v.offsetTop, vh: v.height, hidden: !on || !e.contains(on) || x < 8 || x > innerWidth - 8 || y < v.offsetTop + 10 || y > v.offsetTop + v.height - 20 };
+      return { x, y, w: r.width, h: r.height, top: r.top, bottom: r.bottom, vw: innerWidth, vh: v.height, hidden: !on || !e.contains(on) || x < 8 || x > innerWidth - 8 };
     },
     ...args(s),
-  ) as Promise<null | Box>;
+  ) as Promise<null | Box>).catch(async (e: Error) => {
+    if (!/did not respond/.test(e.message)) throw e;
+    await closeTips(); // one came up late
+    return null;
+  });
+/** Where the page starts on the glass, under the clock (an iPhone 17 held upright). */
+const TOP = 62;
 /** Swipe with a finger until it can be tapped, as a person would (Safari loses track of its place when a script scrolls). */
 async function bring(s: Spot) {
-  let b = await see(s);
+  // judged on the glass: with the keyboard up, Safari's own numbers for what is showing don't match what is showing
+  const look = async () => {
+    await measure();
+    const b = await see(s), y = b.y + off.y;
+    return { ...b, glass: y, hidden: b.hidden || y < TOP + 10 || y > TOP + b.vh - 20 };
+  };
+  let b = await look();
   for (let i = 0; i < 8 && b.hidden; i++) {
-    const mid = b.vtop + b.vh / 2, clamp = (n: number, m: number) => Math.max(-m, Math.min(m, n));
+    const mid = TOP + b.vh / 2, clamp = (n: number, m: number) => Math.max(-m, Math.min(m, n));
     const sideways = b.x < 8 || b.x > b.vw - 8;
-    const dx = sideways ? clamp(b.x - b.vw / 2, 150) : 0, dy = sideways ? 0 : clamp(b.y - mid, b.vh * 0.3) || 60;
-    const from = { x: b.vw / 2 + dx / 2, y: (sideways ? b.y : mid + dy / 2) + (off.y || 62) };
+    const dx = sideways ? clamp(b.x - b.vw / 2, 150) : 0, dy = sideways ? 0 : clamp(b.glass - mid, b.vh * 0.3) || 60;
+    const from = { x: b.vw / 2 + dx / 2, y: sideways ? b.glass : mid + dy / 2 };
     await d.execute('mobile: dragFromToForDuration', { duration: 0.1, fromX: Math.round(from.x), fromY: Math.round(from.y), toX: Math.round(from.x - dx), toY: Math.round(from.y - dy) });
     await wait(1500);
-    b = await see(s);
+    b = await look();
   }
   if (b.hidden) throw new Error(`a finger can’t scroll to it: ${s.name ?? s.css} ${JSON.stringify(b)}`);
   return b;
@@ -271,9 +290,7 @@ async function signIn(how: 'login' | 'signup', username = 'e2e-bot') {
   return null;
 }
 async function localIn() {
-  await d.url(LOCAL);
-  await wait(6000);
-  await closeTips();
+  await open(LOCAL);
   await see(B(/^(Skip intro|Try a lesson, no account)$/), 90_000);
   const st = await signIn('signup', user);
   if (st !== 200 && st !== 201) throw new Error(`signing up answered ${st}`);
@@ -297,7 +314,7 @@ const start = () => remote({
     'appium:newCommandTimeout': 600,
     'appium:safariInitialUrl': LOCAL,
     'appium:webviewConnectTimeout': 60_000,
-    'appium:webviewAtomWaitTimeout': 90_000,
+    'appium:webviewAtomWaitTimeout': 30_000,
   } as never,
 });
 // the first start builds Appium's helper app, which a busy Mac doesn't always manage in time
@@ -315,9 +332,7 @@ const user = `e2e-ios${Date.now().toString(36)}`;
 try {
   await findWeb();
   await step('Opens in Safari, and the intro can be skipped', async () => {
-    await d.url(LOCAL);
-    await wait(6000);
-    await closeTips(); // the page answers nothing while one is up
+    await open(LOCAL);
     await see(B(/^(Skip intro|Try a lesson, no account)$/), 60_000);
     await wait(4000);
     await closeTips();
@@ -453,9 +468,7 @@ try {
   for (let i = 1; WALK === 'tabs'; i++) {
     try {
       await localIn();
-      await d.url(LOCAL);
-      await wait(4000);
-      await closeTips();
+      await open(LOCAL);
       break;
     } catch (e) {
       // the simulator's first page can take minutes to answer
@@ -467,7 +480,7 @@ try {
   await step('Overview, practice test, cheat sheet and Visualize all open', async () => {
     const bad: string[] = [];
     for (const [tab, name] of [['Overview', 'overview'], ['Practice test', 'practice-test'], ['Extra practice', 'extra-practice'], ['Cheat sheet', 'cheat-sheet'], ['Visualize', 'visualize']]) {
-      await d.url(LOCAL);
+      await open(LOCAL);
       await see({ css: '[data-tour="home-continue"]' });
       await wait(1200);
       await tap(B(tab!));
@@ -478,7 +491,7 @@ try {
     if (bad.length) throw new Error(`wider than the screen: ${bad.join(', ')}`);
   });
   await step('Sideways', async () => {
-    await d.url(LOCAL);
+    await open(LOCAL);
     await see({ css: '[data-tour="home-continue"]' });
     await native(() => d.setOrientation('LANDSCAPE'));
     await wait(2500);
@@ -490,11 +503,11 @@ try {
   });
   part = 'live';
   await step('LIVE: sign in, get a problem wrong, and Pip helps with your own line', async () => {
-    await d.url(LIVE);
+    await open(LIVE);
     await see(B(/^(Skip intro|Try a lesson, no account)$/), 90_000);
     const st = await signIn('login');
     if (st !== 200) throw new Error(`sign-in answered ${st}`);
-    await d.url(LIVE);
+    await open(LIVE);
     await see({ css: '[data-tour="home-continue"]' }, 40_000);
     await wait(2500);
     await closeTips();
@@ -516,7 +529,7 @@ try {
     return t.slice(0, 400).replace(/\s+/g, ' ');
   });
   await step('Add to Home Screen, and it opens from its icon', async () => {
-    await d.url(LIVE);
+    await open(LIVE);
     await wait(3000);
     const some = one;
     const press = async (names: string[], ms = 8000) => {
