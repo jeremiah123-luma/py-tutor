@@ -54,6 +54,9 @@ test('ask about selected code, send a screenshot, and it all comes back after a 
     // a finger's tap has no triple click: put the cursor on the line, then stretch the selection over it
     await page.keyboard.press('Meta+ArrowLeft');
     await page.keyboard.press('Shift+Meta+ArrowRight');
+  } else if (await page.evaluate(() => getSelection()!.isCollapsed)) {
+    await page.keyboard.press('Home'); // a real Android phone: the same
+    await page.keyboard.press('Shift+End');
   }
   await page.screenshot({ path: `test-results/new-ask-tip-${info.project.name}.png` });
   const tab = page.getByRole('button', { name: 'Ask Pip about the selected code' });

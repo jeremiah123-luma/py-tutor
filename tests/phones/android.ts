@@ -1,7 +1,7 @@
 // The same browser tests, in real Chrome on an Android phone (an emulator). playwright.android.config.ts points
 // '@playwright/test' here, so the test files don't change: they get a page on the phone in place of one on the computer.
 import { _android as android } from 'playwright';
-import { test as base, type Page } from 'playwright/test';
+import { test as base, type Locator, type Page } from 'playwright/test';
 
 export * from 'playwright/test';
 
@@ -21,10 +21,24 @@ export const test = base.extend({
     const proto = Object.getPrototypeOf(first.locator('body')) as { click: unknown; tap: (o?: object) => Promise<void>; phone?: boolean };
     if (!proto.phone) {
       proto.phone = true;
-      proto.click = function (this: { tap: (o?: object) => Promise<void> }, o?: object) {
-        return this.tap(o);
+      proto.click = async function (this: Locator, o?: { timeout?: number }) {
+        // with the keyboard up the page is shifted on the glass, and Playwright can aim at the wrong spot: then put it away first
+        const up = await this.page().evaluate(() => visualViewport!.height < innerHeight - 100 || visualViewport!.offsetTop > 0);
+        if (!up) return this.tap(o);
+        await this.tap({ ...o, timeout: 5000 }).catch(async () => {
+          await this.page().evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+          await this.page().waitForTimeout(700);
+          await this.tap(o);
+        });
       };
     }
+    // the emulator has no graphics chip, and the glow around a right answer (WebGL) stalls it: the app draws its simpler one
+    await context.addInitScript(() => {
+      const get = HTMLCanvasElement.prototype.getContext as (kind: string, o?: object) => unknown;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, o?: object) {
+        return kind.startsWith('webgl') ? null : get.call(this, kind, o);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
     await use(context);
     if (info.status !== info.expectedStatus) await device.screenshot({ path: info.outputPath('phone.png') }).catch(() => {});
     await context.close();

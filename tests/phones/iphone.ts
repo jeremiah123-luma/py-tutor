@@ -219,7 +219,7 @@ async function play(items: BiteItem[]) {
   }
 }
 
-d = await remote({
+const start = () => remote({
   hostname: '127.0.0.1',
   port: 4723,
   logLevel: 'error',
@@ -239,6 +239,17 @@ d = await remote({
     'appium:webviewConnectTimeout': 60_000,
   } as never,
 });
+// the first start builds Appium's helper app, which a busy Mac doesn't always manage in time
+for (let i = 1; ; i++) {
+  try {
+    d = await start();
+    break;
+  } catch (e) {
+    console.log(`start ${i} failed: ${(e as Error).message.slice(0, 300)}`);
+    if (i === 4) throw e;
+    await wait(15_000);
+  }
+}
 const user = `e2e-ios${Date.now().toString(36)}`;
 try {
   await findWeb();
