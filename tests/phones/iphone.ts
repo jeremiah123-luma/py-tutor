@@ -113,11 +113,19 @@ async function measure() {
       if (e.type === 'pointerdown') w.__hit = [(e as PointerEvent).clientX, (e as PointerEvent).clientY];
     };
     names.forEach((t) => window.addEventListener(t, eat, { capture: true, passive: false }));
-    setTimeout(() => names.forEach((t) => window.removeEventListener(t, eat, { capture: true })), 1500);
+    (w as { __done?: () => void }).__done = () => names.forEach((t) => window.removeEventListener(t, eat, { capture: true }));
   });
-  await d.execute('mobile: tap', { x: 200, y: 330 });
-  await wait(1600);
-  const hit = (await d.execute(() => (window as unknown as { __hit?: number[] }).__hit)) as number[] | null;
+  // a busy machine can be slow to pass a tap on: listen until it lands
+  let hit: number[] | null = null;
+  for (let i = 0; i < 3 && !hit; i++) {
+    await d.execute('mobile: tap', { x: 200, y: 330 });
+    for (let j = 0; j < 20 && !hit; j++) {
+      await wait(250);
+      hit = (await d.execute(() => (window as unknown as { __hit?: number[] }).__hit ?? null)) as number[] | null;
+    }
+  }
+  await wait(700); // the click that follows the finger
+  await d.execute(() => (window as unknown as { __done: () => void }).__done());
   if (!hit) throw new Error('the measuring tap never reached the page');
   off = { key, x: 200 - hit[0]!, y: 330 - hit[1]! };
 }
@@ -129,7 +137,7 @@ async function tap(s: Spot, ms = 20_000) {
   await d.execute('mobile: tap', { x: Math.round(b.x + off.x), y: Math.round(b.y + off.y) });
   await wait(450);
 }
-const keyboardUp = () => native(async () => (await d.$('//XCUIElementTypeKeyboard').isExisting()));
+const keyboardUp = () => native(async () => (await d.$$('//XCUIElementTypeKeyboard').getElements()).length > 0);
 /** Type on the phone's keyboard, into whatever has the cursor. */
 const type = (t: string) =>
   native(async () => {
@@ -376,10 +384,16 @@ try {
   await step('LIVE: sign in, get a problem wrong, and Pip helps with your own line', async () => {
     await d.url(LIVE);
     await wait(2500);
-    const st = await d.executeAsync((done: (n: number) => void) => {
+    await d.execute(() => {
+      const w = window as unknown as { __in?: number }, done = (n: number) => void (w.__in = n);
       localStorage.setItem('py-tutor.tour.skip-all', '1');
       fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'e2e-bot', password: 'e2e-local-password' }) }).then((r) => done(r.status), () => done(0));
     });
+    let st: number | null = null;
+    for (let i = 0; i < 40 && st == null; i++) {
+      await wait(500);
+      st = (await d.execute(() => (window as unknown as { __in?: number }).__in ?? null)) as number | null;
+    }
     if (st !== 200) throw new Error(`sign-in answered ${st}`);
     await d.url(LIVE);
     await see({ css: '[data-tour="home-continue"]' }, 40_000);
@@ -399,11 +413,12 @@ try {
   await step('Add to Home Screen, and it opens from its icon', async () => {
     await d.url(LIVE);
     await wait(3000);
+    const some = async (q: string) => (await d.$$(`-ios predicate string:${q}`).getElements())[0];
     const press = async (names: string[], ms = 8000) => {
       for (const end = Date.now() + ms; Date.now() < end; await wait(400))
         for (const q of names) {
-          const e = await d.$(`-ios predicate string:(label == "${q}" OR name == "${q}") AND visible == 1`);
-          if (await e.isExisting()) {
+          const e = await some(`(label == "${q}" OR name == "${q}") AND visible == 1`);
+          if (e) {
             await e.click();
             await wait(1200);
             return;
@@ -415,14 +430,12 @@ try {
     web = '';
     try {
       await d.switchContext('NATIVE_APP');
-      const share = await d.$('-ios predicate string:(label == "Share" OR name == "ShareButton") AND visible == 1');
-      if (!(await share.isExisting())) await press(['More', 'MoreMenuButton', 'Page Menu', 'PageFormatMenuButton']);
+      if (!(await some('(label == "Share" OR name == "ShareButton") AND visible == 1'))) await press(['More', 'MoreMenuButton', 'Page Menu', 'PageFormatMenuButton']);
       await press(['Share', 'ShareButton']);
       await shot('share-sheet');
-      const add = await d.$('-ios predicate string:label == "Add to Home Screen" AND visible == 1');
-      for (let i = 0; i < 4 && !(await add.isExisting()); i++) {
-        const more = await d.$('-ios predicate string:label IN {"View More", "More"} AND visible == 1');
-        if (await more.isExisting()) await more.click();
+      for (let i = 0; i < 4 && !(await some('label == "Add to Home Screen" AND visible == 1')); i++) {
+        const more = await some('label IN {"View More", "More"} AND visible == 1');
+        if (more) await more.click();
         else await d.execute('mobile: swipe', { direction: 'up' });
         await wait(1200);
       }
@@ -433,13 +446,14 @@ try {
       await d.execute('mobile: pressButton', { name: 'home' });
       await wait(1500);
       await d.updateSettings({ defaultActiveApplication: 'com.apple.springboard' });
-      let icon = await d.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label CONTAINS "py-tutor"');
-      for (let i = 0; i < 3 && !(await icon.isDisplayed().catch(() => false)); i++) {
+      let icon = await some('type == "XCUIElementTypeIcon" AND label CONTAINS "py-tutor"');
+      for (let i = 0; i < 3 && !(await icon?.isDisplayed().catch(() => false)); i++) {
         await d.execute('mobile: swipe', { direction: 'left' });
         await wait(1000);
-        icon = await d.$('-ios predicate string:type == "XCUIElementTypeIcon" AND label CONTAINS "py-tutor"');
+        icon = await some('type == "XCUIElementTypeIcon" AND label CONTAINS "py-tutor"');
       }
       await shot('icon');
+      if (!icon) throw new Error('no icon on the Home Screen');
       await icon.click();
       await wait(9000);
       await shot('opened-from-icon');

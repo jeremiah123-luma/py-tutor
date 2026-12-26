@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   suite:
-    runs-on: ubuntu-latest
+    # iPhone size runs on a Mac, where WebKit is closest to Safari
+    runs-on: ${{ contains(matrix.name, 'iphone') && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -103,12 +104,13 @@ jobs:
       - name: Start an Android phone
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME="$HOME/avd"; mkdir -p "$ANDROID_AVD_HOME"
           IMG="system-images;android-35;google_apis;x86_64"
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager emulator platform-tools "$IMG" > /dev/null
           echo no | avdmanager create avd -n phone -k "$IMG" -d pixel_7
           nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 3 > emulator.log 2>&1 &
-          timeout 600 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -40 emulator.log; exit 1; }
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $s 0; done
           adb reverse tcp:8787 tcp:8787
           adb shell dumpsys package com.android.chrome | grep versionName | head -1

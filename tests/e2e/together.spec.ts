@@ -26,7 +26,9 @@ test('a friend link starts a streak, and a nudge reaches the other side', async 
   const friends = page.getByRole('region', { name: 'Friends' });
   await friends.getByRole('button', { name: 'Nudge' }).click();
   await expect(friends.getByRole('button', { name: 'Nudged' })).toBeDisabled();
-  await expect.poll(async () => (await (await them.request.get('/api/friends')).json()).friends?.[0]?.nudgedMe).toBeTruthy();
+  // the app sends its own calendar day: without it the server goes by New York's, which isn't always this machine's
+  const day = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
+  await expect.poll(async () => (await (await them.request.get(`/api/friends?day=${day}`)).json()).friends?.[0]?.nudgedMe).toBeTruthy();
   // a link can't be used on yourself, and ending it clears both lists
   const mine = await (await page.request.post('/api/friends/invite', { data: {} })).json();
   expect((await page.request.post('/api/friends/accept', { data: { token: mine.token, day: '2026-01-01' } })).ok()).toBe(false);
