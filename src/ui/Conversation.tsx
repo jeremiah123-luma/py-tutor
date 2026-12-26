@@ -1,3 +1,4 @@
+import { settleAt } from './settleAt';
 import { sfx } from './sfx';
 import { SendTip, onSendKey, sendTitle } from './sendKey';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -149,6 +150,8 @@ function CopyAct({ text, what }: { text: string; what: string }) {
 }
 
 export interface ConversationProps {
+  /** The lesson was opened by a question typed on Home: a phone goes down to the chat, where the answer is. */
+  openHere?: boolean;
   turns: TutorTurn[];
   /** What the empty chat says he can ask about: "this lesson" unless told otherwise. */
   about?: string;
@@ -213,7 +216,7 @@ function loadDraft(key?: string) {
 const CAN_DRAG = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 const DEFAULT_HINT = CAN_DRAG ? 'Ask anything, or drag a screenshot in…' : 'Ask anything…';
 
-export function Conversation({ about = 'this lesson', autoFocus, turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
+export function Conversation({ openHere, about = 'this lesson', autoFocus, turns, thinking, onSend, placeholder = DEFAULT_HINT, quote, onQuoteClear, draftKey, feedbackContext, onFeedbackSent, onStop, editableAt, onRetry, onEdit, onQuoteSet, onClear }: ConversationProps) {
   const [draft, setDraftState] = useState(() => loadDraft(draftKey));
   const setDraft = (t: string) => {
     setDraftState(t);
@@ -304,6 +307,17 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
   }, [quote]);
   const end = useRef<HTMLDivElement>(null);
   const seen = useRef(turns.length);
+  useEffect(() => {
+    if (!openHere || !window.matchMedia?.('(max-width: 767px)').matches) return;
+    return settleAt(() => {
+      const el = end.current;
+      if (!el) return false;
+      const was = window.scrollY;
+      el.scrollIntoView({ block: 'nearest' });
+      return Math.abs(window.scrollY - was) < 2 && el.getBoundingClientRect().top < window.innerHeight;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // On a phone the chat sits right under the test results. After a check, what was said before it folds away: an old
   // answer under a new result reads as if it were about that result.
   const [showAll, setShowAll] = useState(false);

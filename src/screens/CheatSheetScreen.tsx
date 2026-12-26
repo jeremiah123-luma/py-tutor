@@ -4,6 +4,7 @@
 import { ArrowLeft, ArrowRight, TriangleAlert } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
+import { settleAt } from '../ui/settleAt';
 import { cheatsheet, type CheatRow } from '../curriculum/cheatsheet';
 import { CONCEPT_IDS } from '../curriculum/ids';
 import { topicArt } from '../curriculum/art';
@@ -32,32 +33,18 @@ export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false
       lastAt = null;
       return;
     }
-    // back from that topic's practice: return to its section. While the screen opens it can't scroll yet, and the page
-    // above it can still grow, so keep correcting until it has stayed put (a slow phone takes seconds), or they scroll.
-    const id = lastAt, from = performance.now();
-    let still = 0;
-    const place = () => {
+    // back from that topic's practice: return to its section
+    const id = lastAt;
+    setActive(id);
+    return settleAt(() => {
       const el = document.getElementById(`cheat-${id}`);
       const header = document.querySelector<HTMLElement>('[data-cheat-header]');
-      if (!el) return;
+      if (!el) return false;
       const off = el.getBoundingClientRect().top - (header?.offsetHeight ?? 0) - 16;
-      if (Math.abs(off) > 4) {
-        still = 0;
-        window.scrollTo(0, window.scrollY + off);
-      } else still++;
-      const spent = performance.now() - from;
-      if ((still > 3 && spent > 1500) || spent > 10_000) stop();
-    };
-    const theirs = ['pointerdown', 'wheel', 'keydown'] as const;
-    const stop = () => {
-      clearInterval(timer);
-      theirs.forEach((k) => window.removeEventListener(k, stop));
-    };
-    setActive(id);
-    const timer = window.setInterval(place, 120);
-    place();
-    theirs.forEach((k) => window.addEventListener(k, stop, { passive: true }));
-    return stop;
+      if (Math.abs(off) <= 4) return true;
+      window.scrollTo(0, window.scrollY + off);
+      return false;
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

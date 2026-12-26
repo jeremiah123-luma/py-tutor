@@ -91,7 +91,7 @@ const box = (s: Spot, scroll = true) =>
       let r = e.getBoundingClientRect();
       const v = window.visualViewport!, top = v.offsetTop + 100, bottom = v.offsetTop + v.height - 90;
       // behind the bar at the bottom (or the header) counts as out of view: a finger would hit the bar
-      const on = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(r.height / 2, 200)), covered = !on || !(e.contains(on) || on.contains(e));
+      const on = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(r.height / 2, 200)), covered = !on || !e.contains(on);
       if (scroll && (covered || r.top < top || r.bottom > bottom) && r.height < v.height) {
         e.scrollIntoView({ block: 'center', behavior: 'instant' });
         r = e.getBoundingClientRect();
@@ -160,9 +160,24 @@ async function tap(s: Spot, ms = 20_000) {
     was = now;
   }
   await measure();
+  // where the finger really lands is noted, so a tap that missed says so instead of failing three steps later
+  await d.execute(() => {
+    const w = window as unknown as { __down?: string | null };
+    w.__down = null;
+    window.addEventListener('pointerdown', (e) => {
+      const t = (e.target as Element).closest('button,a,input,textarea,[role=radio],[role=tab],.cm-content') ?? (e.target as Element);
+      w.__down = `${Math.round(e.clientX)},${Math.round(e.clientY)} on ${t.tagName} "${(t.getAttribute('aria-label') ?? (t as HTMLElement).innerText ?? '').slice(0, 40)}"`;
+      const r = t.getBoundingClientRect();
+      (w as { __at?: number[] }).__at = [r.x + r.width / 2, r.y + r.height / 2];
+    }, { capture: true, once: true });
+  });
   const b = await see(s);
   await d.execute('mobile: tap', { x: Math.round(b.x + off.x), y: Math.round(b.y + off.y) });
   await wait(450);
+  const down = (await d.execute(() => (window as unknown as { __down?: string | null }).__down ?? null)) as string | null;
+  const xy = down?.match(/^(-?\d+),(-?\d+)/);
+  if (down === null || Math.abs(Number(xy![1]) - b.x) > 12 || Math.abs(Number(xy![2]) - b.y) > 12)
+    console.log(`  MISSED? ${s.name ?? s.css}: meant ${Math.round(b.x)},${Math.round(b.y)}, landed ${down}; off ${JSON.stringify(off)}, now ${await d.execute(() => [innerWidth, innerHeight, visualViewport!.height, visualViewport!.offsetTop, scrollY].join())}`);
 }
 const keyboardUp = () => native(async () => (await d.$$('//XCUIElementTypeKeyboard').getElements()).length > 0);
 /** Type on the phone's keyboard, into whatever has the cursor. */
@@ -269,6 +284,7 @@ const start = () => remote({
     'appium:newCommandTimeout': 600,
     'appium:safariInitialUrl': LOCAL,
     'appium:webviewConnectTimeout': 60_000,
+    'appium:webviewAtomWaitTimeout': 90_000,
   } as never,
 });
 // the first start builds Appium's helper app, which a busy Mac doesn't always manage in time
@@ -420,7 +436,17 @@ try {
     if ((await wide()) > 0) throw new Error('wider than the screen');
   });
   part = 'tabs';
-  if (WALK === 'tabs') await localIn();
+  for (let i = 1; WALK === 'tabs'; i++) {
+    try {
+      await localIn();
+      break;
+    } catch (e) {
+      // the simulator's first page can take minutes to answer
+      console.log(`sign-up try ${i}: ${(e as Error).message.slice(0, 200)}`);
+      if (i === 3) throw e;
+      await wait(10_000);
+    }
+  }
   await step('Overview, practice test, cheat sheet and Visualize all open', async () => {
     const bad: string[] = [];
     for (const [tab, name] of [['Overview', 'overview'], ['Practice test', 'practice-test'], ['Extra practice', 'extra-practice'], ['Cheat sheet', 'cheat-sheet'], ['Visualize', 'visualize']]) {
@@ -459,13 +485,18 @@ try {
     await tap({ css: '#ask' });
     await type('Why does print("a" + 1) give me an error?');
     await shot('live-ask');
-    const before = (await text()).length;
     await tap(B('Ask'));
-    await wait(20_000);
-    const t = await text();
+    const chat = () => d.execute(() => (document.querySelector('[aria-label="Your chat with Pip"]') as HTMLElement | null)?.innerText.split('give me an error?').pop() ?? '') as Promise<string>;
+    let t = '';
+    for (let i = 0; i < 45 && !/str|text|number/i.test(t); i++) {
+      await wait(1000);
+      t = await chat();
+    }
+    await wait(5000);
     await shot('live-answer');
-    if (!/str|text|number/i.test(t) || t.length < before + 80) throw new Error('Pip didn’t answer');
-    return t.slice(-400).replace(/\s+/g, ' ');
+    t = await chat();
+    if (!/str|text|number/i.test(t)) throw new Error('Pip didn’t answer');
+    return t.slice(0, 400).replace(/\s+/g, ' ');
   });
   await step('Add to Home Screen, and it opens from its icon', async () => {
     await d.url(LIVE);
@@ -474,7 +505,7 @@ try {
     const press = async (names: string[], ms = 8000) => {
       for (const end = Date.now() + ms; Date.now() < end; await wait(400))
         for (const q of names) {
-          const e = await some(`(label == "${q}" OR name == "${q}") AND visible == 1`);
+          const e = await some(`(label == "${q}" OR name == "${q}") AND visible == 1 AND enabled == 1`);
           if (e) {
             await e.click();
             await wait(1200);
@@ -498,7 +529,7 @@ try {
       }
       await press(['Add to Home Screen']);
       await shot('add-to-home');
-      await press(['Add']);
+      await press(['Add'], 60_000);
       await wait(2000);
       await d.execute('mobile: pressButton', { name: 'home' });
       await wait(1500);

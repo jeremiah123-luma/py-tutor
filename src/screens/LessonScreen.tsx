@@ -250,7 +250,7 @@ export function LessonScreen(p: LessonScreenProps) {
             onSlide={p.onSlide}
             art={lessonArt(concept.id, lesson.subskill)}
             scene={sceneFor(concept.id, lesson.subskill)}
-            tutor={askOpen ? <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder="Ask anything…" autoFocus /> : null}
+            tutor={askOpen ? <Conversation openHere={p.startAsk} feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} draftKey={p.draftKey} placeholder="Ask anything…" autoFocus /> : null}
             onCloseAsk={() => setAskOpen(false)}
             terms={slideTerms}
           />
@@ -463,7 +463,7 @@ export function LessonScreen(p: LessonScreenProps) {
             }}
             onReset={() => setLayout({ sh: undefined })}
           />
-          <Conversation feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} about={p.extra ? 'this problem' : undefined} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
+          <Conversation openHere={p.startAsk} feedbackContext={p.feedbackContext} onFeedbackSent={p.onFeedbackSent} onStop={p.onStop} editableAt={p.editableAt} onRetry={p.onRetry} onEdit={p.onEdit} onQuoteSet={setQuote} onClear={p.onClearChat} turns={session.turns.filter((t) => !t.scripted)} thinking={session.busy === 'thinking'} onSend={p.onSend} quote={quote} onQuoteClear={() => setQuote(null)} draftKey={p.draftKey} about={p.extra ? 'this problem' : undefined} placeholder={session.step === 'talkthrough' ? 'Type your explanation…' : undefined} />
         </div>
       </main>
       )}
