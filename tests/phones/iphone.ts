@@ -76,10 +76,11 @@ async function findWeb() {
 type Spot = { css: string; name?: string | RegExp; nth?: number };
 const B = (name: string | RegExp, nth = 0): Spot => ({ css: 'button,[role=button],[role=menuitem],[role=radio],[role=tab],a', name, nth });
 const args = (s: Spot) => [s.css, s.name == null ? null : typeof s.name === 'string' ? s.name : s.name.source, s.name instanceof RegExp, s.nth ?? 0] as const;
-/** Where it is, scrolled into view: null if it isn't there, is hidden, or can't be pressed. */
-const box = (s: Spot, scroll = true) =>
+type Box = { x: number; y: number; w: number; h: number; top: number; bottom: number; hidden: boolean; vw: number; vtop: number; vh: number };
+/** Where it is: null if it isn't there, or can't be pressed. `hidden`: off the screen, or behind a bar. */
+const box = (s: Spot) =>
   d.execute(
-    (css, name, re, nth, scroll) => {
+    (css, name, re, nth) => {
       const named = (e: Element) => (e.getAttribute('aria-label') ?? (e as HTMLElement).innerText ?? '').replace(/\s+/g, ' ').trim();
       const all = [...document.querySelectorAll<HTMLElement>(css as string)].filter((e) => {
         const r = e.getBoundingClientRect(), c = getComputedStyle(e);
@@ -88,19 +89,27 @@ const box = (s: Spot, scroll = true) =>
       });
       const e = all[nth as number];
       if (!e) return null;
-      let r = e.getBoundingClientRect();
-      const v = window.visualViewport!, top = v.offsetTop + 100, bottom = v.offsetTop + v.height - 90;
-      // behind the bar at the bottom (or the header) counts as out of view: a finger would hit the bar
-      const on = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(r.height / 2, 200)), covered = !on || !e.contains(on);
-      if (scroll && (covered || r.top < top || r.bottom > bottom) && r.height < v.height) {
-        e.scrollIntoView({ block: 'center', behavior: 'instant' });
-        r = e.getBoundingClientRect();
-      }
-      return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 200), w: r.width, h: r.height, top: r.top, bottom: r.bottom };
+      const r = e.getBoundingClientRect(), v = window.visualViewport!, x = r.x + r.width / 2, y = r.y + Math.min(r.height / 2, 200);
+      const on = document.elementFromPoint(x, y);
+      return { x, y, w: r.width, h: r.height, top: r.top, bottom: r.bottom, vw: innerWidth, vtop: v.offsetTop, vh: v.height, hidden: !on || !e.contains(on) || x < 8 || x > innerWidth - 8 || y < v.offsetTop + 10 || y > v.offsetTop + v.height - 20 };
     },
     ...args(s),
-    scroll,
-  ) as Promise<null | { x: number; y: number; w: number; h: number; top: number; bottom: number }>;
+  ) as Promise<null | Box>;
+/** Swipe with a finger until it can be tapped, as a person would (Safari loses track of its place when a script scrolls). */
+async function bring(s: Spot) {
+  let b = await see(s);
+  for (let i = 0; i < 8 && b.hidden; i++) {
+    const mid = b.vtop + b.vh / 2, clamp = (n: number, m: number) => Math.max(-m, Math.min(m, n));
+    const sideways = b.x < 8 || b.x > b.vw - 8;
+    const dx = sideways ? clamp(b.x - b.vw / 2, 150) : 0, dy = sideways ? 0 : clamp(b.y - mid, b.vh * 0.3) || 60;
+    const from = { x: b.vw / 2 + dx / 2, y: (sideways ? b.y : mid + dy / 2) + (off.y || 62) };
+    await d.execute('mobile: dragFromToForDuration', { duration: 0.1, fromX: Math.round(from.x), fromY: Math.round(from.y), toX: Math.round(from.x - dx), toY: Math.round(from.y - dy) });
+    await wait(1500);
+    b = await see(s);
+  }
+  if (b.hidden) throw new Error(`a finger can’t scroll to it: ${s.name ?? s.css} ${JSON.stringify(b)}`);
+  return b;
+}
 async function see(s: Spot, ms = 20_000) {
   for (const end = Date.now() + ms; ; ) {
     const b = await box(s);
@@ -152,10 +161,12 @@ async function measure() {
   off = { key, x: 200 - hit[0]!, y: 330 - hit[1]! };
 }
 async function tap(s: Spot, ms = 20_000) {
-  let was = await see(s, ms);
+  await see(s, ms);
+  await wait(400);
+  let was = await bring(s);
   for (let i = 0; i < 12; i++) {
     await wait(300); // let it stop moving
-    const now = await see(s);
+    const now = await bring(s);
     if (Math.abs(now.y - was.y) < 1 && Math.abs(now.x - was.x) < 1) break;
     was = now;
   }
@@ -233,7 +244,7 @@ async function play(items: BiteItem[]) {
       await tap(B('Continue'));
     } else {
       if (item.q.kind === 'predict') {
-        if (await box(B('Type it instead'), false)) await tap(B('Type it instead'));
+        if (await box(B('Type it instead'))) await tap(B('Type it instead'));
         await tap({ css: '[aria-label="Type exactly what it prints"]' });
         await type(String(item.q.answer));
       } else await tap({ css: '[role=radio]', nth: Number(item.q.answer) });
@@ -261,6 +272,8 @@ async function signIn(how: 'login' | 'signup', username = 'e2e-bot') {
 }
 async function localIn() {
   await d.url(LOCAL);
+  await wait(6000);
+  await closeTips();
   await see(B(/^(Skip intro|Try a lesson, no account)$/), 90_000);
   const st = await signIn('signup', user);
   if (st !== 200 && st !== 201) throw new Error(`signing up answered ${st}`);
@@ -303,12 +316,13 @@ try {
   await findWeb();
   await step('Opens in Safari, and the intro can be skipped', async () => {
     await d.url(LOCAL);
-    await wait(3000);
+    await wait(6000);
+    await closeTips(); // the page answers nothing while one is up
     await see(B(/^(Skip intro|Try a lesson, no account)$/), 60_000);
     await wait(4000);
     await closeTips();
     await shot('intro');
-    if (await box(B('Skip intro'), false)) await tap(B('Skip intro'));
+    if (await box(B('Skip intro'))) await tap(B('Skip intro'));
     await see(B('Try a lesson, no account'), 40_000);
     await wait(1200);
     await shot('front-page');
@@ -370,17 +384,17 @@ try {
   });
   await step('Part 2: write code on the phone’s keyboard, quotes stay straight', async () => {
     await tap({ css: '[data-tour="home-continue"]' });
-    for (let i = 0; i < 40 && !(await box(B('Check my code'), false)); i++) {
-      if (await box(B('Run it'), false)) {
+    for (let i = 0; i < 40 && !(await box(B('Check my code'))); i++) {
+      if (await box(B('Run it'))) {
         await tap(B('Run it'));
         await tap(B('Continue'), 30_000);
       }
-      const skip = await box(B(/^Skip( tutorial)?$/), false);
+      const skip = await box(B(/^Skip( tutorial)?$/));
       if (skip) await tap(B(/^Skip( tutorial)?$/));
       await wait(500);
     }
     await wait(1500);
-    if (await box(B(/^Skip( tutorial)?$/), false)) await tap(B(/^Skip( tutorial)?$/));
+    if (await box(B(/^Skip( tutorial)?$/))) await tap(B(/^Skip( tutorial)?$/));
     await write('print("it\'s")');
     await wait(500);
     await shot('code-keyboard');
@@ -392,7 +406,7 @@ try {
       return { bottom: r.bottom, end: v.offsetTop + v.height, inner: innerHeight, left: r.left };
     })) as { bottom: number; end: number; inner: number };
     if (line.bottom > line.end) throw new Error(`the code is under the keyboard: ${JSON.stringify(line)}`);
-    const go = await box(B('Check my code'), false);
+    const go = await box(B('Check my code'));
     return go && go.bottom <= line.end ? 'code and Check both show above the keyboard' : 'code shows above the keyboard; Check needs a scroll';
   });
   await step('Wrong code is caught, right code passes', async () => {

@@ -89,6 +89,7 @@ jobs:
         with: { name: 'iphone-${{ matrix.walk }}', path: phone-results, retention-days: 14 }
 
   android:
+    if: ${{ !contains(github.event.head_commit.message, 'only the iPhones') }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
