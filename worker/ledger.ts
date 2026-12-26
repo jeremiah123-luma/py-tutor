@@ -386,10 +386,10 @@ export class Ledger extends DurableObject<Env> {
     if (!f) return null;
     const got = (await this.ctx.storage.get<Record<string, string>>(`nudge:${pid}`)) ?? {};
     if (got[id] === day) return null;
-    await this.ctx.storage.put(`nudge:${pid}`, { ...got, [id]: day });
+    await this.ctx.storage.put(`nudge:${pid}`, { ...got, [id]: day, [`at:${id}`]: String(Date.now()) });
     return f.id;
   }
-  /** For each pair: the day each side last nudged the other. */
+  /** For each pair: the day each side last nudged the other, on the nudger's calendar, and the moment (at:id). */
   async nudges(pids: string[]) {
     return Object.fromEntries(await this.getMany<Record<string, string>>(pids.map((p) => `nudge:${p}`)));
   }

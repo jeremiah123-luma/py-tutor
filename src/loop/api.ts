@@ -189,7 +189,7 @@ export interface FriendStreak {
   nudgedMe: boolean;
 }
 export async function friendStreaks(day: string): Promise<FriendStreak[]> {
-  const r = await fetch(`/api/friends?day=${day}`);
+  const r = await fetch(`/api/friends?day=${day}&off=${new Date().getTimezoneOffset()}`);
   if (!r.ok) throw new Error(`friends ${r.status}`);
   return ((await r.json()) as { friends: FriendStreak[] }).friends;
 }

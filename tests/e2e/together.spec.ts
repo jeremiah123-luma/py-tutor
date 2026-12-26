@@ -29,6 +29,13 @@ test('a friend link starts a streak, and a nudge reaches the other side', async 
   // the app sends its own calendar day: without it the server goes by New York's, which isn't always this machine's
   const day = await page.evaluate(() => new Date().toLocaleDateString('en-CA'));
   await expect.poll(async () => (await (await them.request.get(`/api/friends?day=${day}`)).json()).friends?.[0]?.nudgedMe).toBeTruthy();
+  // it shows on the friend's own today, wherever they are: here, and where the date is already tomorrow (or still yesterday)
+  for (const hours of [-12, 0, 14]) {
+    const theirs = new Date(Date.now() + hours * 3_600_000).toISOString().slice(0, 10);
+    const seen = async (d: string) => (await (await them.request.get(`/api/friends?day=${d}&off=${-hours * 60}`)).json()).friends[0].nudgedMe;
+    expect(await seen(theirs), `${hours} hours from UTC`).toBe(true);
+    expect(await seen(new Date(Date.parse(theirs) + 86_400_000).toISOString().slice(0, 10)), 'the day after').toBe(false);
+  }
   // a link can't be used on yourself, and ending it clears both lists
   const mine = await (await page.request.post('/api/friends/invite', { data: {} })).json();
   expect((await page.request.post('/api/friends/accept', { data: { token: mine.token, day: '2026-01-01' } })).ok()).toBe(false);

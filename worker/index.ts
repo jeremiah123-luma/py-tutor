@@ -24,7 +24,7 @@ import { cleanProgress, mergeProgress } from '../src/loop/mergeProgress';
 import { streak } from '../src/loop/daily';
 import { frozenBank } from '../src/loop/points';
 import { cleanSub, sendPush, type PushKeys, type PushMessage } from './push';
-import { due, goodTz, QUIET_LIMIT } from './reminders';
+import { due, goodTz, nudgedOn, QUIET_LIMIT } from './reminders';
 
 type Env = PushKeys & {
   /** Only for local tests: a shorter restore window than the real 15 minutes. */
@@ -601,6 +601,7 @@ app.get('/api/friends', async (c) => {
   const store = c.get('store');
   const me = c.get('user');
   const day = dayFrom(c.req.query('day'));
+  const said = c.req.query('off'), off = said && Math.abs(Number(said)) <= 900 ? Number(said) : null;
   const list = await store.book.friends(me.id);
   if (!list.length) return c.json({ friends: [] });
   const [mine, nudges] = await Promise.all([progressOf(store, me.id), store.book.nudges(list.map((f) => f.pid))]);
@@ -611,7 +612,7 @@ app.get('/api/friends', async (c) => {
       // a day counts when both of them finished something on it, from the day they paired up
       const both = Object.fromEntries(Object.keys(theirs.days ?? {}).filter((d) => d >= f.since && mine.days?.[d]).map((d) => [d, true as const]));
       const n = nudges[`nudge:${f.pid}`] ?? {};
-      return { id: f.pid, name: firstName(u), streak: streak(both, new Date(`${day}T12:00:00`)).count, today: !!theirs.days?.[day], nudged: n[me.id] === day, nudgedMe: n[f.id] === day };
+      return { id: f.pid, name: firstName(u), streak: streak(both, new Date(`${day}T12:00:00`)).count, today: !!theirs.days?.[day], nudged: n[me.id] === day, nudgedMe: nudgedOn(n, f.id, day, off) };
     }),
   );
   return c.json({ friends: out.filter((x) => x) });

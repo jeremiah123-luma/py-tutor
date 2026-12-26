@@ -63,3 +63,11 @@ export function due(r: Reminder, days: Record<string, true> | undefined, freezes
   }
   return { msg: { ...LINES[line % LINES.length]!, tag }, set };
 }
+
+/** Did a nudge land on this person's today? The nudger's calendar can be on another date (11 PM in New York is morning in London), so
+ *  it goes by the moment it was sent, on the calendar of whoever is looking. `off`: minutes behind UTC, as getTimezoneOffset() says it. */
+export function nudgedOn(n: Record<string, string>, from: string, day: string, off: number | null): boolean {
+  const at = Number(n[`at:${from}`]);
+  if (!at || off == null) return n[from] === day; // sent, or asked about, by a version that didn't say
+  return new Date(at - off * 60_000).toISOString().slice(0, 10) === day;
+}
