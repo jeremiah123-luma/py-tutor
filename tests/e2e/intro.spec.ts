@@ -9,7 +9,7 @@ const tap = (p: Page) => p.mouse.click(200, 400);
 /** The page underneath is back: nothing covers it and it can be used. */
 async function home(p: Page, timeout = 25_000) {
   await expect(film(p)).toHaveCount(0, { timeout });
-  expect(await p.evaluate(() => document.getElementById('root')!.hasAttribute('inert'))).toBe(false);
+  await expect.poll(() => p.evaluate(() => document.getElementById('root')!.hasAttribute('inert')), { timeout: 1000 }).toBe(false); // let go of a moment after it leaves
   await p.getByRole('button', { name: 'What is py-tutor?' }).click();
   await expect(p.getByRole('button', { name: 'Watch the short intro' })).toBeVisible();
 }
