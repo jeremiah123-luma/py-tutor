@@ -90,7 +90,9 @@ const box = (s: Spot, scroll = true) =>
       if (!e) return null;
       let r = e.getBoundingClientRect();
       const v = window.visualViewport!, top = v.offsetTop + 100, bottom = v.offsetTop + v.height - 90;
-      if (scroll && (r.top < top || r.bottom > bottom) && r.height < v.height) {
+      // behind the bar at the bottom (or the header) counts as out of view: a finger would hit the bar
+      const on = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(r.height / 2, 200)), covered = !on || !(e.contains(on) || on.contains(e));
+      if (scroll && (covered || r.top < top || r.bottom > bottom) && r.height < v.height) {
         e.scrollIntoView({ block: 'center', behavior: 'instant' });
         r = e.getBoundingClientRect();
       }
@@ -199,12 +201,6 @@ async function play(items: BiteItem[]) {
     } else if (item.kind === 'learn' || item.kind === 'read') {
       if (item.kind === 'learn' && item.about === 'syntax') {
         await tap(B('Run it'));
-        await wait(1500);
-        if (await box(B('Run it'), false)) {
-          console.log('  Run it needed a second tap');
-          await shot('run-second-tap');
-          await tap(B('Run it'));
-        }
         await see({ css: '[aria-label="What it printed"]' }, 90_000);
         await shot('python-ran-in-the-lesson');
       }
@@ -250,7 +246,7 @@ async function signIn(how: 'login' | 'signup', username = 'e2e-bot') {
 }
 async function localIn() {
   await d.url(LOCAL);
-  await wait(2500);
+  await see(B(/^(Skip intro|Try a lesson, no account)$/), 90_000);
   const st = await signIn('signup', user);
   if (st !== 200 && st !== 201) throw new Error(`signing up answered ${st}`);
 }
@@ -452,7 +448,7 @@ try {
   part = 'live';
   await step('LIVE: sign in, get a problem wrong, and Pip helps with your own line', async () => {
     await d.url(LIVE);
-    await wait(2500);
+    await see(B(/^(Skip intro|Try a lesson, no account)$/), 90_000);
     const st = await signIn('login');
     if (st !== 200) throw new Error(`sign-in answered ${st}`);
     await d.url(LIVE);

@@ -31,7 +31,8 @@ export const test = base.extend({
         const arm = () => el!.evaluate((e) => {
           const w = window as unknown as { __got?: boolean };
           w.__got = false;
-          window.addEventListener('click', (ev) => (w.__got ||= e.contains(ev.target as Node)), { capture: true });
+          // (a menu opens as the finger lands, and then covers its own button: that press arrived too)
+          for (const k of ['pointerdown', 'click']) window.addEventListener(k, (ev) => (w.__got ||= e.contains(ev.target as Node)), { capture: true });
         });
         const lost = async () => {
           for (let i = 0; i < 15; i++) {
