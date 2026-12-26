@@ -3,32 +3,22 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowRight, X } from 'lucide-react';
 import { Button } from './primitives';
 import { HaloCard } from './Halo';
-import { uiArt } from '../curriculum/art';
+import { Pip } from './Pip';
 import { NEWS, type NewsGo, type NewsItem } from '../news/items';
-
-/** Three of the lesson objects, floating: the banner's picture. */
-function Objects() {
-  return (
-    <div className="news-objects" aria-hidden="true">
-      {(['sparkle', 'key', 'star'] as const).map((name) => (
-        <img key={name} src={uiArt(name) ?? ''} alt="" draggable={false} />
-      ))}
-    </div>
-  );
-}
 
 export function WhatsNewBanner({ onOpen, onDismiss }: { onOpen: () => void; onDismiss: () => void }) {
   return (
     <section aria-label="What’s new" className="mt-5">
       <HaloCard>
-        <div className="flex flex-col gap-4 pr-8 sm:flex-row sm:items-center sm:gap-6 sm:pr-9">
-          <Objects />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold tracking-wide text-accent">PY-TUTOR GOT UPDATES BABBYYYY 🤔</p>
-            <p className="mt-1.5 font-voice text-xl leading-snug font-medium tracking-[-0.02em] text-balance md:text-2xl">{NEWS.headline}</p>
-            <p className="mt-1.5 max-w-[58ch] text-[0.9375rem] text-ink-2">{NEWS.summary}</p>
+        {/* a phone: Pip beside the title, the rest under them, so Continue stays in reach; wider, one row */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-6 sm:gap-y-1.5 sm:pr-9">
+          <Pip pose="hello" size={104} className="-ml-2 sm:row-span-2 sm:ml-0" />
+          <div className="min-w-0 pr-6 sm:self-end sm:pr-0">
+            <p className="text-xs font-semibold tracking-wide text-accent sm:text-sm">PY-TUTOR GOT UPDATES BABBYYYY 🤔</p>
+            <p className="mt-1.5 font-voice text-lg leading-[1.2] font-medium tracking-[-0.02em] text-balance sm:text-xl md:text-2xl">{NEWS.headline}</p>
           </div>
-          <Button variant="primary" onClick={onOpen} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />} className="shrink-0 self-start sm:self-center">
+          <p className="max-w-[58ch] text-[0.9375rem] text-ink-2 max-sm:hidden sm:col-start-2 sm:self-start">{NEWS.summary}</p>
+          <Button variant="primary" onClick={onOpen} iconEnd={<ArrowRight className="size-4" strokeWidth={2} />} className="col-span-2 justify-self-start sm:col-span-1 sm:col-start-3 sm:row-span-2 sm:row-start-1">
             See what’s new
           </Button>
         </div>

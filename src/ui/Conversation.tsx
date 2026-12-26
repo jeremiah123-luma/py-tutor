@@ -378,7 +378,7 @@ export function Conversation({ about = 'this lesson', autoFocus, turns, thinking
                   state={turn.feedback}
                   source={turn.feedback === 'error' ? 'error' : 'tutor'}
                   // what he told the tutor is the report: he shouldn't have to type it twice
-                  initialText={turn.feedback === 'tutor' ? (turns.slice(0, i).reverse().find((t) => t.role === 'learner')?.text ?? '') : ''}
+                  initialText={turn.feedback === 'tutor' ? (turn.report ?? turns.slice(0, i).reverse().find((t) => t.role === 'learner')?.text ?? '') : ''}
                   context={feedbackContext}
                   onSent={() => onFeedbackSent?.(turn.at)}
                 />

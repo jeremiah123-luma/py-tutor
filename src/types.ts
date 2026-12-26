@@ -159,6 +159,8 @@ export interface TutorTurn {
    * the reply itself failed ('error'). 'sent' once they sent it.
    */
   feedback?: 'tutor' | 'error' | 'sent';
+  /** What the card says to start with: the problem in a sentence or two, written by the tutor for them to change or send. */
+  report?: string;
   /** A message he typed and sent himself: the step he was on. Only these can be edited or sent again. */
   sentOn?: LoopStep;
   /** Came straight from the curriculum (already shown on the lesson stage). */

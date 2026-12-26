@@ -951,7 +951,6 @@ export default function App() {
     points: totalPoints(progress),
     onPassword: () => setPasswordOpen(true),
     picture: account?.picture ?? null,
-    onName: () => setNameOpen(true),
     onAddPasskey: async () => {
       try {
         setAccount(await addPasskey());
@@ -1494,6 +1493,8 @@ export default function App() {
           <ProfileScreen
             name={account.name}
             username={account.username}
+            picture={profile?.picture}
+            onName={() => setNameOpen(true)}
             joined={account.createdAt}
             progress={progress}
             course={CONCEPTS}
@@ -1639,7 +1640,7 @@ export default function App() {
         open={newsOpen}
         onClose={() => setNewsOpen(false)}
         onGo={(to) => {
-          if (to !== 'name' && testRunning() && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
+          if (testRunning() && !window.confirm('Leave the practice test? Your answers so far will be lost.')) return;
           setNewsOpen(false);
           setFeedbackOpen(false);
           track('news:go', to);
@@ -1652,7 +1653,10 @@ export default function App() {
             else openProfile();
           }
           else if (to === 'profile') openProfile();
-          else if (to === 'name') setNameOpen(true);
+          else if (to === 'name') {
+            openProfile();
+            setNameOpen(true);
+          }
           else {
             try {
               localStorage.setItem('py-tutor.home.view', 'overview');

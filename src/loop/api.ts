@@ -12,6 +12,8 @@ export interface TutorMeta {
   next: 'stay' | 'advance' | 'retry';
   /** The student told the tutor something in py-tutor itself is broken: a card opens to send it as feedback. */
   feedback?: boolean;
+  /** the problem in their words, to start the feedback card with */
+  report?: string;
   /** One mistake worth remembering from this reply, if there was one. */
   slip?: { key: string; note: string; tip: string };
 }
@@ -349,6 +351,7 @@ export function parseMeta(raw: string): TutorMeta {
       highlightLines: Array.isArray(m.highlightLines) ? m.highlightLines.filter((n: unknown) => typeof n === 'number') : [],
       next: m.next ?? 'stay',
       feedback: m.feedback === true,
+      report: typeof m.report === 'string' && m.report.trim() ? m.report.trim().slice(0, 1000) : undefined,
       slip: m.slip && /^[a-z0-9-]{3,40}$/.test(m.slip.key) && typeof m.slip.note === 'string' && typeof m.slip.tip === 'string' ? { key: m.slip.key, note: m.slip.note, tip: m.slip.tip } : undefined,
     };
   } catch {

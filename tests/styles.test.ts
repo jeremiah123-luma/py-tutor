@@ -13,7 +13,7 @@ test('every animation a screen names has its keyframes', () => {
 
 test('our own style names on a screen have a rule', () => {
   const css = files.join('\n');
-  for (const c of ['term-pill', 'term-word', 'tutor-card', 'news-clip', 'news-dialog', 'news-objects']) {
+  for (const c of ['term-pill', 'term-word', 'tutor-card', 'news-clip', 'news-dialog']) {
     expect(all, c).toMatch(new RegExp(`className="[^"]*\\b${c}\\b`));
     expect(css, c).toMatch(new RegExp(`\\.${c}[ ,:{]`));
   }

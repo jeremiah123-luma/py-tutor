@@ -334,7 +334,7 @@ export const files: Concept = {
       doit: {
         id: 'files-ap-do',
         subskill: 'append',
-        prompt: 'shopping.txt may already have items in it, one per line. It might not exist yet. Read item names with input() until you get "done" (don\'t save "done"). Add each item to the end of shopping.txt on its own line, keeping the old items. Then print how many lines shopping.txt has now, as just the number.',
+        prompt: 'shopping.txt is a shopping list with one item per line. It might not exist yet.\nYour program reads one item at a time with input(). The person typing enters an item each time, then "done" to stop. "done" is not an item, so don\'t save it.\nAdd each item to the end of shopping.txt, on its own line, and keep what was already there. Then open the file again and print how many lines it has now, as just the number.\nFor example: the file has milk, and the person types eggs, bread, done. The file now has milk, eggs and bread, and you print 3.',
         starter: 'item = input()\nwhile item != "done":\n    # add item to shopping.txt\n    item = input()\n',
         tests: [
           { name: 'adds to the list', stdin: ['eggs', 'bread', 'done'], files: { 'shopping.txt': 'milk\n' }, expectStdout: '3', expectFiles: { 'shopping.txt': 'milk\neggs\nbread\n' }, why: 'milk has to stay, so open with "a", not "w". Write a newline after each item, close the file, then count every line in the file, old ones too.' },
@@ -398,7 +398,7 @@ export const files: Concept = {
       doit: {
         id: 'files-fd-do',
         subskill: 'file-to-dict',
-        prompt: 'scores.txt has lines like "Ana,90": a name, a comma, then points. A name can show up more than once. Add up each person\'s points. Write summary.txt (replace it if it exists) with one line per person, like "Ana: 150", in the order names first appear in scores.txt. Then print how many different people there are, as just the number.',
+        prompt: 'Each line of scores.txt is a name, a comma, then points, like Ana,90. The same name can be on more than one line, and all of that person\'s points count.\nAdd up each person\'s points. Then write summary.txt with one line per person, like "Ana: 150", in the order the names first appear in scores.txt. If summary.txt already exists, replace it.\nLast, print how many different people there are, as just the number.\nFor example: the lines Ana,90 then Ben,72 then Ana,60 put "Ana: 150" and "Ben: 72" in summary.txt, and you print 2.',
         starter: 'totals = {}\n',
         tests: [
           { name: 'repeated names', files: { 'scores.txt': 'Ana,90\nBen,72\nAna,60\n' }, expectStdout: '2', expectFiles: { 'summary.txt': 'Ana: 150\nBen: 72\n' }, why: 'Ana shows up twice, so her line is 90 + 60 = 150, and there are 2 different people (not 3 lines). Add to a name that is already a key instead of replacing it, and close summary.txt so it is saved.' },

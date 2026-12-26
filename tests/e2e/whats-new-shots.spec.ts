@@ -88,6 +88,7 @@ test('the game', async ({ page }) => {
 test('name and picture', async ({ page }) => {
   await home(page);
   await page.getByRole('button', { name: /^Account:/ }).click();
-  await page.getByRole('menuitem', { name: 'Name and picture' }).click();
+  await page.getByRole('menuitem', { name: 'Your profile' }).click();
+  await page.getByRole('button', { name: 'Change your name and picture' }).click();
   await snap(page, 'name', page.getByRole('dialog', { name: 'Name and picture' }), 700);
 });

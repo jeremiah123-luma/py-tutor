@@ -92,7 +92,7 @@ export const NEWS: {
       id: 'name',
       title: 'Your name and picture',
       body: 'Change what Pip calls you and add a picture. Only you see the picture.',
-      how: 'Tap your profile at the top right, then Name and picture.',
+      how: 'Open your profile and tap your picture.',
       image: '/whats-new/name.jpg',
       alt: 'The Name and picture sheet',
       go: { to: 'name', label: 'Change yours' },

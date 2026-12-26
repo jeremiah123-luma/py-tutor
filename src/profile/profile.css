@@ -3,8 +3,11 @@
 .pf-top { height: 16.5rem; }
 .pf-me { position: absolute; bottom: 0; left: 50%; height: 100%; width: auto; translate: -50% 0; }
 .pf-pad { padding: 1.5rem 1.25rem 0; }
-.pf-who { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
-.pf-who > div { min-width: 0; }
+.pf-who { display: flex; align-items: center; gap: 0.875rem; }
+.pf-who > div { flex: 1; min-width: 0; }
+.pf-face { position: relative; flex: none; border-radius: 999px; }
+.pf-face > span:last-child { position: absolute; right: -0.25rem; bottom: -0.25rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border: 2px solid var(--paper); border-radius: 999px; background: var(--surface-2); color: var(--ink); }
+@media (max-width: 639px) { .pf .pf-who h1 { font-size: 1.5rem; } }
 .pf h1 { font: 700 2.125rem/1.1 var(--font-voice, inherit); letter-spacing: -0.04em; overflow-wrap: anywhere; }
 .pf-who p, .pf-note p { margin-top: 0.25rem; color: var(--ink-2); font-size: 0.9375rem; }
 .pf-dress { display: flex; flex: none; align-items: center; gap: 0.5rem; height: 2.75rem; padding: 0 0.875rem; border-radius: 0.75rem; font-size: 0.9375rem; font-weight: 600; }

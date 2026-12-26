@@ -130,11 +130,8 @@ function findTarget(id: string | undefined): HTMLElement | null {
   if (!id) return null;
   try {
     const sel = `[data-tour="${typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/"/g, '\\"')}"]`;
-    const el = document.querySelector<HTMLElement>(sel);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    if (r.width === 0 && r.height === 0) return null; // display:none or detached
-    return el;
+    // a phone and a laptop can each have their own; the one that isn't on screen has no size
+    return [...document.querySelectorAll<HTMLElement>(sel)].find((el) => el.getBoundingClientRect().width > 0) ?? null;
   } catch {
     return null;
   }

@@ -38,6 +38,9 @@ const charName = (c: string) => CHAR_NAME[c] ?? `"${c}"`;
 export function nearMiss(expected: string, got: string): string | null {
   const want = expected.replace(/\n$/, ''), have = got.replace(/\n$/, '');
   if (want === have || want.length > 400 || have.length > 400) return null;
+  // a different number is a different answer, not a typo (3 and 3.0 are the same number)
+  const numbers = (t: string) => (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number).join(' ');
+  if (numbers(want) !== numbers(have)) return null;
   // edit distance with the steps kept, small strings only
   const n = want.length, m = have.length;
   if (Math.abs(n - m) > 2) return null;
@@ -86,6 +89,40 @@ function firstDiff(expected: string, got: string) {
   return null;
 }
 
+/**
+ * A test's note names the usual reason it fails. Advice their code already follows is dropped, so nobody is told to
+ * switch to "a" when "a" is what they wrote.
+ */
+export function stillTrue(why: string, code: string): string {
+  const modes = [...code.matchAll(/\bopen\([^)\n]*,\s*(?:mode\s*=\s*)?["']([wa])["']/g)].map((m) => m[1]);
+  const followed = (t: string) => {
+    const told = /\b(?:with|use|mode)\s+"([wa])"/i.exec(t)?.[1];
+    return !!told && modes.length > 0 && modes.every((m) => m === told);
+  };
+  const parts = why.split(/(?<=[.!?])\s+(?=[A-Z"'(])/).flatMap((s) => {
+    if (!followed(s)) return [s];
+    // the rest of the sentence stays if it is something else to do ("..., strip the name, and compare as a number")
+    const rest = s.replace(/\.$/, '').split(/,\s+(?:and\s+)?/).filter((c) => !followed(c) && /^(?:open|close|write|strip|compare|turn|count|loop|print|add|read)\b/i.test(c));
+    if (!rest.length) return [];
+    const t = rest.length > 1 ? `${rest.slice(0, -1).join(', ')} and ${rest.at(-1)}` : rest[0];
+    return [`${t[0].toUpperCase()}${t.slice(1)}.`];
+  });
+  return parts.join(' ').trim();
+}
+
+const clip = (s: string) => (s.length > 90 ? `${s.slice(0, 90)}…` : s);
+
+/** What this test wanted and what the code did, in one sentence. Hidden tests keep their values to themselves. */
+function whatHappened(bad: GradeResult['results'][number]): string {
+  if (bad.hidden || bad.error || bad.expected == null || bad.got == null) return '';
+  const d = firstDiff(bad.expected, bad.got);
+  if (!d) return '';
+  const where = bad.file ? `${bad.file} line ${d.line}` : bad.expected.trim().includes('\n') || bad.got.trim().includes('\n') ? `line ${d.line} of the output` : 'the output';
+  if (d.have === undefined || (d.have === '' && d.want)) return `${where} should be ${clip(show(d.want!))}, but yours has nothing there.`;
+  if (d.want === undefined) return `${where} is extra: ${clip(show(d.have))}.`;
+  return `${where} should be ${clip(show(d.want))}, but yours is ${clip(show(d.have))}.`;
+}
+
 const allPass = (n: number) => (n === 1 ? 'The test passes.' : n === 2 ? 'Both tests pass.' : `All ${n} tests pass.`);
 
 export function gradeFeedback(grade: GradeResult, code = ''): { text: string; nailed: string[]; fix: string[] } {
@@ -118,8 +155,9 @@ export function gradeFeedback(grade: GradeResult, code = ''): { text: string; na
   } else if (!bad.file && bad.expected != null && bad.got != null && nearMiss(bad.expected, bad.got)) {
     // his logic is right and the text is off by a character: say exactly that, not the test's usual reason
     fix.push(`"${bad.name}": ${nearMiss(bad.expected, bad.got)}`);
-  } else if (bad.why) {
-    fix.push(`"${bad.name}" fails: ${bad.why}`);
+  } else if (bad.why && (whatHappened(bad) || stillTrue(bad.why, code))) {
+    // what went wrong first, then the usual reason, as far as it still applies to this code
+    fix.push([`"${bad.name}" fails:`, whatHappened(bad), stillTrue(bad.why, code)].filter(Boolean).join(' '));
   } else if (bad.hidden) {
     fix.push(`A hidden test ("${bad.name}") fails. Your code works on the sample, so try other inputs: an empty case, a single item, or a value that repeats.`);
   } else if (bad.file && bad.expected != null && bad.got != null) {

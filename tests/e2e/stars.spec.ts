@@ -38,6 +38,7 @@ test('star a Try it problem, redo it from scratch from Home, take the star off',
 
   // Home says so on the path, and that opens the list on the Overview
   await page.getByRole('button', { name: 'Back to home' }).first().click();
+  if (info.project.name !== 'laptop') await page.getByRole('button', { name: /^Today: streak/ }).click();
   await page.getByRole('button', { name: '1 starred to redo' }).click();
   const list = page.getByRole('list', { name: 'Starred to redo' });
   await expect(list).toBeVisible();

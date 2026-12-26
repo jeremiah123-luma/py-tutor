@@ -5,6 +5,7 @@ import { ArrowRight, ArrowUp, BookOpen, Boxes, Check, ChevronDown, FileText, Git
 import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { TopBar } from '../ui/TopBar';
+import { TodayButton } from '../ui/Today';
 import type { TodayInfo } from '../ui/Today';
 import { PART_MINUTES, PART_NAMES, PARTS, partsDone } from '../loop/bites';
 import { PathView } from './PathView';
@@ -248,6 +249,7 @@ export function HomeScreen(p: HomeScreenProps) {
     window.scrollTo({ top: 0 });
     if (then) requestAnimationFrame(() => requestAnimationFrame(then));
   };
+  const toStarred = () => show('overview', () => document.getElementById('redo-later')?.scrollIntoView({ behavior: 'smooth' }));
   // the tutorial points at the path, so it opens there
   useEffect(() => {
     if (p.touring && p.onLesson) setView('path');
@@ -349,7 +351,22 @@ export function HomeScreen(p: HomeScreenProps) {
         Skip to my lessons
       </button>
       <header className="sticky top-0 z-20 bg-paper [transform:translateZ(0)] md:bg-paper/80 md:backdrop-blur-xl">
-        <TopBar crumbs={['Home']} />
+        <TopBar
+          crumbs={['Home']}
+          right={
+            p.today &&
+            p.onLesson && (
+              <TodayButton
+                t={p.today}
+                fresh={!p.progress.updatedAt}
+                review={p.review}
+                onReview={p.onReview}
+                starred={p.starred?.length}
+                onStarred={toStarred}
+              />
+            )
+          }
+        />
         <nav aria-label="Sections" data-tour="home-sections" className="tabs-fade flex gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-2 [scrollbar-width:none] md:px-3">
           {p.onLesson ? (
             <>
@@ -498,7 +515,7 @@ export function HomeScreen(p: HomeScreenProps) {
             review={p.review}
             onReview={p.onReview}
             starred={p.starred?.length}
-            onStarred={() => show('overview', () => document.getElementById('redo-later')?.scrollIntoView({ behavior: 'smooth' }))}
+            onStarred={toStarred}
           />
         )}
         {view === 'overview' && (

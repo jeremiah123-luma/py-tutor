@@ -17,7 +17,8 @@ const png = async (page: Page, w: number, h: number) =>
   );
 const openSheet = async (page: Page) => {
   await page.getByRole('button', { name: /^Account:/ }).click();
-  await page.getByRole('menuitem', { name: 'Name and picture' }).click();
+  await page.getByRole('menuitem', { name: 'Your profile' }).click();
+  await page.getByRole('button', { name: 'Change your name and picture' }).click();
   return page.getByRole('dialog', { name: 'Name and picture' });
 };
 
@@ -52,7 +53,7 @@ test('change a name and a picture, and take the picture off', async ({ page }, i
   const me = page.getByRole('button', { name: 'Account: Zoë Park' });
   await expect(me.locator('img')).toBeVisible();
   expect(await me.locator('img').evaluate((i: HTMLImageElement) => [i.naturalWidth, i.naturalHeight])).toEqual([256, 256]);
-  await page.screenshot({ path: `test-results/name-home-${info.project.name}.png` });
+  await page.screenshot({ path: `test-results/name-profile-${info.project.name}.png` });
 
   sheet = await openSheet(page);
   await sheet.getByRole('button', { name: 'Remove' }).click();

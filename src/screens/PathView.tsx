@@ -2,7 +2,7 @@
 // and has its Start button open; any other stone can be tapped to jump to it (nothing is locked). Each unit ends on a
 // review stone that runs every Quick check question in the topic.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowUp, Check, ChevronDown, ListChecks, Play, Star } from 'lucide-react';
+import { ArrowUp, Check, ChevronDown, ChevronUp, ListChecks, Play, Star } from 'lucide-react';
 import { isPerfect } from '../loop/quizScore';
 import type { Concept, ConceptId, Progress } from '../types';
 import { lessonArt, topicArt, uiArt } from '../curriculum/art';
@@ -46,6 +46,8 @@ const FACTS = [
 
 // How far each stone sits off the centre line, in rem: one slow S per unit.
 const SWAY = [0, 2.6, 4.2, 2.6, 0, -2.6, -4.2, -2.6];
+/** What is behind them: one quiet line above the unit they are in. */
+const behindLink = 'press mx-auto flex h-11 items-center gap-1.5 rounded-lg px-4 text-sm text-ink-2 hover:text-ink';
 const short = (c: Concept) => c.title.replace(' and objects', '');
 
 type StoneState = 'done' | 'started' | 'open';
@@ -94,7 +96,7 @@ export function PathView(p: PathViewProps) {
   const [unfolded, setUnfolded] = useState<ConceptId[]>([]);
   // Two or more of them share one line until it is tapped, so the unit they are in stays near the top.
   const [past, setPast] = useState(false);
-  const behind = p.concepts.slice(0, at), bundled = at > 1 && !past;
+  const bundled = at > 1 && !past;
   const fact = useRef(0);
   const asleep = (p.today?.away ?? 0) >= 2 && !p.today?.doneToday;
 
@@ -118,19 +120,8 @@ export function PathView(p: PathViewProps) {
       <div className="min-w-0">
         <h2 className="sr-only">Your path through Python</h2>
         {bundled && (
-          <button type="button" onClick={() => setPast(true)} className="press mb-2.5 flex h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-left hover:border-line-strong">
-            <span className="flex -space-x-1" aria-hidden="true">
-              {behind.slice(-3).map((c) => (
-                <img key={c.id} src={topicArt(c.id)!} alt="" draggable={false} className="size-7 object-contain" />
-              ))}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">
-              Units 1 to {at}
-            </span>
-            <span className="tnum text-sm text-ok">
-              {behind.reduce((n, c) => n + c.lessons.filter((l) => state(c, l.subskill) === 'done').length, 0)}/{behind.reduce((n, c) => n + c.lessons.length, 0)}
-            </span>
-            <ChevronDown className="size-4 text-ink-3" strokeWidth={2} aria-hidden="true" />
+          <button type="button" onClick={() => setPast(true)} className={behindLink}>
+            <ChevronUp className="size-4" strokeWidth={2} aria-hidden="true" /> Units 1 to {at}
           </button>
         )}
         {p.concepts.map((c, u) => {
@@ -140,7 +131,11 @@ export function PathView(p: PathViewProps) {
           const perfect = c.lessons.filter((l) => isPerfect(progress.quiz?.[c.id]?.[l.subskill])).length;
           const art = topicArt(c.id);
           if (u < at && !unfolded.includes(c.id))
-            return (
+            return at === 1 ? (
+              <button key={c.id} type="button" onClick={() => setUnfolded((x) => [...x, c.id])} aria-label={`Show unit 1: ${short(c)}`} className={behindLink}>
+                <ChevronUp className="size-4" strokeWidth={2} aria-hidden="true" /> Unit 1: {short(c)}
+              </button>
+            ) : (
               <button key={c.id} type="button" onClick={() => setUnfolded((x) => [...x, c.id])} aria-label={`Show unit ${u + 1}: ${short(c)}`} className="press mb-2.5 flex h-14 w-full items-center gap-3 rounded-2xl border border-line bg-surface px-4 text-left hover:border-line-strong">
                 {art && <img src={art} alt="" aria-hidden="true" draggable={false} className="size-7 object-contain" />}
                 <span className="min-w-0 flex-1 truncate text-[0.9375rem] font-medium">{short(c)}</span>

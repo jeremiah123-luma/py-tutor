@@ -1,4 +1,4 @@
-// "Name and picture" in the account menu: what py-tutor calls them, and the picture in the corner. The picture is cut to
+// "Name and picture", opened from Your profile: what py-tutor calls them, and the picture in the corner. The picture is cut to
 // a small square here, in the browser, so the original (and where it was taken) never leaves their device.
 import { useEffect, useRef, useState } from 'react';
 import { ImagePlus, Trash2 } from 'lucide-react';

@@ -387,7 +387,8 @@ export class Session {
     const ctrl = new AbortController();
     this.ctrl = ctrl;
     this.set({ busy: 'thinking' });
-    const history = this.state.turns.slice(-8).map((t) => ({ role: t.role, text: (t.image ? '[sent a screenshot] ' : '') + (t.quote ? `[about lines ${t.quote.fromLine}-${t.quote.toLine}: ${t.quote.text.slice(0, 200)}] ` : '') + t.text }));
+    // the lesson's own notes are left out: the tutor has the lesson already, and they looked to it like messages sent twice
+    const history = this.state.turns.filter((t) => !t.scripted).slice(-8).map((t) => ({ role: t.role, text: (t.image ? '[sent a screenshot] ' : '') + (t.quote ? `[about lines ${t.quote.fromLine}-${t.quote.toLine}: ${t.quote.text.slice(0, 200)}] ` : '') + t.text }));
     // Placeholder turn that fills in as text streams.
     const at = Date.now();
     let live = '';
@@ -419,6 +420,7 @@ export class Session {
         fix: res.meta.fix,
         highlightLines: res.meta.highlightLines,
         feedback: res.meta.feedback ? 'tutor' : undefined,
+        report: res.meta.feedback ? res.meta.report : undefined,
         at,
       });
       return res;

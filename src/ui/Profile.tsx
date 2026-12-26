@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from 'react';
 import { rememberSound, soundWanted } from '../intro/sound';
 import { sfx } from './sfx';
 import * as Menu from '@radix-ui/react-dropdown-menu';
-import { CircleUserRound, LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, UserPen, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { CircleUserRound, LogOut, Trash2, Trophy, Fingerprint, Gauge, Users, Compass, KeyRound, Laugh, MessageSquareHeart, Sparkles, Volume2, VolumeX } from 'lucide-react';
 import type { Usage } from '../loop/api';
 import { GoogleG } from './GoogleButton';
 import { Face } from './Face';
@@ -21,8 +21,6 @@ export interface ProfileInfo {
   onPassword?: () => void;
   /** Their picture, if they added one. */
   picture?: string | null;
-  /** Open "Name and picture". */
-  onName?: () => void;
   username: string;
   admin: boolean;
   passkeys: number;
@@ -107,11 +105,6 @@ export function ProfileMenu() {
             <Menu.Item onSelect={p.onAdmin} className={item}>
               <Users className="size-4" strokeWidth={1.75} aria-hidden="true" /> Admin: how it’s going
               {!!p.feedbackNew && <span className="tnum ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold text-[#111]">{p.feedbackNew}</span>}
-            </Menu.Item>
-          )}
-          {p.onName && (
-            <Menu.Item onSelect={p.onName} className={item}>
-              <UserPen className="size-4" strokeWidth={1.75} aria-hidden="true" /> Name and picture
             </Menu.Item>
           )}
           {p.passkeys === 0 && p.onAddPasskey && (

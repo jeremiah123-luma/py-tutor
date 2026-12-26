@@ -1,6 +1,6 @@
 // Your profile: Pip in the outfit you picked, how far your code has come, your game, friends, streak pictures and units.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Flame, GraduationCap, Lock, Plus, Shirt, SquareTerminal, Trophy } from 'lucide-react';
+import { ArrowLeft, Check, Flame, GraduationCap, Lock, Pencil, Plus, Shirt, SquareTerminal, Trophy } from 'lucide-react';
 import type { Concept, Program, Progress, RunResult } from '../types';
 import { friendStreaks, type FriendStreak } from '../loop/api';
 import { dayKey } from '../loop/daily';
@@ -15,6 +15,7 @@ import { SNOW, unitCount, version } from '../moments/rules';
 import { YourCode } from '../moments/YourCode';
 import { Aurora } from '../ui/Aurora';
 import { inviteFriend } from '../ui/Today';
+import { Face as MyFace } from '../ui/Face';
 import { TopBar } from '../ui/TopBar';
 import { isPerfect } from '../loop/quizScore';
 import { friendFace, hatTile, me } from './draw';
@@ -23,6 +24,9 @@ import './profile.css';
 export interface ProfileProps {
   name: string;
   username: string;
+  /** Their picture, if they added one, and changing it or the name. */
+  picture?: string | null;
+  onName: () => void;
   joined?: number;
   progress: Progress;
   course: Concept[];
@@ -84,6 +88,12 @@ function Page(p: ProfileProps & { onDress: () => void }) {
           </Aurora>
           <div className="pf-pad">
             <div className="pf-who">
+              <button type="button" onClick={p.onName} aria-label="Change your name and picture" className="press pf-face">
+                <MyFace name={p.name} picture={p.picture} className="size-14 text-xl" />
+                <span aria-hidden="true">
+                  <Pencil className="size-3" strokeWidth={2.25} />
+                </span>
+              </button>
               <div>
                 <h1>{p.name}</h1>
                 <p>

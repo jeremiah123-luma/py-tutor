@@ -1,8 +1,8 @@
-// Today, beside the path: the streak and its goal, the day's quest, their version and its game, friends, and the reminder. On a phone it is one
-// line of numbers that opens when tapped, so the path stays near the top.
+// Today, beside the path: the streak and its goal, the day's quest, their version and its game, friends, and the reminder. On a phone it is a flame
+// in the top bar that opens them, so the path starts right under Continue.
 import { useEffect, useState } from 'react';
 import { PipSpot } from '../pip/PipSpot';
-import { Bell, Check, ChevronDown, ChevronRight, Flame, Hand, Play, RotateCcw, Snowflake, Star, Target, UserPlus, Users } from 'lucide-react';
+import { Bell, Check, ChevronRight, Flame, Hand, Play, RotateCcw, Snowflake, Star, Target, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { friendAccept, friendFrom, friendInvite, friendNudge, friendRemove, friendStreaks, type FriendStreak } from '../loop/api';
 import { dayKey } from '../loop/daily';
@@ -39,6 +39,7 @@ export interface TodayInfo {
 }
 
 const card = 'rounded-2xl border border-line bg-surface p-4';
+const waiting = 'press flex min-h-11 items-center gap-2.5 rounded-xl px-4 py-2 text-left text-[0.9375rem] text-ink-2 hover:bg-surface-2 hover:text-ink';
 
 const Bar = ({ have, of }: { have: number; of: number }) => (
   <span className="bar mt-2.5" aria-hidden="true">
@@ -46,33 +47,55 @@ const Bar = ({ have, of }: { have: number; of: number }) => (
   </span>
 );
 
-export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: TodayInfo; /** nothing done yet: only the streak shows */ fresh: boolean; review?: number; onReview?: () => void; starred?: number; onStarred?: () => void }) {
-  const [open, setOpen] = useState(false);
+interface TodayProps {
+  t: TodayInfo;
+  /** nothing done yet: only the streak shows */
+  fresh: boolean;
+  review?: number;
+  onReview?: () => void;
+  starred?: number;
+  onStarred?: () => void;
+}
+
+/** Beside the path on a laptop. A phone has TodayButton in the top bar instead, so the path starts right under Continue. */
+export function Today(p: TodayProps) {
+  return (
+    <aside data-tour="home-daily" aria-label="Today" className="hidden lg:sticky lg:top-[calc(7.75rem+env(safe-area-inset-top))] lg:order-last lg:block lg:self-start">
+      <TodayCards {...p} />
+    </aside>
+  );
+}
+
+/** The streak in a phone's top bar. Tapping it opens everything about today. */
+export function TodayButton(p: TodayProps) {
+  // a friend's link opens it by itself: that is where the question about starting a streak is
+  const [open, setOpen] = useState(() => !!friendLink() && matchMedia('(max-width: 1023px)').matches);
+  const { t } = p;
+  /** Whatever a card opens takes the sheet's place. */
+  const leave = (then?: () => void) => () => {
+    setOpen(false);
+    then?.();
+  };
+  return (
+    <>
+      <button type="button" data-tour="home-daily" aria-label={`Today: streak ${t.streak}${t.doneToday ? ', done today' : ''}`} onClick={() => setOpen(true)} className="press flex h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1.5 text-[0.9375rem] font-semibold lg:hidden">
+        <Flame className={`size-5 ${t.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={2} aria-hidden="true" />
+        <span className="tnum">{t.streak}</span>
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title="Today">
+        <TodayCards {...p} t={{ ...t, onAim: leave(t.onAim), onPlay: leave(t.onPlay), snow: t.snow && { ...t.snow, onOpen: leave(t.snow.onOpen) } }} onReview={leave(p.onReview)} onStarred={leave(p.onStarred)} />
+      </Sheet>
+    </>
+  );
+}
+
+function TodayCards({ t, fresh, review, onReview, starred, onStarred }: TodayProps) {
   const [why, setWhy] = useState(false);
   const [linked] = useState(() => !!friendLink()); // came from a friend's link: the card stays, accepted or not
   const questDone = t.quest.have >= t.quest.of;
   const v = t.version;
   return (
-    <aside data-tour="home-daily" aria-label="Today" className="flex flex-col gap-3 lg:sticky lg:top-[calc(7.75rem+env(safe-area-inset-top))] lg:order-last lg:self-start">
-      {!fresh && (
-        <button type="button" aria-expanded={open} aria-label="Today: streak, quest and your version" onClick={() => setOpen((o) => !o)} className="press flex h-14 w-full items-center gap-4 rounded-2xl border border-line bg-surface px-4 text-[0.9375rem] font-medium lg:hidden">
-          <span className="flex items-center gap-1.5">
-            <Flame className={`size-5 ${t.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={2} aria-hidden="true" />
-            <span className="tnum">{t.streak}</span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            {questDone ? <Check className="size-5 text-ok" strokeWidth={2.5} aria-hidden="true" /> : <Target className="size-5 text-accent" strokeWidth={2} aria-hidden="true" />}
-            <span className="tnum">
-              {Math.min(t.quest.have, t.quest.of)}/{t.quest.of}
-            </span>
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="tnum font-code text-accent">v{v.label}</span>
-          </span>
-          <ChevronDown className={`ml-auto size-4 text-ink-3 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} strokeWidth={2} aria-hidden="true" />
-        </button>
-      )}
-      <div className={`flex flex-col gap-3 ${open || fresh ? '' : 'max-lg:hidden'}`}>
+    <div className="flex flex-col gap-3">
         <section aria-label="Streak" className={card}>
           <div className="flex items-center gap-3">
             <Flame className={`size-7 shrink-0 ${t.doneToday ? 'text-fix' : 'text-ink-3'}`} strokeWidth={1.75} aria-hidden="true" />
@@ -139,12 +162,11 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
 
         <Friends quiet={fresh && !linked} />
         {!fresh && <Reminder />}
-      </div>
-      {/* never behind the fold on a phone: these are the things waiting for them */}
+      {/* questions and problems waiting for them: quiet lines, not more boxes */}
       {(!!review || !!starred) && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col">
           {!!review && (
-            <button onClick={onReview} className={`press flex items-center gap-2.5 text-left text-[0.9375rem] hover:border-line-strong ${card}`}>
+            <button type="button" onClick={onReview} className={waiting}>
               <RotateCcw className="size-4 shrink-0 text-accent" strokeWidth={2} aria-hidden="true" />
               <span>
                 Review <span className="tnum font-semibold">{review}</span> {review === 1 ? 'question' : 'questions'} you missed or starred
@@ -152,7 +174,7 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
             </button>
           )}
           {!!starred && (
-            <button onClick={onStarred} className={`press flex items-center gap-2.5 text-left text-[0.9375rem] hover:border-line-strong ${card}`}>
+            <button type="button" onClick={onStarred} className={waiting}>
               <Star className="size-4 shrink-0 text-[#facc15]" strokeWidth={1.75} fill="currentColor" aria-hidden="true" />
               <span>
                 <span className="tnum font-semibold">{starred}</span> starred to redo
@@ -161,7 +183,7 @@ export function Today({ t, fresh, review, onReview, starred, onStarred }: { t: T
           )}
         </div>
       )}
-    </aside>
+    </div>
   );
 }
 
