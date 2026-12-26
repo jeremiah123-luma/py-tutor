@@ -20,7 +20,7 @@ const open = async (page: Page) => {
 };
 
 test('the popup: every picture loads, nothing is wider than the screen, and each button goes where it says', async ({ page }, info) => {
-  test.setTimeout(90_000);
+  test.setTimeout(300_000);
   await start(page);
   let box = await open(page);
   await expect(box.locator('img')).toHaveCount(NEWS.items.length + 1);

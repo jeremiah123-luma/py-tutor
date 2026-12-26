@@ -152,7 +152,9 @@ test('full loop for one dictionaries lesson, type mode', async ({ page }) => {
   });
   await page.getByRole('button', { name: 'Check my code' }).click();
   await expect(page.getByText(/(All \d+|Both) tests pass\. Nice work\./).first()).toBeVisible();
-  await expect.poll(() => page.evaluate(() => !!(window as unknown as { __wave?: boolean }).__wave)).toBe(true);
+  // (a phone with no graphics chip skips the wave)
+  if (await page.evaluate(() => !!document.createElement('canvas').getContext('webgl')))
+    await expect.poll(() => page.evaluate(() => !!(window as unknown as { __wave?: boolean }).__wave)).toBe(true);
   await page.screenshot({ path: `test-results/wave-pass-${test.info().project.name}.png` });
   await expect(page.locator('canvas[data-wave]')).toHaveCount(0, { timeout: 10_000 }); // the wave clears itself (slower on a busy machine)
   expect(gradeCalls).toBe(0);

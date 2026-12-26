@@ -32,19 +32,32 @@ export function CheatSheetScreen({ concepts, onBack, onPractice, restore = false
       lastAt = null;
       return;
     }
-    // back from that topic's practice: return to its section. While the screen opens, the page above it can still
-    // grow, so check again a few times and correct.
-    const id = lastAt;
+    // back from that topic's practice: return to its section. While the screen opens it can't scroll yet, and the page
+    // above it can still grow, so keep correcting until it has stayed put (a slow phone takes seconds), or they scroll.
+    const id = lastAt, from = performance.now();
+    let still = 0;
     const place = () => {
       const el = document.getElementById(`cheat-${id}`);
       const header = document.querySelector<HTMLElement>('[data-cheat-header]');
       if (!el) return;
       const off = el.getBoundingClientRect().top - (header?.offsetHeight ?? 0) - 16;
-      if (Math.abs(off) > 4) window.scrollTo(0, window.scrollY + off);
+      if (Math.abs(off) > 4) {
+        still = 0;
+        window.scrollTo(0, window.scrollY + off);
+      } else still++;
+      const spent = performance.now() - from;
+      if ((still > 3 && spent > 1500) || spent > 10_000) stop();
+    };
+    const theirs = ['pointerdown', 'wheel', 'keydown'] as const;
+    const stop = () => {
+      clearInterval(timer);
+      theirs.forEach((k) => window.removeEventListener(k, stop));
     };
     setActive(id);
-    const timers = [0, 120, 300, 600, 1000, 1500].map((ms) => window.setTimeout(place, ms));
-    return () => timers.forEach(clearTimeout);
+    const timer = window.setInterval(place, 120);
+    place();
+    theirs.forEach((k) => window.addEventListener(k, stop, { passive: true }));
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
